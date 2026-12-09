@@ -1,0 +1,63 @@
+# GitHub configuration
+
+How lume-app is set up on GitHub, and what's still to decide. Org `lumenetwork` on GitHub, public repo `lume-app`, default branch `main`.
+
+Status: current as of 2026-12-08. Candidates follow limicon-app's `docs/config-github.md` ([`reference-limiconapp.md`](reference-limiconapp.md)).
+
+## Decisions open
+
+1. **Commit straight to `main`, or go through pull requests?** Pull requests let tests run, and someone review, before a change reaches `main`. Committing straight to `main` is quicker, but a broken change lands first and gets fixed after. This decides how much of the next section applies.
+2. **Track work in GitHub Issues, or somewhere else?** Issues and Projects are on. If work is tracked elsewhere, turning them off avoids a second to-do list nobody reads.
+
+## Branch protection and pull requests
+
+### Pull request settings
+
+Settings → General → Pull Requests.
+
+| Setting | Now | Candidate | Notes |
+|---|---|---|---|
+| Allow merge commits | on | on | Keeps each PR as one visible unit in `main`'s history. |
+| Allow squash merging | off | off | Collapses a PR's commits into one. |
+| Allow rebase merging | off | off | Replays the PR's commits onto `main` with no merge commit, so there's no record of where the PR started and ended. |
+| Default merge commit title | "Merge pull request #N from …" | PR title | |
+| Default merge commit message | PR title | PR description | Moves the PR body into `main`'s history. |
+| Always suggest updating PR branches | off | on | Prompts the author when `main` has moved. |
+| Automatically delete head branches | on | on | Deletes the remote branch after merge. |
+| Allow auto-merge | off | off | Auto-merge waits only for *required* checks, so it's only safe once every check that matters is required. |
+
+### Branch protection on `main`
+
+`lume-app` has no rulesets. The candidate, if decision 1 lands on pull requests, is limicon-app's: a ruleset on the default branch that restricts deletions, blocks force pushes, requires a pull request with 0 approvals, requires code owner review for paths in `.github/CODEOWNERS`, and requires the CI jobs on an up-to-date branch, with repository admins able to bypass for pull requests only. Committing straight to `main` shrinks it to the first two rules.
+
+## Actions
+
+Settings → Actions → General. These are set on the org and inherited by the repo.
+
+| Setting | Now | Notes |
+|---|---|---|
+| Default `GITHUB_TOKEN` permissions | read | A workflow that needs more asks for it in its own `permissions:` block. |
+| Allow GitHub Actions to create and approve PRs | on | Lets a workflow open PRs with `GITHUB_TOKEN`, such as a scheduled `npm audit fix` PR. A PR opened that way doesn't trigger other workflows, so its CI waits until someone clicks **Approve workflows to run**. |
+| Require actions pinned to a full-length commit SHA | off | Guards against an action's tag being moved to different code, at the cost of every action reference being a SHA. |
+| Fork PR workflow approval | all external contributors | Anyone who isn't an org member or repo collaborator needs a write-access user to approve each workflow run on their PR. |
+
+## Security
+
+`lume-app` uses the org's default security configuration, `lumenetwork-org-config-1` (org Settings → Advanced Security → Configurations), which matches limicon's. It's the default for all new repos and enforced, so repo admins can't switch its features off. Only an org owner or security manager can change which configuration a repo uses.
+
+| Feature | Setting | Notes |
+|---|---|---|
+| Dependency graph, Dependabot alerts | on | Alerts on known-vulnerable dependencies. |
+| Dependabot security updates | off | They skip Dependabot's `cooldown`, so they'd propose releases hours old ([`strategy-security.md`](strategy-security.md) → Dependencies). |
+| Secret scanning and push protection | on, with validity checks, extended metadata and non-provider patterns | Push protection blocks a commit containing a recognized secret before it reaches GitHub. |
+| Private vulnerability reporting | on | Gives outside reporters a private channel on the Security tab. |
+| Code scanning | CodeQL default setup | Default setup needs no workflow file. It has no languages to scan until the repo has code or workflow files. |
+
+limicon-app also has a Dependabot rule, **Critical fast lane**, that opens a fix PR straight away for critical alerts in runtime dependencies (Settings → Advanced Security → Dependabot rules; GitHub keeps rules only in its settings, with no file or API). Add it here once `lume-app` has dependencies.
+
+## Settings that should be kept in files
+
+As much as possible, settings should live in the repo and be versioned with the code. `lume-app` has `SECURITY.md`, which points reporters to private vulnerability reporting, and `.github/dependabot.yml`, which proposes version updates weekly, groups npm minor and patch bumps and all Actions bumps, and waits 3 days after a release. It doesn't have these yet:
+
+- `.github/CODEOWNERS`: the paths that need code owner review.
+- `.github/PULL_REQUEST_TEMPLATE.md`: shapes the PR body, which becomes the merge commit message if the merge commit settings use the PR description.

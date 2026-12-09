@@ -1,0 +1,58 @@
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository. Claude Code reads it through `CLAUDE.md`.
+
+## Project
+
+lume-app is Lume Network's public website (lumenetwork.org) and its members' app, in one codebase: React Router 8 in TypeScript, on Cloudflare Workers, with Supabase for Postgres, sign-in and storage. That's limicon-app's stack ([`docs/reference-limiconapp.md`](docs/reference-limiconapp.md)). No app code exists yet.
+
+## Documentation
+
+- Project documentation lives in `docs/`.
+- Doc files are mostly named `<type>-<name>.md`. The types are:
+  - config: usage and configuration of external platforms, tools, or frameworks
+  - feature: requirements, design and implementation of the app's features
+  - process: guides for how to do development tasks
+  - reference: descriptions of other codebases or sources that lume-app can take inspiration from
+  - selection: comparisons of candidate platforms, services or frameworks for one part of the stack
+  - strategy: more abstract or cross-cutting specifications
+- When you add, rename or remove a doc, update the table of contents below. Keep the docs and this file in sync with changes.
+
+### Docs table of contents
+
+Each entry names the work that calls for reading the doc.
+
+- [`devjournal.md`](docs/devjournal.md): catching up on significant code changes and architectural decisions, or adding an entry.
+- [`config-cloudflare.md`](docs/config-cloudflare.md): the Cloudflare account, its members and plan, the workers.dev address, or moving lumenetwork.org's DNS.
+- [`config-github.md`](docs/config-github.md): GitHub settings, branch protection, CI, Dependabot.
+- [`config-supabase.md`](docs/config-supabase.md): the Supabase organization and project, its members and region, or the Free plan's limits.
+- [`process-commit.md`](docs/process-commit.md): making a commit.
+- [`reference-iswebapp.md`](docs/reference-iswebapp.md): borrowing conventions, patterns or tooling from the IS Web App (`is-app`).
+- [`reference-limiconapp.md`](docs/reference-limiconapp.md): borrowing stack setup, patterns or tooling from limicon-app, which runs on the same Cloudflare and Supabase stack.
+- [`strategy-security.md`](docs/strategy-security.md): adding a table, route, secret, webhook, upload or third-party grant; where secrets live; what's public; how dependency updates and security fixes arrive.
+- [`strategy-testing.md`](docs/strategy-testing.md): deciding what kind of test to write, or how much of each.
+
+## Writing
+
+- Docs and code comments describe things as they are now and why they are shaped that way. Leave out past states, removed code, rejected alternatives and the conversation that produced them; git history keeps them. Tighten rationale comments rather than delete them.
+- Commit and PR messages state the change and why it matters, without the path of discovery.
+- Add a `docs/devjournal.md` entry for decisions teammates should know about.
+- **AI attribution:**
+  - Commits: a `Co-Authored-By:` trailer with the bare model name and version, no patch level or variant suffix such as "(1M context)".
+  - No session links or session trailers anywhere, even when the agent's tooling supplies them.
+  - PR bodies need no attribution footer added; the commit trailers cover them.
+  - Issue bodies end with `🤖 Filed by <agent>`, and issue and PR comments with `🤖 Written by <agent>`, where `<agent>` is a link to the tool. For example: `🤖 Written by [Claude Code](https://claude.com/claude-code)`.
+
+## Workflow
+
+- Hold a dependency back with its group's `exclude-patterns` in `.github/dependabot.yml`, not a blanket `ignore`; remove the exclusion when its own PR goes green.
+
+## Testing
+
+- A flake is a bug: find and fix the root cause. A re-run is evidence for a diagnosis, never the fix.
+
+## Production safety
+
+- Never read `.env.prod` or other files holding live secrets, even through a redacting pipe. Ask whether a key is set, or run the script that loads the file.
+- Smoke-test a script only in a safe mode: `--dry-run`, a cleared credential variable (`API_TOKEN= node …`), or a deliberately bad target. A loaded credential turns a destructive default into a real prod write.
+- Run prod data operations one command at a time: state what it writes, wait for an explicit go-ahead, inspect the result before the next step. After a safety block, only an explicit "run it" authorizes a retry.
