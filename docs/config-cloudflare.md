@@ -14,4 +14,4 @@ Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/co
 
 ## Domain
 
-lumenetwork.org isn't on Cloudflare yet. Its DNS is with the current web host (`ns1.syd6.hostyourservices.net`), which also serves the existing website, and its email is Google Workspace. Moving DNS to Cloudflare means copying every record across first, the Google MX and SPF records included, or email stops arriving.
+lumenetwork.org isn't on Cloudflare yet. Its nameservers will move here; [`config-dns.md`](config-dns.md) has its records and the plan.

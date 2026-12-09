@@ -1,0 +1,14 @@
+lumenetwork.org. 14400 IN MX 0 aspmx.l.google.com.
+lumenetwork.org. 14400 IN MX 5 alt1.aspmx.l.google.com.
+lumenetwork.org. 14400 IN MX 5 alt2.aspmx.l.google.com.
+lumenetwork.org. 14400 IN MX 10 alt3.aspmx.l.google.com.
+lumenetwork.org. 14400 IN MX 10 alt4.aspmx.l.google.com.
+lumenetwork.org. 14400 IN A 110.232.143.72
+lumenetwork.org. 14400 IN AAAA 2400:b800:8::72
+www.lumenetwork.org. 14400 IN CNAME lumenetwork.org.
+lumenetwork.org. 14400 IN TXT "google-site-verification=5SAjH9bX730j0C5N8libZhWD9mZ-sauiKgIforjkrJc"
+lumenetwork.org. 14400 IN TXT "v=spf1 ip4:110.232.143.72 ip4:103.18.109.181 +a +mx +ip4:103.18.109.130 +include:_spf.google.com +include:mail-filtering.hosting-service.net.au include:spf.hostyourservices.net ~all"
+_dmarc.lumenetwork.org. 14400 IN TXT "v=DMARC1; p=none;"
+k2._domainkey.lumenetwork.org. 14400 IN CNAME dkim2.mcsv.net.
+k3._domainkey.lumenetwork.org. 14400 IN CNAME dkim3.mcsv.net.
+default._domainkey.lumenetwork.org. 14400 IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr2bAb/KmeYjYa7WPycuBJXOVOpSAqg6O//5Pvrlu9zyl7ZjEWSTOZZPIE3RynYUWlfEn0CNdY+Fyi6TSO/XhwOygIQdqG6y84nUCzuMgljSaLOkwaGj89xJIc76c501WP7WgoiOreuSNO1DLLes8ptlNKINgRrngMgkRS2FAVh2fNVLwo88lRjuB6ob9qwYr/" "ZRzUXLKitr3xzk0HYbBn2K4Es7SGMrmYP+dF5Fn9ZhRn+RX27RDMWotkzN9JWkYoi3WtK7fwKvUVD4d+x8hkjLXPJCdV2QFM4sKm4lupOPqtzaMjXyn5IFjb4VpV6NddMQgn4FghHS2l3qY8anWGQIDAQAB;"
