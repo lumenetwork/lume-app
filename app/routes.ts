@@ -2,6 +2,7 @@ import { type RouteConfig, index, layout, route } from "@react-router/dev/routes
 
 export default [
   route("media/:key", "routes/media.ts"),
+  route("webhooks/postmark/suppressions", "routes/webhooks/postmark-suppressions.ts"),
 
   // The public website, with its header and footer.
   layout("routes/public/layout.tsx", [

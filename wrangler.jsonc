@@ -37,7 +37,9 @@
 		"SUPABASE_URL": "https://qeqgrbrmwoumfsxzemjw.supabase.co",
 		"SUPABASE_PUBLISHABLE_KEY": "",
 		"GOOGLE_SIGN_IN_ENABLED": "false",
-		"TURNSTILE_SITE_KEY": ""
+		"TURNSTILE_SITE_KEY": "",
+		"EMAIL_FROM": "Lume Network <admin@lumenetwork.org>",
+		"CONTACT_EMAIL": "admin@lumenetwork.org"
 	},
 	"observability": {
 		"enabled": true,

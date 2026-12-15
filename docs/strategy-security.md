@@ -19,6 +19,8 @@ The repository is public: no secret goes in it, or in `wrangler.jsonc` `vars`.
 | Secret | Lives in | Reaches | Replacing it |
 |---|---|---|---|
 | `TURNSTILE_SECRET_KEY` | Worker secrets (`.dev.vars` locally) | Cloudflare Turnstile `siteverify` | Rotate in Cloudflare Turnstile widget settings and update Worker secret |
+| `POSTMARK_SERVER_TOKEN` | Worker secrets (`.dev.vars` locally) | Postmark `/email` and `/email/batch` | Regenerate token in Postmark server API Tokens and update Worker secret |
+| `POSTMARK_WEBHOOK_AUTH` | Worker secrets (`.dev.vars` locally) | Basic Auth check on `/webhooks/postmark/suppressions` | Update Basic credentials in Postmark webhook URL and Worker secret |
 
 ## Accounts
 

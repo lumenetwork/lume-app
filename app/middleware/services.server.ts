@@ -3,6 +3,7 @@ import { redirect, type MiddlewareFunction } from "react-router";
 
 import { servicesContext, type Viewer, type ViewerAccess } from "~/context";
 import { asActor, createDb, type Db } from "~/lib/db.server";
+import { type PostmarkMessage, sendPostmarkEmail } from "~/lib/postmark.server";
 import { applySecurityHeaders, createNonce } from "~/lib/security-headers";
 import { createSupabaseClient } from "~/lib/supabase.server";
 import { type ProtectBucket, verifyTurnstileSubmission } from "~/lib/turnstile.server";
@@ -41,6 +42,10 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
   const supabasePublishableKey = optionalEnv("SUPABASE_PUBLISHABLE_KEY");
   const turnstileSiteKey = optionalEnv("TURNSTILE_SITE_KEY");
   const turnstileSecretKey = optionalEnv("TURNSTILE_SECRET_KEY");
+  const emailFrom = optionalEnv("EMAIL_FROM") ?? "Lume Network <admin@lumenetwork.org>";
+  const contactEmail = optionalEnv("CONTACT_EMAIL") ?? "admin@lumenetwork.org";
+  const postmarkServerToken = optionalEnv("POSTMARK_SERVER_TOKEN");
+  const postmarkWebhookAuth = optionalEnv("POSTMARK_WEBHOOK_AUTH");
 
   const supabase =
     supabaseUrl && supabasePublishableKey
@@ -86,6 +91,12 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
       },
     });
 
+  const sendEmail = (message: Omit<PostmarkMessage, "from"> & { from?: string }) =>
+    sendPostmarkEmail(
+      { ...message, from: message.from ?? emailFrom },
+      { serverToken: postmarkServerToken },
+    );
+
   context.set(servicesContext, {
     supabase,
     viewer,
@@ -93,9 +104,14 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
     access,
     media: env.MEDIA,
     verifyTurnstile,
+    sendEmail,
     settings: {
       googleSignInEnabled: optionalEnv("GOOGLE_SIGN_IN_ENABLED") === "true",
       turnstileSiteKey,
+      emailFrom,
+      contactEmail,
+      postmarkWebhookAuth,
+      postmarkConfigured: Boolean(postmarkServerToken),
     },
     nonce,
   });

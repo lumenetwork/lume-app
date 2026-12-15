@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-15 | Naryan (with Gemini) | Postmark email streams, suppression webhook and Contact form
+
+`M1` adds `postmark.server.ts` (explicit `MessageStream` per send, local outbox simulation when unkeyed), `/webhooks/postmark/suppressions` with constant-time Basic Auth, Turnstile-protected `/contact` delivery, and session-aware `SiteHeader` routing.
+
 ## 2026-12-15 | Naryan (with Gemini) | Worker, Supabase, R2, security headers and e2e bedrock
 
 `M0` wires `servicesMiddleware`, Hyperdrive `db()`, `@supabase/ssr`, `ensure_rls` + `rls-backstop.test.ts`, Turnstile verification, `/media/:key` R2 ACLs, CSP nonces/security headers, and Playwright `workerd` e2e into CI. Local Supabase uses `+60` ports (`54381`–`54389`).

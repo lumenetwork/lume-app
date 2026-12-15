@@ -2,6 +2,7 @@ import { createContext } from "react-router";
 
 import type { Db } from "~/lib/db.server";
 import type { MediaAccessPrincipal } from "~/lib/media";
+import type { PostmarkMessage, SendEmailResult } from "~/lib/postmark.server";
 import type { SupabaseClient } from "~/lib/supabase.server";
 import type { ProtectBucket, TurnstileCheckResult } from "~/lib/turnstile.server";
 
@@ -21,9 +22,15 @@ export type RequestServices = {
   media: R2Bucket;
   /** Verifies Turnstile and rate limits for public form or auth POSTs. */
   verifyTurnstile: (token: unknown, bucket?: ProtectBucket) => Promise<TurnstileCheckResult>;
+  /** Sends an email via Postmark on an explicit stream (or local outbox when unkeyed). */
+  sendEmail: (message: Omit<PostmarkMessage, "from"> & { from?: string }) => Promise<SendEmailResult>;
   settings: {
     googleSignInEnabled: boolean;
     turnstileSiteKey: string | null;
+    emailFrom: string;
+    contactEmail: string;
+    postmarkWebhookAuth: string | null;
+    postmarkConfigured: boolean;
   };
   /** Per-response CSP nonce applied to inline scripts (`app/entry.server.tsx`). */
   nonce: string;

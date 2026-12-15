@@ -60,6 +60,14 @@ describeDb("row-level security backstop", () => {
         insert into public.media_objects (r2_key, uploader_id, scope, filename, mime_type, byte_size)
         values ('00000000-0000-4000-8000-000000000001.png', ${user!.id}, 'public', 'probe.png', 'image/png', 128)
       `;
+      await tx`
+        insert into public.email_suppressions (email, stream, reason, origin)
+        values ('suppressed@example.org', 'broadcasts', 'ManualSuppression', 'Recipient')
+      `;
+      await tx`
+        insert into public.contact_submissions (first_name, last_name, email, message)
+        values ('Ada', 'Lovelace', 'ada@example.org', 'Hello from the test suite.')
+      `;
 
       const tables = await tx<{ tablename: string }[]>`
         select tablename from pg_tables where schemaname = 'public'
