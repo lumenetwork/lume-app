@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-15 | Naryan (with Gemini) | Legacy SQL and SumApp migration schemas, parsers and dry-run CLIs
+
+`M3` adds `connections`, `legacy_forum_*`, `legacy_events`, `legacy_resources`, and `legacy_survey_attributes`, pure SQL/CSV parsers, SSRF-safe deterministic R2 avatar re-hosting, `--dry-run`-default CLIs, and automatic ownership transfer on `/claim`.
+
 ## 2026-12-15 | Naryan (with Gemini) | Sign-in, legacy account claiming, invites, roles and onboarding
 
 `M2` adds `profiles`, `user_archive`, `invites`, `applications`, `user_roles`, `role_audit_log`, and `membership_periods`. Returning members claim via email match at `/claim`, invited peers auto-activate at `/join`, cold applicants queue at `/sign-up` (zero PayPal/password UI), and active members get a 1-year complimentary relaunch term.

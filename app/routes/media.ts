@@ -1,5 +1,6 @@
 import { servicesContext } from "~/context";
 import { canViewMediaObject, MEDIA_KEY, MEDIA_TYPES, type MediaScope } from "~/lib/media";
+import { normalizeEmail } from "~/lib/validation";
 import type { Route } from "./+types/media";
 
 /**
@@ -23,7 +24,22 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   if (!record) return new Response("Not found", { status: 404 });
 
   const principal = await services.access();
-  if (!canViewMediaObject({ scope: record.scope, scopeRefId: record.scope_ref_id }, principal)) {
+  let allowed = canViewMediaObject({ scope: record.scope, scopeRefId: record.scope_ref_id }, principal);
+  if (!allowed && record.scope === "members" && services.viewer?.email) {
+    const email = normalizeEmail(services.viewer.email);
+    if (email) {
+      const [ownedArchive] = await services.db()<{ id: string }[]>`
+        select id
+        from public.user_archive
+        where email = ${email}
+          and claimed_by_user_id is null
+          and avatar_r2_key = ${params.key}
+        limit 1
+      `;
+      allowed = Boolean(ownedArchive);
+    }
+  }
+  if (!allowed) {
     return new Response("Not found", { status: 404 });
   }
 

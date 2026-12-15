@@ -67,9 +67,40 @@ describeDb("row-level security backstop", () => {
           (${user!.id}, 'rls-test@example.org', 'Ada', 'Lovelace', 'Ada Lovelace', 'active'),
           (${other!.id}, 'rls-other@example.org', 'Grace', 'Hopper', 'Grace Hopper', 'pending')
       `;
-      await tx`
+      const [archive] = await tx<{ id: string }[]>`
         insert into public.user_archive (legacy_source, legacy_id, email, display_name)
         values ('lume_sql', 'legacy-1', 'archive@example.org', 'Archived Member')
+        returning id
+      `;
+      await tx`
+        insert into public.connections (source_profile_id, target_archive_id, strength, reason, origin, legacy_source, legacy_id)
+        values (${user!.id}, ${archive!.id}, 3, 'Co-hosted Salon', 'sumapp', 'sumapp', 'edge-1')
+      `;
+      const [legacyCategory] = await tx<{ id: string }[]>`
+        insert into public.legacy_forum_categories (legacy_source, legacy_id, slug, name, is_introductions)
+        values ('lume_sql', 'cat-1', 'member-introductions', 'Member Introductions', true)
+        returning id
+      `;
+      const [legacyThread] = await tx<{ id: string }[]>`
+        insert into public.legacy_forum_threads (legacy_source, legacy_id, category_id, title, slug, author_archive_id)
+        values ('lume_sql', 'thread-1', ${legacyCategory!.id}, 'Hello from 2023', 'hello-from-2023', ${archive!.id})
+        returning id
+      `;
+      await tx`
+        insert into public.legacy_forum_posts (legacy_source, legacy_id, thread_id, author_archive_id, body_markdown)
+        values ('lume_sql', 'post-1', ${legacyThread!.id}, ${archive!.id}, 'Excited to be part of Lume.')
+      `;
+      await tx`
+        insert into public.legacy_events (legacy_source, legacy_id, title, host_archive_id, starts_at)
+        values ('lume_sql', 'event-1', 'Winter Inquiry Salon', ${archive!.id}, now() - interval '90 days')
+      `;
+      await tx`
+        insert into public.legacy_resources (legacy_source, legacy_id, title, kind, external_url, author_archive_id)
+        values ('lume_sql', 'res-1', 'Polarity Mapping Guide', 'link', 'https://lumenetwork.org/about', ${archive!.id})
+      `;
+      await tx`
+        insert into public.legacy_survey_attributes (archive_id, legacy_source, question_key, question_label, answer_values)
+        values (${archive!.id}, 'sumapp', 'practices', 'Practices', array['Immunity to Change']::text[])
       `;
       await tx`insert into public.member_preferences (profile_id) values (${user!.id})`;
       await tx`

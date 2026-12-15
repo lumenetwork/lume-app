@@ -18,6 +18,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "deploy": "npm run build && wrangler deploy",
+    "migrate:legacy-sql": "node scripts/migrate-legacy-sql.mjs",
+    "migrate:sumapp": "node scripts/migrate-sumapp.mjs",
     "preview": "npm run build && vite preview",
     "cf-typegen": "wrangler types",
     "postinstall": "wrangler types"

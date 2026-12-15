@@ -2,6 +2,7 @@ import { data, redirect } from "react-router";
 
 import type { Viewer, ViewerAccess } from "~/context";
 import type { Db } from "~/lib/db.server";
+import { transferArchiveOwnership } from "~/lib/legacy-import.server";
 import { nextOnboardingPath } from "~/lib/onboarding";
 import { ADMIN_ROLE } from "~/lib/roles";
 import type { SupabaseClient } from "~/lib/supabase.server";
@@ -455,6 +456,8 @@ export async function claimArchiveAccount(
           claimed_at = now()
       where id = ${archive.id}
     `;
+
+    await transferArchiveOwnership(tx, archive.id, viewer.userId);
 
     return { ok: true as const };
   }) as Promise<{ ok: true } | { ok: false; error: string }>;
