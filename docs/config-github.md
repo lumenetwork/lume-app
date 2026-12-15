@@ -57,7 +57,18 @@ Settings → Actions → General. These are set on the org and inherited by the 
 | Private vulnerability reporting | on | Gives outside reporters a private channel on the Security tab. |
 | Code scanning | CodeQL default setup | Default setup needs no workflow file. It has no languages to scan until the repo has code or workflow files. |
 
-limicon-app also has a Dependabot rule, **Critical fast lane**, that opens a fix PR straight away for critical alerts in runtime dependencies (Settings → Advanced Security → Dependabot rules; GitHub keeps rules only in its settings, with no file or API). Add it here once `lume-app` has dependencies.
+### Critical fast lane
+
+A Dependabot rule on the repo (Settings → Advanced Security → Dependabot rules) opens a fix PR straight away for the alerts that can't wait for the quarantine. GitHub keeps rules only in its settings, with no file or API, so this table is their only record.
+
+| Setting | Value |
+|---|---|
+| Name | Critical fast lane |
+| Target alerts | `severity:critical scope:runtime` |
+| Rules | Open a pull request to resolve alerts |
+| State | Enabled |
+
+A rule can open PRs only while Dependabot security updates are off; turning them on silently overrides it.
 
 ## Settings that should be kept in files
 

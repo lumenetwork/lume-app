@@ -31,12 +31,13 @@ The services sit in Lume Network's GitHub organization, `lumenetwork`, its Cloud
 
 ## Dependencies
 
-Every way a dependency version changes keeps a 3-day quarantine on new releases, since compromised releases are usually pulled within that time.
+Every way a dependency version changes keeps a 3-day quarantine on new releases, since compromised releases are usually pulled within that time. The critical fast lane is the one exception.
 
 - **`.npmrc`** skips versions published in the last 3 days (`min-release-age=3`), and fails an install when a dependency's install scripts aren't listed in `package.json` `allowScripts`.
 - **Dependabot version updates** (`.github/dependabot.yml`) propose bumps weekly, once a release is 3 days old (`cooldown`).
 - **Dependabot security updates are off,** since `cooldown` doesn't apply to them. Dependabot alerts stay on ([`config-github.md`](config-github.md) → Security).
-- **The weekly `npm audit fix` PR** (`.github/workflows/npm-audit-fix.yml`, Tuesdays) fixes advisories whose fix is in range of the parent package, through `.npmrc`. It opens only when it clears an advisory. Approve its CI with **Approve workflows to run**, and check its version table for downgrades. It skips until the repo has a `package-lock.json`.
+- **The critical fast lane** is a Dependabot rule that opens a fix PR straight away for a critical alert in a runtime dependency ([`config-github.md`](config-github.md) → Critical fast lane). Dependabot runs npm with `--min-release-age=0` for security updates, so `.npmrc` doesn't hold the fix back.
+- **The weekly `npm audit fix` PR** (`.github/workflows/npm-audit-fix.yml`, Tuesdays) fixes advisories whose fix is in range of the parent package, through `.npmrc`. It opens only when it clears an advisory. Approve its CI with **Approve workflows to run**, and check its version table for downgrades.
 - **Advisories left over** need a major bump or an upstream release. `npm ls <package> --omit=dev` shows whether one reaches the deployed Worker; if it's empty, the advisory affects only local development, tests and builds.
 
 ## Known gaps
