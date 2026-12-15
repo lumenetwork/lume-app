@@ -10,7 +10,13 @@ Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/co
 | Owner | James's own Cloudflare login, as Super Administrator | Services that support multi-member accounts sit under members' own logins ([`strategy-security.md`](strategy-security.md) → Accounts). |
 | Members | Naryan, as Administrator | Manage Account → Members. |
 | Plan | Workers Free | Workers Paid ($5 a month) comes later, under Workers & Pages → Plans. Free allows 100,000 requests a day and 10 ms of CPU per request. |
-| workers.dev subdomain | `lumenetwork` | Workers & Pages → **Your subdomain**. The app will be at `lume-app.lumenetwork.workers.dev`. |
+| workers.dev subdomain | `lumenetwork` | Workers & Pages → **Your subdomain**. The app is at https://lume-app.lumenetwork.workers.dev. |
+
+## The Worker
+
+The app is one Worker, `lume-app`, configured in [`wrangler.jsonc`](../wrangler.jsonc), which pins the account ID. `npm run deploy` builds it and deploys with your own `npx wrangler login`, whose sign-in must include the Lume Network account.
+
+The build uses `@cloudflare/vite-plugin` 1.x, the version Cloudflare's own React Router template installs. Version 2 replaces `wrangler.jsonc` with `cloudflare.config.ts` and the `cf` CLI; Dependabot proposes 2.x as its own pull request.
 
 ## Domain
 

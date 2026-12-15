@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-14 | James (with Opus 5.5) | A placeholder app is live on workers.dev
+
+lume-app now builds from Cloudflare's React Router template and serves one placeholder page at https://lume-app.lumenetwork.workers.dev. `npm run deploy` deploys from your own machine after `npx wrangler login`; the README has the other commands.
+
 ## 2026-12-08 | James (with Opus 5.5) | lume-app starts on React Router, Cloudflare and Supabase
 
 One codebase serves the public website at lumenetwork.org and the members' app. It's React Router 8 on Cloudflare Workers, with Supabase for Postgres, sign-in and storage, similar to limicon-app (`docs/reference-limiconapp.md`).

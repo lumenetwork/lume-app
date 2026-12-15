@@ -1,0 +1,16 @@
+/**
+ * Cloudflare Worker configuration.
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "lume-app",
+	// The Lume Network Cloudflare account, so deploys can't land in anyone's personal account.
+	"account_id": "4685bc02ce72ce8db09cb47e66d35b0f",
+	"compatibility_date": "2026-12-07",
+	"main": "./workers/app.ts",
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true
+}

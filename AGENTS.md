@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Claude Code reads it t
 
 ## Project
 
-lume-app is Lume Network's public website (lumenetwork.org) and its members' app, in one codebase: React Router 8 in TypeScript, on Cloudflare Workers, with Supabase for Postgres, sign-in and storage. That's limicon-app's stack ([`docs/reference-limiconapp.md`](docs/reference-limiconapp.md)). No app code exists yet.
+lume-app is Lume Network's public website (lumenetwork.org) and its members' app, in one codebase: React Router 8 in TypeScript, on Cloudflare Workers, with Supabase for Postgres, sign-in and storage. That's limicon-app's stack ([`docs/reference-limiconapp.md`](docs/reference-limiconapp.md)). The app so far is one placeholder page, with no database or sign-in.
 
 ## Documentation
 
