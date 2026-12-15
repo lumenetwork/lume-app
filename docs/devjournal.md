@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-15 | Naryan (with Gemini) | Sign-in, legacy account claiming, invites, roles and onboarding
+
+`M2` adds `profiles`, `user_archive`, `invites`, `applications`, `user_roles`, `role_audit_log`, and `membership_periods`. Returning members claim via email match at `/claim`, invited peers auto-activate at `/join`, cold applicants queue at `/sign-up` (zero PayPal/password UI), and active members get a 1-year complimentary relaunch term.
+
 ## 2026-12-15 | Naryan (with Gemini) | Postmark email streams, suppression webhook and Contact form
 
 `M1` adds `postmark.server.ts` (explicit `MessageStream` per send, local outbox simulation when unkeyed), `/webhooks/postmark/suppressions` with constant-time Basic Auth, Turnstile-protected `/contact` delivery, and session-aware `SiteHeader` routing.

@@ -2,7 +2,12 @@ import { z } from "zod";
 
 import { servicesContext } from "~/context";
 import type { Db } from "~/lib/db.server";
-import { isPostmarkStream, type PostmarkStream } from "~/lib/email-choices";
+import {
+  EMAIL_CHOICES,
+  isPostmarkStream,
+  type PostmarkStream,
+  removeChoicesForStream,
+} from "~/lib/email-choices";
 import { verifyWebhookBasicAuth } from "~/lib/postmark.server";
 import { normalizeEmail } from "~/lib/validation";
 import type { Route } from "./+types/postmark-suppressions";
@@ -70,6 +75,30 @@ export async function applySuppressionEvent(sql: Db, event: ParsedSuppressionEve
           origin = excluded.origin,
           suppressed_at = excluded.suppressed_at
     `;
+
+    // Sync opt-out to matching member preferences for opt-in streams.
+    if (event.stream === "notifications" || event.stream === "broadcasts") {
+      const removed = EMAIL_CHOICES.filter((c) => c.stream === event.stream).map((c) => c.key);
+      const [pref] = await sql<{ profile_id: string; email_choices: string[] }[]>`
+        select mp.profile_id, mp.email_choices
+        from public.member_preferences mp
+        join public.profiles p on p.id = mp.profile_id
+        where p.email = ${event.email}
+        limit 1
+      `;
+      if (pref && removed.length > 0) {
+        const nextChoices = removeChoicesForStream(
+          pref.email_choices as (typeof EMAIL_CHOICES)[number]["key"][],
+          event.stream,
+        );
+        await sql`
+          update public.member_preferences
+          set email_choices = ${nextChoices}::text[],
+              updated_at = now()
+          where profile_id = ${pref.profile_id}
+        `;
+      }
+    }
   } else {
     await sql`
       delete from public.email_suppressions

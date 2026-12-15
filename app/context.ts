@@ -9,7 +9,10 @@ import type { ProtectBucket, TurnstileCheckResult } from "~/lib/turnstile.server
 /** The signed-in Supabase user, or null for an unauthenticated visitor. */
 export type Viewer = { userId: string; email: string | null } | null;
 
-export type ViewerAccess = MediaAccessPrincipal;
+export type ViewerAccess = MediaAccessPrincipal & {
+  hasUnclaimedArchive: boolean;
+  nextWelcomePath: string;
+};
 
 export type RequestServices = {
   supabase: SupabaseClient | null;

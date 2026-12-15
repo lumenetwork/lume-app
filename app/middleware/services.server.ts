@@ -2,17 +2,12 @@ import { env, waitUntil } from "cloudflare:workers";
 import { redirect, type MiddlewareFunction } from "react-router";
 
 import { servicesContext, type Viewer, type ViewerAccess } from "~/context";
+import { getViewerAccess, VISITOR_ACCESS } from "~/lib/auth.server";
 import { asActor, createDb, type Db } from "~/lib/db.server";
 import { type PostmarkMessage, sendPostmarkEmail } from "~/lib/postmark.server";
 import { applySecurityHeaders, createNonce } from "~/lib/security-headers";
 import { createSupabaseClient } from "~/lib/supabase.server";
 import { type ProtectBucket, verifyTurnstileSubmission } from "~/lib/turnstile.server";
-
-const VISITOR_ACCESS: ViewerAccess = {
-  status: "visitor",
-  isAdmin: false,
-  circleIds: new Set(),
-};
 
 function optionalEnv(key: string): string | null {
   const value = (env as unknown as Record<string, string | undefined>)[key]?.trim();
@@ -73,11 +68,7 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
 
   let accessPromise: Promise<ViewerAccess> | undefined;
   const access = () =>
-    (accessPromise ??= Promise.resolve(
-      viewer
-        ? { status: "pending", isAdmin: false, circleIds: new Set<string>() }
-        : VISITOR_ACCESS,
-    ));
+    (accessPromise ??= viewer ? getViewerAccess(db(), viewer) : Promise.resolve(VISITOR_ACCESS));
 
   const verifyTurnstile = (token: unknown, bucket: ProtectBucket = "form") =>
     verifyTurnstileSubmission({
@@ -152,13 +143,27 @@ export const requireViewer: MiddlewareFunction<Response> = ({ context }) => {
   if (!context.get(servicesContext).viewer) throw redirect("/sign-in");
 };
 
-/** Route middleware requiring an active claimed/invited/approved member account. */
+/** Route middleware requiring an active claimed, invited, or approved member account. */
 export const requireActiveMember: MiddlewareFunction<Response> = async ({ context }) => {
   const services = context.get(servicesContext);
   if (!services.viewer) throw redirect("/sign-in");
-  const { status } = await services.access();
-  if (status === "pending") throw redirect("/pending");
-  if (status !== "active") throw redirect("/sign-in");
+  const access = await services.access();
+  if (access.status === "deactivated") throw redirect("/deactivated");
+  if (access.hasUnclaimedArchive) throw redirect("/claim");
+  if (access.status === "pending") throw redirect("/pending");
+  if (access.status !== "active") throw redirect("/sign-in");
+};
+
+/** Route middleware requiring an active member who has completed onboarding. */
+export const requireOnboardedMember: MiddlewareFunction<Response> = async ({ context }) => {
+  const services = context.get(servicesContext);
+  if (!services.viewer) throw redirect("/sign-in");
+  const access = await services.access();
+  if (access.status === "deactivated") throw redirect("/deactivated");
+  if (access.hasUnclaimedArchive) throw redirect("/claim");
+  if (access.status === "pending") throw redirect("/pending");
+  if (access.status !== "active") throw redirect("/sign-in");
+  if (access.nextWelcomePath !== "/dashboard") throw redirect(access.nextWelcomePath);
 };
 
 /** Route middleware for `/admin/*`, returning 404 to non-admins so routes are not advertised. */

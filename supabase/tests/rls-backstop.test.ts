@@ -55,7 +55,57 @@ describeDb("row-level security backstop", () => {
         values (gen_random_uuid(), 'rls-test@example.org', 'authenticated', 'authenticated')
         returning id
       `;
+      const [other] = await tx<{ id: string }[]>`
+        insert into auth.users (id, email, aud, role)
+        values (gen_random_uuid(), 'rls-other@example.org', 'authenticated', 'authenticated')
+        returning id
+      `;
 
+      await tx`
+        insert into public.profiles (id, email, first_name, last_name, display_name, status)
+        values
+          (${user!.id}, 'rls-test@example.org', 'Ada', 'Lovelace', 'Ada Lovelace', 'active'),
+          (${other!.id}, 'rls-other@example.org', 'Grace', 'Hopper', 'Grace Hopper', 'pending')
+      `;
+      await tx`
+        insert into public.user_archive (legacy_source, legacy_id, email, display_name)
+        values ('lume_sql', 'legacy-1', 'archive@example.org', 'Archived Member')
+      `;
+      await tx`insert into public.member_preferences (profile_id) values (${user!.id})`;
+      await tx`
+        insert into public.roles (key, name, built_in)
+        values ('probe_role', 'Probe Role', false)
+        on conflict (key) do nothing
+      `;
+      await tx`
+        insert into public.user_roles (profile_id, role_key, granted_by)
+        values (${user!.id}, 'admin', ${user!.id})
+      `;
+      await tx`
+        insert into public.role_audit_log (profile_id, role_key, role_name, action, actor_id, reason)
+        values (${user!.id}, 'admin', 'Admin', 'granted', ${user!.id}, 'Initial seed')
+      `;
+      await tx`
+        insert into public.application_drafts (email, first_name, last_name, location, country_code, introduction, agreements_accepted_at)
+        values ('draft@example.org', 'Alan', 'Turing', 'London', 'GB', 'Interested in adult development.', now())
+      `;
+      await tx`
+        insert into public.applications (profile_id, introduction, location, country_code, status)
+        values (${other!.id}, 'Curious practitioner.', 'Boston', 'US', 'pending')
+      `;
+      const [invite] = await tx<{ id: string }[]>`
+        insert into public.invites (code, created_by, note, inviter_strength, expires_at)
+        values ('ABCDEFGH23', ${user!.id}, 'Join us!', 3, now() + interval '7 days')
+        returning id
+      `;
+      await tx`
+        insert into public.invite_hints (invite_id, suggested_profile_id)
+        values (${invite!.id}, ${user!.id})
+      `;
+      await tx`
+        insert into public.membership_periods (profile_id, ends_at, kind)
+        values (${user!.id}, now() + interval '1 year', 'complimentary_relaunch')
+      `;
       await tx`
         insert into public.media_objects (r2_key, uploader_id, scope, filename, mime_type, byte_size)
         values ('00000000-0000-4000-8000-000000000001.png', ${user!.id}, 'public', 'probe.png', 'image/png', 128)

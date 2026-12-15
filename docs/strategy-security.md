@@ -2,7 +2,7 @@
 
 How lume-app keeps data and accounts safe, in one place: what guards each kind of request, where every secret lives, what's reachable without signing in, and the known gaps. Check a new feature against [When adding something](#when-adding-something).
 
-Status: foundation security plumbing (`M0`) is in place—`ensure_rls` + `rls-backstop.test.ts`, `servicesMiddleware` (per-request CSP nonces + security headers), Turnstile verification (`turnstile.server.ts`), and `/media/:key` magic-byte & scope checks (`media.ts`). Route auth (`M2`) and features follow as modules land.
+Status: foundation security, Postmark webhook auth, and `M2` identity/access plumbing are in code—`ensure_rls` + `rls-backstop.test.ts`, `servicesMiddleware` (CSP nonces + security headers + `@supabase/ssr` session verification), `requireActiveMember`/`requireOnboardedMember`/`requireAdmin`, `HttpOnly` `SameSite=Lax` invite cookies, `user_archive` isolation, Turnstile verification, and `/media/:key` magic-byte & scope checks.
 
 ## How access works
 
@@ -28,7 +28,8 @@ The services sit in Lume Network's GitHub organization, `lumenetwork`, its Cloud
 
 ## Reachable without signing in
 
-- The public website, including sign-in and its callback.
+- The public website (`/`, `/about`, `/board-members`, `/apply-to-join`, `/contact`), sign-in/onboarding entry points (`/sign-in`, `/claim`, `/join`, `/sign-up`, `/auth/callback`), and authenticated webhook endpoints (`/webhooks/postmark/suppressions`).
+- `user_archive` rows (emails and legacy contact data) stay strictly server-only until a verified member claims their matching record.
 
 ## Dependencies
 

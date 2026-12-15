@@ -1,17 +1,129 @@
 import { useId } from "react";
+import { data, Form, Link, redirect, useNavigation } from "react-router";
 
+import { TurnstileWidget } from "~/components/turnstile-widget";
 import { countries } from "~/content/countries";
+import { servicesContext } from "~/context";
+import {
+  getUnclaimedArchiveByEmail,
+  resolvePostSignIn,
+  startSignInOrOtp,
+} from "~/lib/auth.server";
+import { parseColdApplicationForm } from "~/lib/onboarding";
 import type { Route } from "./+types/sign-up";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Lume Network – Sign Up" }];
+  return [{ title: "Lume Network – Apply to Join" }];
 }
 
-const contributions = [
-  { value: "standard", label: "Standard (US$72.00)" },
-  { value: "student", label: "Student (US$36.00)" },
-  { value: "benefactor", label: "Benefactor (US$144.00)" },
-] as const;
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const services = context.get(servicesContext);
+  const url = new URL(request.url);
+  const prefillEmail = url.searchParams.get("email") ?? "";
+
+  if (services.viewer) {
+    const access = await services.access();
+    if (access.hasUnclaimedArchive) throw redirect("/claim");
+    if (access.status === "active") throw redirect(access.nextWelcomePath);
+    if (access.status === "deactivated") throw redirect("/deactivated");
+  }
+
+  return {
+    turnstileSiteKey: services.settings.turnstileSiteKey,
+    prefillEmail: services.viewer?.email ?? prefillEmail,
+  };
+}
+
+export async function action({ request, context }: Route.ActionArgs) {
+  const services = context.get(servicesContext);
+  const form = await request.formData();
+  const intent = String(form.get("intent") ?? "apply");
+
+  if (intent === "verify_otp") {
+    const outcome = await startSignInOrOtp(request, form, services.supabase);
+    if ("verifiedUser" in outcome) {
+      const nextPath = await resolvePostSignIn(services.db(), outcome.verifiedUser, {
+        notifyAdminOnApplication: async (name, email) => {
+          await services.sendEmail({
+            to: services.settings.contactEmail,
+            subject: `New Lume membership application: ${name}`,
+            textBody: `${name} (${email}) submitted a membership application and is waiting for admin review.`,
+            stream: "account-events",
+            tag: "application-received",
+          });
+        },
+      });
+      throw redirect(nextPath);
+    }
+    return outcome;
+  }
+
+  const turnstile = await services.verifyTurnstile(form.get("cf-turnstile-response"), "auth");
+  if (!turnstile.ok) {
+    return data({ formError: turnstile.error }, { status: turnstile.status });
+  }
+
+  const parsed = parseColdApplicationForm(form);
+  if (!parsed.ok) {
+    return data({ errors: parsed.errors, fields: parsed.fields }, { status: 400 });
+  }
+
+  const { firstName, lastName, email, location, countryCode, introduction, referralNote } =
+    parsed.value;
+
+  const archiveMatch = await getUnclaimedArchiveByEmail(services.db(), email);
+  if (archiveMatch) {
+    const otpForm = new FormData();
+    otpForm.set("intent", "email");
+    otpForm.set("email", email);
+    await startSignInOrOtp(request, otpForm, services.supabase, { nextPath: "/claim" });
+    return data({ recognizedArchiveEmail: email, sentTo: email });
+  }
+
+  await services.db()`
+    insert into public.application_drafts (
+      email, first_name, last_name, location, country_code, introduction, referral_note, agreements_accepted_at
+    )
+    values (
+      ${email}, ${firstName}, ${lastName}, ${location}, ${countryCode}, ${introduction}, ${referralNote}, now()
+    )
+    on conflict (email) do update
+    set first_name = excluded.first_name,
+        last_name = excluded.last_name,
+        location = excluded.location,
+        country_code = excluded.country_code,
+        introduction = excluded.introduction,
+        referral_note = excluded.referral_note,
+        agreements_accepted_at = excluded.agreements_accepted_at,
+        expires_at = now() + interval '7 days'
+  `;
+
+  if (services.viewer && services.viewer.email?.toLowerCase() === email) {
+    const nextPath = await resolvePostSignIn(
+      services.db(),
+      { id: services.viewer.userId, email },
+      {
+        notifyAdminOnApplication: async (name, applicantEmail) => {
+          await services.sendEmail({
+            to: services.settings.contactEmail,
+            subject: `New Lume membership application: ${name}`,
+            textBody: `${name} (${applicantEmail}) submitted a membership application and is waiting for admin review.`,
+            stream: "account-events",
+            tag: "application-received",
+          });
+        },
+      },
+    );
+    throw redirect(nextPath);
+  }
+
+  const otpForm = new FormData();
+  otpForm.set("intent", "email");
+  otpForm.set("email", email);
+  const sent = await startSignInOrOtp(request, otpForm, services.supabase);
+  if (!("verifiedUser" in sent) && sent.data.error) return sent;
+  return data({ sentTo: email });
+}
 
 function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
@@ -21,65 +133,147 @@ function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNo
   );
 }
 
-function Field({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+export default function SignUp({ loaderData, actionData }: Route.ComponentProps) {
   const id = useId();
-  return (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
-      <input id={id} required className="field" {...input} />
-    </div>
-  );
-}
+  const busy = useNavigation().state !== "idle";
 
-function SectionHeading({ children }: { children: React.ReactNode }) {
-  return <h2 className="mt-6 mb-4 text-[21.9px] leading-tight font-medium text-brand-dark">{children}</h2>;
-}
+  const sentTo = actionData && "sentTo" in actionData ? actionData.sentTo : null;
+  const recognizedArchiveEmail =
+    actionData && "recognizedArchiveEmail" in actionData ? actionData.recognizedArchiveEmail : null;
+  const formError = actionData && "formError" in actionData ? actionData.formError : null;
+  const otpError = actionData && "error" in actionData ? actionData.error : null;
+  const errors = actionData && "errors" in actionData ? actionData.errors : undefined;
+  const fields = actionData && "fields" in actionData ? actionData.fields : undefined;
 
-export default function SignUp() {
-  const id = useId();
-  return (
-    <div className="container-narrow pt-2.5 pb-9">
-      <h1 className="mt-4 mb-9 text-heading-1 font-medium text-brand-dark">Join the Lume Network</h1>
+  if (sentTo) {
+    return (
+      <div className="container-narrow py-12">
+        <h1 className="text-heading-1 font-medium text-brand-dark">
+          {recognizedArchiveEmail ? "We recognize your email" : "Confirm your email to finish applying"}
+        </h1>
+        <p className="mt-3 text-ink">
+          {recognizedArchiveEmail
+            ? `Good news—${recognizedArchiveEmail} is already in Lume Network's archive. Click the link we sent to your inbox (or enter the 6-digit code below) to claim and activate your account right away.`
+            : `We sent a verification link and 6-digit code to ${sentTo}. Once you confirm your email, your application enters the admin review queue.`}
+        </p>
 
-      {/* Sign-up and payment aren't built yet, so the form does nothing. */}
-      <form method="post" onSubmit={(event) => event.preventDefault()}>
-        <SectionHeading>Account Settings</SectionHeading>
-        <div className="space-y-6">
-          <Field label="Email:" name="email" type="email" autoComplete="email" />
-          <Field label="Password:" name="password" type="password" autoComplete="new-password" />
-          <Field label="Confirm Password:" name="confirmPassword" type="password" autoComplete="new-password" />
-        </div>
+        {otpError && (
+          <p role="alert" className="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {otpError}
+          </p>
+        )}
 
-        <SectionHeading>Profile Settings</SectionHeading>
-        <div className="space-y-6">
-          <Field label="First Name" name="firstName" autoComplete="given-name" />
-          <Field label="Last Name" name="lastName" autoComplete="family-name" />
-          <div className="space-y-4">
-            <Field
-              label="Address"
-              name="addressLine1"
-              autoComplete="address-line1"
-              placeholder="Street address (not shown publicly on the site)"
-            />
+        <Form method="post" className="mt-6 flex flex-wrap items-end gap-3 rounded-md border border-[#e3e3e3] bg-white p-6">
+          <input type="hidden" name="email" value={sentTo} />
+          <div className="min-w-[200px] flex-1">
+            <label htmlFor={`${id}-otp`} className="mb-1 block text-sm font-bold text-muted">
+              6-digit verification code
+            </label>
             <input
-              name="addressLine2"
-              aria-label="Address line 2"
-              autoComplete="address-line2"
+              id={`${id}-otp`}
+              name="token"
+              type="text"
+              inputMode="numeric"
+              pattern="\d{6}"
+              maxLength={6}
+              required
+              placeholder="123456"
               className="field"
             />
           </div>
-          <Field label="City" name="city" autoComplete="address-level2" />
-          <Field label="State" name="state" autoComplete="address-level1" />
-          <Field label="Postcode" name="postcode" autoComplete="postal-code" />
+          <button
+            type="submit"
+            name="intent"
+            value="verify_otp"
+            disabled={busy}
+            className="btn disabled:opacity-60"
+          >
+            {busy ? "Verifying..." : "Verify & continue"}
+          </button>
+        </Form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container-narrow pt-2.5 pb-12">
+      <h1 className="mt-4 mb-3 text-heading-1 font-medium text-brand-dark">Join the Lume Network</h1>
+      <p className="mb-8 text-ink">
+        Already have an invite link from a member, or returning from an earlier Lume membership?{" "}
+        <Link to="/claim">Claim your account</Link> instead—no review queue needed. Membership is
+        complimentary for your first year during this relaunch.
+      </p>
+
+      {(formError || otpError) && (
+        <p role="alert" className="mb-6 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {formError ?? otpError}
+        </p>
+      )}
+
+      <Form method="post" className="space-y-6">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <Label htmlFor={`${id}-first`}>First Name</Label>
+            <input
+              id={`${id}-first`}
+              name="firstName"
+              autoComplete="given-name"
+              required
+              defaultValue={fields?.firstName}
+              className="field"
+            />
+            {errors?.firstName && <p className="mt-1 text-sm text-red-700">{errors.firstName}</p>}
+          </div>
+          <div>
+            <Label htmlFor={`${id}-last`}>Last Name</Label>
+            <input
+              id={`${id}-last`}
+              name="lastName"
+              autoComplete="family-name"
+              required
+              defaultValue={fields?.lastName}
+              className="field"
+            />
+            {errors?.lastName && <p className="mt-1 text-sm text-red-700">{errors.lastName}</p>}
+          </div>
+        </div>
+
+        <div>
+          <Label htmlFor={`${id}-email`}>Email</Label>
+          <input
+            id={`${id}-email`}
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            defaultValue={fields?.email ?? loaderData.prefillEmail}
+            className="field"
+          />
+          {errors?.email && <p className="mt-1 text-sm text-red-700">{errors.email}</p>}
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <Label htmlFor={`${id}-location`}>City or Region</Label>
+            <input
+              id={`${id}-location`}
+              name="location"
+              required
+              placeholder="e.g., Seattle, WA"
+              defaultValue={fields?.location}
+              className="field"
+            />
+            {errors?.location && <p className="mt-1 text-sm text-red-700">{errors.location}</p>}
+          </div>
           <div>
             <Label htmlFor={`${id}-country`}>Country</Label>
             <select
               id={`${id}-country`}
-              name="country"
+              name="countryCode"
               required
               autoComplete="country"
-              defaultValue="US"
-              className="field w-auto py-1.5 text-[13px]"
+              defaultValue={fields?.countryCode ?? "US"}
+              className="field w-full py-1.5 text-[14px]"
             >
               {countries.map(([code, name]) => (
                 <option key={code} value={code}>
@@ -90,42 +284,50 @@ export default function SignUp() {
           </div>
         </div>
 
-        <SectionHeading>Member Introduction</SectionHeading>
-        <Label htmlFor={`${id}-introduction`}>Introduction</Label>
-        <textarea
-          id={`${id}-introduction`}
-          name="introduction"
-          required
-          placeholder="Tell us about yourself..."
-          className="field h-28"
-        />
-        <p className="mt-4">
-          This will be automatically posted to the Member Introductions forum so that we can get to know
-          each other better. Remember to include something about yourself that will surprise us or make us
-          smile.
-        </p>
+        <div>
+          <Label htmlFor={`${id}-introduction`}>Introduction</Label>
+          <textarea
+            id={`${id}-introduction`}
+            name="introduction"
+            required
+            defaultValue={fields?.introduction}
+            placeholder="Tell us about your interest in adult development, what you're curious about, and something that might make us smile..."
+            className="field h-32"
+          />
+          {errors?.introduction && (
+            <p className="mt-1 text-sm text-red-700">{errors.introduction}</p>
+          )}
+        </div>
 
-        <fieldset>
-          <legend>
-            <SectionHeading>Membership Contribution</SectionHeading>
-          </legend>
-          <div className="space-y-5 text-[15px]">
-            {contributions.map(({ value, label }) => (
-              <label key={value} className="flex items-center gap-2">
-                <input type="radio" name="contribution" value={value} defaultChecked={value === "standard"} />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <div>
+          <label htmlFor={`${id}-referral`} className="mb-1 block text-[15px] font-bold text-muted">
+            How did you hear about Lume? (optional)
+          </label>
+          <input
+            id={`${id}-referral`}
+            name="referralNote"
+            defaultValue={fields?.referralNote}
+            className="field"
+          />
+        </div>
 
-        <p className="mt-7 mb-6 rounded-md bg-[#ffffe0] px-4 py-2 text-black">
-          You will be sent to PayPal to complete your initial payment
-        </p>
-        <button type="submit" className="btn">
-          Sign Up Now
+        <div>
+          <label className="flex items-start gap-2.5 text-sm text-ink">
+            <input type="checkbox" name="agreed" required className="mt-1" />
+            <span>
+              I value holding expertise lightly, connecting with an open mind, and keeping Lume a
+              welcoming, respectful space for inquiry and growth.
+            </span>
+          </label>
+          {errors?.agreed && <p className="mt-1 text-sm text-red-700">{errors.agreed}</p>}
+        </div>
+
+        <TurnstileWidget siteKey={loaderData.turnstileSiteKey} />
+
+        <button type="submit" disabled={busy} className="btn disabled:opacity-60">
+          {busy ? "Submitting..." : "Submit application"}
         </button>
-      </form>
+      </Form>
     </div>
   );
 }
