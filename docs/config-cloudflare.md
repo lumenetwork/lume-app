@@ -14,4 +14,4 @@ Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/co
 
 ## Domain
 
-lumenetwork.org isn't on Cloudflare yet. Its nameservers will move here; [`config-dns.md`](config-dns.md) has its records and the plan.
+lumenetwork.org is a Free-plan zone in the account, Pending until its nameservers move here after the registrar transfer to Dynadot. [`config-dns.md`](config-dns.md) has its records, its assigned nameservers and the plan.

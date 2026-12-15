@@ -4,7 +4,7 @@ lumenetwork.org's DNS records, and the plan to move them to Cloudflare. The doma
 
 DNS records are public by design, so nothing here is secret.
 
-Status: records exported from the current host on 2026-12-09.
+Status: records exported from the current host on 2026-12-09. Steps 3 to 6 below were done on 2026-12-14: the zone is on Cloudflare and Pending, with nameservers `kyrie.ns.cloudflare.com` and `sydney.ns.cloudflare.com`. If it's still Pending on 2027-01-11, Cloudflare deletes it.
 
 ## Current records
 
@@ -53,11 +53,11 @@ Steps 3 to 6 can run before or during the transfer, but a Free-plan zone left Pe
 
 1. **Finish the registrar transfer to Dynadot.** A transfer keeps the current nameservers, so nothing changes yet. Nameservers can't change while the transfer is in progress; change them once, at Dynadot, after it completes.
 2. **Check DNSSEC.** `Resolve-DnsName lumenetwork.org -Type DS` (or `dig DS lumenetwork.org`). If it returns a DS record, turn DNSSEC off at the registrar and wait a day before changing nameservers, or the domain stops resolving. Cloudflare can turn DNSSEC on afterwards. On 2026-12-09 there was no DS record: DNSSEC is off. Check again after the transfer, in case Dynadot turns it on.
-3. **Add the zone in Cloudflare:** in the Lume Network account, add `lumenetwork.org` on the Free plan. Skip or clear Cloudflare's own scan of existing records.
-4. **Import the records.** DNS → Records → Import and export takes a BIND zone file, which carries the long DKIM value across intact. Upload [`config-dns-import.txt`](config-dns-import.txt): the current host's export without the rows marked Drop or the NS and SOA records. If the table changes before the move, change the file to match.
-5. **Set every record to DNS only** (grey cloud). The DKIM CNAMEs must never be proxied. The website records stay DNS only so the current host keeps serving its own certificate; proxying them is a separate decision.
+3. **Add the zone in Cloudflare:** in the Lume Network account, Domains → **Onboard a domain**, enter `lumenetwork.org`, and choose the Free plan. The AI crawler and bot settings on that page act only on proxied traffic; the defaults are fine. **Share site and page insights** can be turned off.
+4. **Import the records** from a BIND zone file, which carries the long DKIM value across intact: on the onboarding page, **Import DNS records** → **Change** → **Upload a DNS zone file**, or later from DNS → Records → **Import and Export**. Upload [`config-cloudflare-dns-backup-bind.txt`](config-cloudflare-dns-backup-bind.txt): the current host's export without the rows marked Drop or the NS and SOA records, with TTL `1` (Auto) and a `cf_tags=cf-proxied:false` comment on each A, AAAA and CNAME record. When the zone's records change, change the file to match, so it stays a backup of the zone.
+5. **Check every record is DNS only** (grey cloud), with TTL Auto. Without the file's `cf-proxied:false` tags, the onboarding upload proxies the A, AAAA and `www` records. The DKIM CNAMEs must never be proxied. The website records stay DNS only so the current host keeps serving its own certificate; proxying them is a separate decision. Cloudflare's "not fully protected" warning about having no proxied records is expected.
 6. **Compare** each record in the table with Cloudflare's list, then query Cloudflare's assigned nameservers directly, which answer for the zone while it's pending: `Resolve-DnsName lumenetwork.org -Type MX -Server <cloudflare nameserver>`, and the same for each name and type.
-7. **Change the nameservers at Dynadot** to the two Cloudflare assigns to the zone, and record them in this doc.
+7. **Change the nameservers at Dynadot** to the two Cloudflare assigns to the zone, listed under Status above. Adding the zone again assigns different ones; update Status if that happens.
 8. **Keep the current host's DNS in place** until Cloudflare shows the zone as Active and the checks below pass. Resolvers can keep the old nameservers cached for up to a day or two. From then on, cPanel's Zone Editor no longer changes anything: DNS changes are made in Cloudflare.
 
 Nothing in cPanel or WordPress needs changing for the move: the domain and the site's addresses stay the same. If the site ends up proxied through Cloudflare, keep SSL mode on **Full** (**Flexible** makes WordPress redirect in a loop), and set any WordPress security plugin to read visitors' addresses from Cloudflare's headers.
