@@ -32,7 +32,7 @@ Settings → General → Pull Requests.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to `main` and every pull request: `npm ci`, then `npm run typecheck`, `npm test` and `npm run build`. It doesn't deploy. A newer push to a pull request cancels the older run; runs for pushes to `main` all finish, so each commit on `main` gets a result.
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request: `changes` detects docs-only PRs (`scripts/is-docs-only.mjs`); `check` runs `npm ci`, `npm run typecheck`, `npx supabase db start`, `npm test` (including `supabase/tests/rls-backstop.test.ts`), and `npm run build`; and `e2e` runs Playwright Chromium tests against the built `workerd` preview. It doesn't deploy. A newer push to a pull request cancels the older run; runs for pushes to `main` all finish, so each commit on `main` gets a result.
 
 ## Actions
 

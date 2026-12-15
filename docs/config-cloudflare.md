@@ -14,7 +14,7 @@ Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/co
 
 ## The Worker
 
-The app is one Worker, `lume-app`, configured in [`wrangler.jsonc`](../wrangler.jsonc), which pins the account ID. `npm run deploy` builds it and deploys with your own `npx wrangler login`, whose sign-in must include the Lume Network account.
+The app is one Worker, `lume-app`, configured in [`wrangler.jsonc`](../wrangler.jsonc), which pins the account ID, targets `aws:us-east-1` next to Supabase, and binds `HYPERDRIVE` (Supabase session pooler), `MEDIA` (R2 bucket `lume-media`), `FORM_LIMITER`, and `AUTH_LIMITER` with Workers Logs and Traces enabled. `npm run deploy` builds it and deploys with your own `npx wrangler login`, whose sign-in must include the Lume Network account.
 
 Search engines may list only pages served at `lumenetwork.org` and `www.lumenetwork.org`. On every other address, such as workers.dev, version previews and local development, pages send `X-Robots-Tag: noindex, nofollow`, so a copy of the site is never listed beside the real one ([`app/lib/search-indexing.ts`](../app/lib/search-indexing.ts)). Google has to crawl a page to see `noindex`, so a `robots.txt` must not block these addresses.
 

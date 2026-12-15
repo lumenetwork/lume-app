@@ -1,6 +1,8 @@
 import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
 
 export default [
+  route("media/:key", "routes/media.ts"),
+
   // The public website, with its header and footer.
   layout("routes/public/layout.tsx", [
     index("routes/public/home.tsx"),

@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-15 | Naryan (with Gemini) | Worker, Supabase, R2, security headers and e2e bedrock
+
+`M0` wires `servicesMiddleware`, Hyperdrive `db()`, `@supabase/ssr`, `ensure_rls` + `rls-backstop.test.ts`, Turnstile verification, `/media/:key` R2 ACLs, CSP nonces/security headers, and Playwright `workerd` e2e into CI. Local Supabase uses `+60` ports (`54381`–`54389`).
+
 ## 2026-12-15 | Naryan (with Gemini) | Module-by-module development plan
 
 `docs/strategy-dev-plan.md` maps `strategy-prd.md` into 16 ordered vertical slices (`M0`–`M16`) across four phases, naming exact port sources in `limicon-app`, `CHSF Platform`, `stewards-platform-staging`, and `is-app`, Supabase migrations, parallel worktree rules, and test gates.

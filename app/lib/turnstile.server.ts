@@ -1,0 +1,109 @@
+/**
+ * Spam and abuse protection for public forms (Contact, Sign-Up, etc.).
+ * Fails closed whenever Turnstile keys are missing, except when Cloudflare's documented
+ * always-pass test secret is configured for offline local previews and tests.
+ */
+
+export const TEST_TURNSTILE_SITE_KEY = "1x00000000000000000000AA";
+export const TEST_TURNSTILE_SECRET = "1x0000000000000000000000000000000AA";
+
+export type ProtectBucket = "form" | "auth";
+
+export type TurnstileCheckResult =
+  | { ok: true }
+  | { ok: false; status: number; error: string };
+
+export type TurnstileConfig = {
+  siteKey: string | null;
+  secretKey: string | null;
+  limiter?: RateLimit | null;
+};
+
+type SiteverifyResponse = {
+  success: boolean;
+  "error-codes"?: string[];
+};
+
+function turnstileFailureMessage(errorCodes: string[] | undefined): string {
+  const codes = new Set(errorCodes ?? []);
+  if (codes.has("timeout-or-duplicate") || codes.has("invalid-input-response")) {
+    return "The verification expired or was already used. Please try again.";
+  }
+  if (codes.has("missing-input-response") || codes.has("invalid-input-secret")) {
+    return "Please complete the verification and try again.";
+  }
+  return "The verification didn't pass. Please try again.";
+}
+
+export async function verifyTurnstileSubmission(
+  {
+    clientAddress,
+    token,
+    bucket = "form",
+    config,
+  }: {
+    clientAddress: string;
+    token: unknown;
+    bucket?: ProtectBucket;
+    config: TurnstileConfig;
+  },
+  fetchFn: typeof fetch = fetch,
+): Promise<TurnstileCheckResult> {
+  if (config.limiter) {
+    const { success } = await config.limiter.limit({
+      key: `${bucket}:${clientAddress || "unknown"}`,
+    });
+    if (!success) {
+      return {
+        ok: false,
+        status: 429,
+        error: "Too many attempts from this network. Please wait a minute and try again.",
+      };
+    }
+  }
+
+  if (!config.secretKey || !config.siteKey) {
+    return {
+      ok: false,
+      status: 503,
+      error: "This form isn't switched on yet.",
+    };
+  }
+
+  if (typeof token !== "string" || token.trim().length === 0) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Please complete the verification check and try again.",
+    };
+  }
+
+  if (config.secretKey === TEST_TURNSTILE_SECRET) {
+    return { ok: true };
+  }
+
+  const res = await fetchFn("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    body: new URLSearchParams({
+      secret: config.secretKey,
+      response: token,
+      remoteip: clientAddress,
+    }),
+  });
+  if (!res.ok) {
+    return {
+      ok: false,
+      status: 502,
+      error: "Verification service is temporarily unavailable. Please try again.",
+    };
+  }
+  const result = (await res.json()) as SiteverifyResponse;
+  if (!result.success) {
+    return {
+      ok: false,
+      status: 400,
+      error: turnstileFailureMessage(result["error-codes"]),
+    };
+  }
+  return { ok: true };
+}

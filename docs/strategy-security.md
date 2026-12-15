@@ -2,7 +2,7 @@
 
 How lume-app keeps data and accounts safe, in one place: what guards each kind of request, where every secret lives, what's reachable without signing in, and the known gaps. Check a new feature against [When adding something](#when-adding-something).
 
-Status: no app code exists yet. Each section describes the intended design, taken from limicon-app's ([`reference-limiconapp.md`](reference-limiconapp.md)); update it as the pieces are built.
+Status: foundation security plumbing (`M0`) is in place—`ensure_rls` + `rls-backstop.test.ts`, `servicesMiddleware` (per-request CSP nonces + security headers), Turnstile verification (`turnstile.server.ts`), and `/media/:key` magic-byte & scope checks (`media.ts`). Route auth (`M2`) and features follow as modules land.
 
 ## How access works
 
@@ -18,8 +18,7 @@ The repository is public: no secret goes in it, or in `wrangler.jsonc` `vars`.
 
 | Secret | Lives in | Reaches | Replacing it |
 |---|---|---|---|
-
-None yet. Add a row for each secret as it's created.
+| `TURNSTILE_SECRET_KEY` | Worker secrets (`.dev.vars` locally) | Cloudflare Turnstile `siteverify` | Rotate in Cloudflare Turnstile widget settings and update Worker secret |
 
 ## Accounts
 
