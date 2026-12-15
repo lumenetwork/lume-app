@@ -14,6 +14,23 @@ The hosted Supabase project behind lume-app's database and sign-in. limicon-app'
 
 The database password is in James's password manager. It will also go into Hyperdrive's configuration and a GitHub secret for CI's migrations; [`strategy-security.md`](strategy-security.md) → Secrets lists both once they exist.
 
+## Data API
+
+The Data API is off, but PostgREST still runs, and logs `schema "pg_pgrst_no_exposed_schemas" does not exist` for its missing placeholder schema. The hosted database points it at an empty schema instead, set in the SQL Editor ([Supabase's guide](https://supabase.com/docs/guides/troubleshooting/schema-pg_pgrst_no_exposed_schemas-does-not-exist)):
+
+```sql
+create schema pgrst_no_exposed_schemas;
+alter role authenticator set pgrst.db_schemas = 'pgrst_no_exposed_schemas';
+notify pgrst;
+```
+
+This role setting overrides the dashboard and is invisible to migrations. Undo it before turning the Data API back on:
+
+```sql
+alter role authenticator reset pgrst.db_schemas;
+notify pgrst;
+```
+
 ## Free plan limits
 
 - **Pausing.** Supabase pauses a Free project after about a week of little database activity.
