@@ -30,6 +30,10 @@ Settings → General → Pull Requests.
 
 `lume-app` has no rulesets. The candidate, if decision 1 lands on pull requests, is limicon-app's: a ruleset on the default branch that restricts deletions, blocks force pushes, requires a pull request with 0 approvals, requires code owner review for paths in `.github/CODEOWNERS`, and requires the CI jobs on an up-to-date branch, with repository admins able to bypass for pull requests only. Committing straight to `main` shrinks it to the first two rules.
 
+## CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request: `npm ci`, then `npm run typecheck`, `npm test` and `npm run build`. It doesn't deploy. A newer push to a pull request cancels the older run; runs for pushes to `main` all finish, so each commit on `main` gets a result.
+
 ## Actions
 
 Settings → Actions → General. These are set on the org and inherited by the repo.
