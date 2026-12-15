@@ -66,6 +66,19 @@ export default function About() {
           2025, Lume converted to a United States entity, and is currently applying for 501(c)(3) –
           509(a)(2) status.
         </p>
+        <h4>
+          Lume is an evolving community, shaped by its members. In this video, the founders describe their
+          ‘founding impulse’ – the initial reason they started the community.
+        </h4>
+        <iframe
+          src="https://www.youtube-nocookie.com/embed/c9IunkwZtwo"
+          title="Lume's founders on its founding impulse"
+          loading="lazy"
+          allow="encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          // At most the video's own 640px width, centred, as the old site showed it.
+          className="mx-auto mt-4 aspect-video w-full max-w-[640px]"
+        />
       </PageBody>
       <JoinCta />
     </>
