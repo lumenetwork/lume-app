@@ -6,6 +6,14 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-15 | Naryan (with Gemini) | Module-by-module development plan
+
+`docs/strategy-dev-plan.md` maps `strategy-prd.md` into 16 ordered vertical slices (`M0`–`M16`) across four phases, naming exact port sources in `limicon-app`, `CHSF Platform`, `stewards-platform-staging`, and `is-app`, Supabase migrations, parallel worktree rules, and test gates.
+
+## 2026-12-15 | Naryan (with Gemini) | Product requirements for the Lume platform
+
+`docs/strategy-prd.md` defines the mission, sociocratic roles, legacy migration (`user_archive`, SumApp, Dropbox), component reuse across `limicon-app`, `CHSF Platform`, `stewards-platform-staging`, and `is-app`, specifications for all 15 modules, and a four-phase delivery roadmap.
+
 ## 2026-12-14 | James (with Opus 5.5) | Unit tests run with Vitest
 
 `npm test` runs the Vitest tests once; `npm run test:watch` reruns them on save. Tests sit beside the code they test as `*.test.ts`, starting with `app/lib/search-indexing.test.ts`. `vitest.config.ts` leaves out the Cloudflare and React Router plugins, so tests don't build the app.

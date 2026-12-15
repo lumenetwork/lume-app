@@ -30,6 +30,9 @@ Each entry names the work that calls for reading the doc.
 - [`process-commit.md`](docs/process-commit.md): making a commit.
 - [`reference-iswebapp.md`](docs/reference-iswebapp.md): borrowing conventions, patterns or tooling from the IS Web App (`is-app`).
 - [`reference-limiconapp.md`](docs/reference-limiconapp.md): borrowing stack setup, patterns or tooling from limicon-app, which runs on the same Cloudflare and Supabase stack.
+- [`Lume Transformation Architecture.pdf`](docs/Lume%20Transformation%20Architecture.pdf): visual map of the platform's roles, modules, and flows.
+- [`strategy-dev-plan.md`](docs/strategy-dev-plan.md): module-by-module build order, sibling file port map, migrations, and parallel agent workflow.
+- [`strategy-prd.md`](docs/strategy-prd.md): product mission, feature specifications, component sourcing from sibling platforms, and delivery phases.
 - [`strategy-security.md`](docs/strategy-security.md): adding a table, route, secret, webhook, upload or third-party grant; where secrets live; what's public; how dependency updates and security fixes arrive.
 - [`strategy-testing.md`](docs/strategy-testing.md): deciding what kind of test to write, or how much of each.
 
