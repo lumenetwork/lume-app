@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-14 | James (with Opus 5.5) | Only lumenetwork.org is open to search engines
+
+Pages on any address but `lumenetwork.org` and `www.lumenetwork.org`, such as workers.dev, send `X-Robots-Tag: noindex, nofollow`, so copies of the site stay out of search results. Nothing needs switching when the domain moves here (`app/lib/search-indexing.ts`).
+
 ## 2026-12-14 | James (with Opus 5.5) | The public website's pages are copied into the app
 
 lumenetwork.org's public pages now live in `app/routes/public/`, looking close to the old site, with the board's details in `app/content/board.ts`. The forms and Login button do nothing yet, and the About page leaves out the founders' video.

@@ -16,6 +16,8 @@ Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/co
 
 The app is one Worker, `lume-app`, configured in [`wrangler.jsonc`](../wrangler.jsonc), which pins the account ID. `npm run deploy` builds it and deploys with your own `npx wrangler login`, whose sign-in must include the Lume Network account.
 
+Search engines may list only pages served at `lumenetwork.org` and `www.lumenetwork.org`. On every other address, such as workers.dev, version previews and local development, pages send `X-Robots-Tag: noindex, nofollow`, so a copy of the site is never listed beside the real one ([`app/lib/search-indexing.ts`](../app/lib/search-indexing.ts)). Google has to crawl a page to see `noindex`, so a `robots.txt` must not block these addresses.
+
 The build uses `@cloudflare/vite-plugin` 1.x, the version Cloudflare's own React Router template installs. Version 2 replaces `wrangler.jsonc` with `cloudflare.config.ts` and the `cf` CLI; Dependabot proposes 2.x as its own pull request.
 
 ## Domain

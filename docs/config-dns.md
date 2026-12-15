@@ -71,7 +71,7 @@ Nothing in cPanel or WordPress needs changing for the move: the domain and the s
 
 ## After the move
 
-- **The app replaces the site** by attaching the Worker to `lumenetwork.org` and `www` as Custom Domains, which take the place of the A, AAAA and `www` records. The current hosting plan stays until then.
+- **The app replaces the site** by attaching the Worker to `lumenetwork.org` and `www` as Custom Domains, which take the place of the A, AAAA and `www` records. The current hosting plan stays until then. Search engines can list the app's pages on those two addresses with no further change ([`config-cloudflare.md`](config-cloudflare.md) → The Worker).
 - **SPF.** The host's addresses, `+a`, `include:mail-filtering.hosting-service.net.au` and `include:spf.hostyourservices.net` matter only while the current host sends mail. Remove them when it stops, along with `default._domainkey`. SPF allows at most 10 DNS lookups, and the nested includes may be close to it; check the record with an SPF checker after any change.
 - **DKIM for Google Workspace.** There's no `google._domainkey` record, so mail sent through Workspace isn't DKIM-signed as lumenetwork.org. Workspace's admin console generates the key to add.
 - **DMARC** is `p=none` with no reporting address. Once SPF and DKIM pass for every sender, a reporting address (`rua=`) and a stricter policy protect the domain from spoofing.
