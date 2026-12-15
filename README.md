@@ -10,6 +10,7 @@ Needs the Node version in [`.nvmrc`](.nvmrc).
 npm install
 npm run dev        # dev server with hot reload, at http://localhost:5173
 npm run typecheck
+npm test           # Vitest, once; `npm run test:watch` reruns on save
 npm run preview    # production build, served locally by the Workers runtime
 npm run deploy     # build and deploy to Cloudflare; needs `npx wrangler login`
 ```
