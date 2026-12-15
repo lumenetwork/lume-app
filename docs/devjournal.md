@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-14 | James (with Opus 5.5) | The public website's pages are copied into the app
+
+lumenetwork.org's public pages now live in `app/routes/public/`, looking close to the old site, with the board's details in `app/content/board.ts`. The forms and Login button do nothing yet, and the About page leaves out the founders' video.
+
 ## 2026-12-14 | James (with Opus 5.5) | A placeholder app is live on workers.dev
 
 lume-app now builds from Cloudflare's React Router template and serves one placeholder page at https://lume-app.lumenetwork.workers.dev. `npm run deploy` deploys from your own machine after `npx wrangler login`; the README has the other commands.

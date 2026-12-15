@@ -1,1 +1,102 @@
 @import "tailwindcss" source(".");
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", Inter, Arial, sans-serif;
+
+  /* Lume's brand colours. */
+  --color-brand: #542cff;
+  --color-brand-dark: #270d99;
+  --color-brand-light: #b2a9ff;
+  --color-ink: #282731;
+  --color-muted: #78849e;
+  --color-mist: #eeeeee;
+
+  /* The site's breakpoints: phones up to 535px, small tablets up to 750px, tablets up to 1024px,
+     and the full header menu from 1200px. */
+  --breakpoint-sm: 33.5rem;
+  --breakpoint-md: 46.9375rem;
+  --breakpoint-lg: 64.0625rem;
+  --breakpoint-xl: 75rem;
+
+  /* Headings scale with the viewport up to their size at the 1366px-wide design. */
+  --text-display: clamp(2.5rem, 4.861vw, 4.15rem);
+  --text-display--line-height: 1.25;
+  --text-heading-1: clamp(1.75rem, 3.195vw, 2.727rem);
+  --text-heading-1--line-height: 1.25;
+  --text-heading-2: clamp(1.32rem, 2.5vw, 2.134rem);
+  --text-heading-2--line-height: 1.25;
+  --text-heading-3: clamp(1.125rem, 2.138vw, 1.825rem);
+  --text-heading-3--line-height: 1.25;
+  --text-heading-4: clamp(1rem, 1.522vw, 1.3rem);
+  --text-heading-4--line-height: 1.25;
+}
+
+/* A section's content: centred, at most the design's 1366px wide, inside side gutters. */
+@utility container-site {
+  @apply mx-auto w-full max-w-[calc(1366px+2*--spacing(12))] px-6 md:px-12;
+}
+
+/* A narrower section, such as a form or profile: content at most 1024px wide, inside gutters. */
+@utility container-narrow {
+  @apply mx-auto w-full max-w-[calc(1024px+2*--spacing(6))] px-6;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-base text-ink;
+  }
+
+  a {
+    @apply text-brand hover:text-brand-light hover:underline;
+  }
+}
+
+@layer components {
+  /* The pill-shaped button, on links and buttons alike. */
+  .btn {
+    @apply inline-block cursor-pointer rounded-full border-2 border-brand bg-brand px-[54px] py-4 text-sm leading-[0.85] font-bold text-white uppercase no-underline! select-none hover:text-white;
+  }
+
+  /* Text written as a document: headings, paragraphs and lists, spaced as the site's pages are. */
+  .rich-text {
+    & h2,
+    & h3,
+    & h4 {
+      @apply mt-[1.5em] font-medium text-brand-dark;
+    }
+    & h2 {
+      @apply text-heading-2;
+    }
+    & h3 {
+      @apply text-heading-3;
+    }
+    & h4 {
+      @apply text-heading-4;
+    }
+    & p,
+    & ul {
+      @apply mt-[1.75em] max-w-[64em];
+    }
+    & :is(h2, h3, h4) + :is(p, ul) {
+      @apply mt-[1em];
+    }
+    & ul {
+      @apply list-disc pl-6;
+    }
+    & li {
+      @apply mt-1;
+    }
+    & a:not(.btn) {
+      @apply underline;
+    }
+    & > :first-child {
+      @apply mt-0;
+    }
+  }
+
+  /* Text fields, as the site's forms draw them. */
+  .field {
+    @apply block w-full rounded-[5px] border border-[#bcbcbc] bg-white px-3.5 pt-2.5 pb-2 text-[15px] text-black placeholder:text-[#666];
+  }
+}
