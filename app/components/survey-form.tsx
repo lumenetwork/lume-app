@@ -35,12 +35,12 @@ export function SurveyFormFields({
         const activeOptions = question.options.filter((o) => !o.hidden);
 
         return (
-          <div key={question.id} className="space-y-2 border-t border-[#eee] pt-5 first:border-0 first:pt-0">
-            <label className="block text-sm font-bold text-brand-dark">
+          <div key={question.id} className="space-y-2 border-t border-border-subtle pt-5 first:border-0 first:pt-0">
+            <label className="block text-subhead">
               {question.label}
-              {question.required && <span className="ml-1 text-red-700">*</span>}
+              {question.required && <span className="ml-1 text-ink-muted">*</span>}
             </label>
-            {question.helpText && <p className="text-xs text-muted">{question.helpText}</p>}
+            {question.helpText && <p className="text-xs text-ink-muted">{question.helpText}</p>}
 
             {question.kind === "short_text" && (
               <input
@@ -75,7 +75,7 @@ export function SurveyFormFields({
             )}
 
             {error && (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="field-error">
                 {error}
               </p>
             )}
@@ -159,11 +159,11 @@ export function AdminSurveyBuilderPanel({
   errorMessage?: string | null;
 }) {
   return (
-    <section className="space-y-6 rounded-md border-2 border-brand/40 bg-[#f7faf8] p-6">
+    <section className="space-y-6 border-2 border-accent/40 bg-surface-alt p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-heading-2 font-medium text-brand-dark">Admin Survey Builder</h2>
-          <p className="text-sm text-muted">
+          <h2 className="text-heading-2">Admin Survey Builder</h2>
+          <p className="text-sm text-ink-muted">
             Edit question wording, hide retired questions/options, reorder questions, or rename an
             option while automatically updating stored member answers.
           </p>
@@ -171,12 +171,12 @@ export function AdminSurveyBuilderPanel({
       </div>
 
       {statusMessage && (
-        <p role="status" className="rounded bg-[#edf6ee] px-4 py-2 text-sm text-brand-dark">
+        <p role="status" className="bg-surface-alt px-4 py-2 text-sm text-ink">
           {statusMessage}
         </p>
       )}
       {errorMessage && (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800">
+        <p role="alert" className="form-error">
           {errorMessage}
         </p>
       )}
@@ -185,10 +185,10 @@ export function AdminSurveyBuilderPanel({
         {questions.map((question, idx) => (
           <div
             key={question.id}
-            className="space-y-4 rounded border border-[#dce3de] bg-white p-4"
+            className="space-y-4 border border-border-subtle bg-surface p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted">
+              <span className="text-subhead">
                 {question.kind.replace("_", " ")} · key: <code>{question.questionKey}</code>
                 {question.hidden ? " · (Hidden)" : ""}
               </span>
@@ -201,7 +201,7 @@ export function AdminSurveyBuilderPanel({
                     <input type="hidden" name="direction" value="up" />
                     <button
                       type="submit"
-                      className="cursor-pointer rounded border border-[#ccc] px-2 py-1 text-xs hover:border-brand"
+                      className="btn btn-secondary btn-sm"
                     >
                       Move up
                     </button>
@@ -215,7 +215,7 @@ export function AdminSurveyBuilderPanel({
                     <input type="hidden" name="direction" value="down" />
                     <button
                       type="submit"
-                      className="cursor-pointer rounded border border-[#ccc] px-2 py-1 text-xs hover:border-brand"
+                      className="btn btn-secondary btn-sm"
                     >
                       Move down
                     </button>
@@ -230,7 +230,7 @@ export function AdminSurveyBuilderPanel({
               <input type="hidden" name="questionId" value={question.id} />
 
               <div className="grid gap-3 md:grid-cols-2">
-                <label className="block text-xs font-bold text-muted">
+                <label className="block text-sm font-medium text-ink">
                   Label
                   <input
                     type="text"
@@ -240,7 +240,7 @@ export function AdminSurveyBuilderPanel({
                     className="field mt-1"
                   />
                 </label>
-                <label className="block text-xs font-bold text-muted">
+                <label className="block text-sm font-medium text-ink">
                   Help text
                   <input
                     type="text"
@@ -272,7 +272,7 @@ export function AdminSurveyBuilderPanel({
                 </label>
                 <button
                   type="submit"
-                  className="cursor-pointer rounded bg-brand px-3 py-1.5 font-medium text-white hover:bg-brand-dark"
+                  className="btn btn-sm"
                 >
                   Save question
                 </button>
@@ -280,8 +280,8 @@ export function AdminSurveyBuilderPanel({
             </Form>
 
             {(question.kind === "single_select" || question.kind === "multi_select") && (
-              <div className="space-y-2 border-t border-[#eee] pt-3">
-                <p className="text-xs font-bold text-muted">Options</p>
+              <div className="space-y-2 border-t border-border-subtle pt-3">
+                <p className="text-sm font-bold text-ink">Options</p>
                 <div className="space-y-2">
                   {question.options.map((opt) => (
                     <div key={opt.id} className="flex flex-wrap items-center gap-2">
@@ -298,7 +298,7 @@ export function AdminSurveyBuilderPanel({
                         />
                         <button
                           type="submit"
-                          className="cursor-pointer rounded border border-[#ccc] px-2.5 py-1.5 text-xs hover:border-brand"
+                          className="cursor-pointer border border-border-control px-2.5 py-1.5 text-xs hover:border-accent"
                         >
                           Rename
                         </button>
@@ -310,7 +310,7 @@ export function AdminSurveyBuilderPanel({
                         <input type="hidden" name="hidden" value={opt.hidden ? "0" : "1"} />
                         <button
                           type="submit"
-                          className="cursor-pointer rounded border border-[#ccc] px-2.5 py-1.5 text-xs text-muted hover:border-brand"
+                          className="cursor-pointer border border-border-control px-2.5 py-1.5 text-xs text-ink-muted hover:border-accent"
                         >
                           {opt.hidden ? "Restore" : "Hide"}
                         </button>
@@ -333,7 +333,7 @@ export function AdminSurveyBuilderPanel({
                   />
                   <button
                     type="submit"
-                    className="cursor-pointer rounded border border-brand px-3 py-1.5 text-xs font-medium text-brand hover:bg-brand hover:text-white"
+                    className="cursor-pointer border border-accent px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent hover:text-white"
                   >
                     + Add option
                   </button>
@@ -344,16 +344,16 @@ export function AdminSurveyBuilderPanel({
         ))}
       </div>
 
-      <Form method="post" className="space-y-3 rounded border border-dashed border-brand/40 bg-white p-4">
-        <h3 className="text-sm font-bold text-brand-dark">Add new survey question</h3>
+      <Form method="post" className="space-y-3 border border-dashed border-accent/40 bg-surface p-4">
+        <h3 className="text-subhead">Add new survey question</h3>
         <input type="hidden" name="intent" value="admin_survey" />
         <input type="hidden" name="surveyAction" value="add_question" />
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="block text-xs font-bold text-muted">
+          <label className="block text-sm font-medium text-ink">
             Question label *
             <input type="text" name="label" required maxLength={160} className="field mt-1" />
           </label>
-          <label className="block text-xs font-bold text-muted">
+          <label className="block text-sm font-medium text-ink">
             Question type
             <select name="kind" defaultValue="multi_select" className="field mt-1 py-1.5 text-sm">
               <option value="multi_select">Multi-select checkboxes</option>
@@ -363,7 +363,7 @@ export function AdminSurveyBuilderPanel({
             </select>
           </label>
         </div>
-        <label className="block text-xs font-bold text-muted">
+        <label className="block text-sm font-medium text-ink">
           Helper text
           <input type="text" name="helpText" maxLength={300} className="field mt-1" />
         </label>

@@ -160,18 +160,18 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e3e3e3] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-4">
         <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
-          <span className="rounded bg-brand px-3 py-1.5 text-white">Profile &amp; Survey</span>
+          <span className="bg-accent px-3 py-1.5 text-white">Profile &amp; Survey</span>
           <Link
             to="/settings/account"
-            className="rounded border border-[#ccc] px-3 py-1.5 text-ink no-underline hover:border-brand"
+            className="btn btn-secondary btn-sm"
           >
             Privacy &amp; Account
           </Link>
           <Link
             to={`/members/${profile.id}`}
-            className="rounded border border-[#ccc] px-3 py-1.5 text-ink no-underline hover:border-brand"
+            className="btn btn-secondary btn-sm"
           >
             View My Public Profile
           </Link>
@@ -180,7 +180,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
         {loaderData.isAdmin && (
           <Link
             to={loaderData.editSurveyMode ? "/settings/profile" : "/settings/profile?editSurvey=1"}
-            className="rounded border border-brand px-3 py-1.5 text-sm font-medium text-brand no-underline hover:bg-brand hover:text-white"
+            className="border border-accent px-3 py-1.5 text-sm font-medium text-accent no-underline hover:bg-accent hover:text-white"
           >
             {loaderData.editSurveyMode ? "Exit Survey Builder" : "Edit Survey Questions (Admin)"}
           </Link>
@@ -199,14 +199,14 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
         <PhotoCropper file={cropFile} shape="circle" onDone={(f) => void uploadCroppedAvatar(f)} />
       )}
 
-      <section className="rounded-md border border-[#e3e3e3] bg-white p-6">
-        <h1 className="text-heading-1 font-medium text-brand-dark">Your member profile</h1>
-        <p className="mt-1 text-sm text-muted">
+      <section className="bg-surface-alt p-6">
+        <h1 className="text-heading-1">Your member profile</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Shared with active members in the Directory and on your profile page.
         </p>
 
         {profileSaved && (
-          <p role="status" className="mt-4 rounded bg-[#f2f8f1] px-4 py-2 text-sm text-brand-dark">
+          <p role="status" className="notice mt-4">
             Profile and survey responses saved.
           </p>
         )}
@@ -220,16 +220,16 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
               <img
                 src={mediaUrl(avatarKey)}
                 alt="Profile avatar preview"
-                className="h-20 w-20 rounded-full border border-[#e3e3e3] object-cover"
+                className="h-20 w-20 rounded-full border border-border-subtle object-cover"
               />
             ) : (
-              <div className="grid h-20 w-20 place-items-center rounded-full bg-brand/15 text-xl font-bold text-brand-dark">
+              <div className="grid h-20 w-20 place-items-center rounded-full bg-accent/15 text-xl font-bold text-ink">
                 {(profile.firstName[0] ?? "") + (profile.lastName[0] ?? "")}
               </div>
             )}
 
             <div className="space-y-1.5 text-sm">
-              <label className="block font-bold text-muted">Profile photo (JPG/PNG/WebP, max 5 MB)</label>
+              <label className="block font-bold text-ink-muted">Profile photo (JPG/PNG/WebP, max 5 MB)</label>
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="file"
@@ -244,15 +244,15 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                   <button
                     type="button"
                     onClick={() => setAvatarKey("")}
-                    className="cursor-pointer text-xs text-muted underline hover:text-red-700"
+                    className="cursor-pointer text-xs text-ink-muted underline hover:text-ink"
                   >
                     Remove photo
                   </button>
                 )}
               </div>
-              {avatarUploading && <p className="text-xs text-muted">Uploading photo…</p>}
+              {avatarUploading && <p className="text-xs text-ink-muted">Uploading photo…</p>}
               {avatarError && (
-                <p role="alert" className="text-xs text-red-700">
+                <p role="alert" className="field-error">
                   {avatarError}
                 </p>
               )}
@@ -260,7 +260,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               First Name *
               <input
                 name="firstName"
@@ -269,12 +269,12 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 className="field mt-1"
               />
               {profileErrors?.firstName && (
-                <span className="mt-1 block text-xs font-normal text-red-700">
+                <span className="field-error block">
                   {profileErrors.firstName}
                 </span>
               )}
             </label>
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               Last Name *
               <input
                 name="lastName"
@@ -283,7 +283,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 className="field mt-1"
               />
               {profileErrors?.lastName && (
-                <span className="mt-1 block text-xs font-normal text-red-700">
+                <span className="field-error block">
                   {profileErrors.lastName}
                 </span>
               )}
@@ -291,7 +291,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               City or Region *
               <input
                 name="location"
@@ -301,12 +301,12 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 className="field mt-1"
               />
               {profileErrors?.location && (
-                <span className="mt-1 block text-xs font-normal text-red-700">
+                <span className="field-error block">
                   {profileErrors.location}
                 </span>
               )}
             </label>
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               Country *
               <select
                 name="countryCode"
@@ -321,7 +321,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 ))}
               </select>
             </label>
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               Time Zone (IANA) *
               <input
                 name="timeZone"
@@ -332,7 +332,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             </label>
           </div>
 
-          <label className="block text-sm font-bold text-muted">
+          <label className="block text-sm font-medium text-ink">
             Short card bio (max 200 characters)
             <input
               name="shortBio"
@@ -343,7 +343,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             />
           </label>
 
-          <label className="block text-sm font-bold text-muted">
+          <label className="block text-sm font-medium text-ink">
             About / Introduction
             <textarea
               name="introduction"
@@ -354,8 +354,8 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             />
           </label>
 
-          <div className="space-y-3 border-t border-[#eee] pt-6">
-            <h2 className="text-heading-3 font-medium text-brand-dark">How to reach me</h2>
+          <div className="space-y-3 border-t border-border-subtle pt-6">
+            <h2 className="text-heading-3">How to reach me</h2>
             <label className="flex items-center gap-2.5 text-sm text-ink">
               <input type="checkbox" name="showEmail" defaultChecked={profile.showEmail} />
               <span>
@@ -364,7 +364,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             </label>
 
             {profileErrors?.contactLinks && (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="field-error">
                 {profileErrors.contactLinks}
               </p>
             )}
@@ -416,7 +416,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                   <button
                     type="button"
                     onClick={() => setLinks((prev) => prev.filter((_, i) => i !== idx))}
-                    className="cursor-pointer rounded border border-[#ccc] px-3 py-1.5 text-xs text-muted hover:border-red-600 hover:text-red-700"
+                    className="btn btn-secondary btn-sm"
                   >
                     Remove
                   </button>
@@ -428,7 +428,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                   onClick={() =>
                     setLinks((prev) => [...prev, { kind: "website", label: "Link", url: "" }])
                   }
-                  className="cursor-pointer text-xs font-bold text-brand hover:underline"
+                  className="cursor-pointer text-xs font-bold link"
                 >
                   + Add contact link
                 </button>
@@ -436,9 +436,9 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             </div>
           </div>
 
-          <div className="space-y-3 border-t border-[#eee] pt-6">
-            <h2 className="text-heading-3 font-medium text-brand-dark">Organization affiliations</h2>
-            <p className="text-xs text-muted">
+          <div className="space-y-3 border-t border-border-subtle pt-6">
+            <h2 className="text-heading-3">Organization affiliations</h2>
+            <p className="text-xs text-ink-muted">
               Search for an existing organization or add a new one to connect your work.
             </p>
             <OrgAffiliationPicker
@@ -451,46 +451,46 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             />
           </div>
 
-          <div className="space-y-4 border-t border-[#eee] pt-6">
-            <h2 className="text-heading-3 font-medium text-brand-dark">Adult-Development Survey</h2>
-            <p className="text-xs text-muted">
+          <div className="space-y-4 border-t border-border-subtle pt-6">
+            <h2 className="text-heading-3">Adult-Development Survey</h2>
+            <p className="text-xs text-ink-muted">
               Helps peers discover shared lineages, practices, and ways to collaborate.
             </p>
             <SurveyFormFields questions={questions} answers={answers} errors={surveyErrors} />
           </div>
 
-          <button type="submit" disabled={busy || avatarUploading} className="btn disabled:opacity-60">
+          <button type="submit" disabled={busy || avatarUploading} className="btn">
             {busy ? "Saving..." : "Save profile & survey"}
           </button>
         </Form>
       </section>
 
-      <section className="rounded-md border border-[#d9d5c8] bg-[#fcfbf7] p-6">
+      <section className="border border-border-subtle bg-surface-alt p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-heading-2 font-medium text-brand-dark">Private mailing address</h2>
-          <span className="rounded bg-[#ebe6d8] px-2.5 py-0.5 text-xs font-bold text-[#5a513b]">
+          <h2 className="text-heading-2">Private mailing address</h2>
+          <span className="tag tag-neutral">
             Admin / 501(c)(3) records only · Never shown to other members
           </span>
         </div>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-sm text-ink-muted">
           Stored separately from your Directory profile solely for Lume Network’s US 501(c)(3)
           nonprofit compliance and Admin export.
         </p>
 
         {addressSaved && (
-          <p role="status" className="mt-4 rounded bg-[#f2f8f1] px-4 py-2 text-sm text-brand-dark">
+          <p role="status" className="notice mt-4">
             Private mailing address saved.
           </p>
         )}
         {addressError && (
-          <p role="alert" className="mt-4 text-sm text-red-700">
+          <p role="alert" className="mt-4 field-error">
             {addressError}
           </p>
         )}
 
         <Form method="post" className="mt-5 space-y-4">
           <input type="hidden" name="intent" value="save_private_address" />
-          <label className="block text-sm font-bold text-muted">
+          <label className="block text-sm font-medium text-ink">
             Street address line 1
             <input
               name="addressLine1"
@@ -499,7 +499,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
               className="field mt-1"
             />
           </label>
-          <label className="block text-sm font-bold text-muted">
+          <label className="block text-sm font-medium text-ink">
             Street address line 2 (optional)
             <input
               name="addressLine2"
@@ -509,7 +509,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             />
           </label>
           <div className="grid gap-4 md:grid-cols-4">
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               City
               <input
                 name="city"
@@ -518,7 +518,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 className="field mt-1"
               />
             </label>
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               State / Province
               <input
                 name="stateRegion"
@@ -527,7 +527,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 className="field mt-1"
               />
             </label>
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               Postal code
               <input
                 name="postalCode"
@@ -536,7 +536,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 className="field mt-1"
               />
             </label>
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               Country
               <select
                 name="addressCountryCode"
@@ -551,7 +551,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
               </select>
             </label>
           </div>
-          <button type="submit" disabled={busy} className="btn disabled:opacity-60">
+          <button type="submit" disabled={busy} className="btn">
             {busy ? "Saving..." : "Save private mailing address"}
           </button>
         </Form>

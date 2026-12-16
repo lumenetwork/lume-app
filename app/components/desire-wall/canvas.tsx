@@ -172,14 +172,14 @@ export function DesireWallCanvas({
   });
   const byId = new Map(positioned.map((p) => [p.note.id, p]));
 
-  const zoomButton = "grid h-9 w-9 cursor-pointer place-items-center rounded border border-[#ccc] bg-white text-lg hover:border-brand";
+  const zoomButton = "grid h-9 w-9 cursor-pointer place-items-center border border-border-control bg-surface text-lg hover:border-accent";
 
   return (
     <div className="relative">
       <div
         ref={container}
         onPointerDown={startPan}
-        className="relative h-[70vh] min-h-[420px] cursor-move touch-none overflow-hidden rounded-md border border-[#e3e3e3] bg-[#fbfaf5]"
+        className="relative h-[70vh] min-h-[420px] cursor-move touch-none overflow-hidden border border-border-subtle bg-surface-alt"
         aria-label="Desire Wall canvas"
         data-testid="desire-wall-canvas"
       >
@@ -189,7 +189,7 @@ export function DesireWallCanvas({
             width: WALL_WIDTH,
             height: WALL_HEIGHT,
             transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`,
-            backgroundImage: "radial-gradient(#d9d6c8 1.5px, transparent 1.5px)",
+            backgroundImage: "radial-gradient(#d6d6de 1.5px, transparent 1.5px)",
             backgroundSize: "40px 40px",
           }}
         >
@@ -233,7 +233,7 @@ export function DesireWallCanvas({
         </div>
 
         {desires.length === 0 && (
-          <p className="pointer-events-none absolute inset-0 grid place-items-center text-muted">
+          <p className="pointer-events-none absolute inset-0 grid place-items-center text-ink-muted">
             No desires yet. Post the first one!
           </p>
         )}
@@ -249,7 +249,7 @@ export function DesireWallCanvas({
       </div>
 
       {linkFromId && (
-        <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-3 rounded bg-brand-dark px-4 py-2 text-sm text-white shadow">
+        <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-3 bg-ink px-4 py-2 text-sm text-surface">
           Click another note to draw an arrow to it.
           <button type="button" className="cursor-pointer underline" onClick={onLinkDone}>
             Cancel
@@ -258,7 +258,7 @@ export function DesireWallCanvas({
       )}
 
       {fetcher.data && typeof fetcher.data === "object" && "error" in fetcher.data && fetcher.data.error ? (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 field-error">
           {String(fetcher.data.error)}
         </p>
       ) : null}

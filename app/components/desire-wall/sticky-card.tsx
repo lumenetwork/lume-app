@@ -29,7 +29,7 @@ export function VoteButton({ note, compact = false }: { note: DesireNote; compac
         aria-pressed={voted}
         aria-label={voted ? `Remove your +1 from ${note.title}` : `+1 ${note.title}`}
         className={`cursor-pointer rounded-full border font-semibold ${compact ? "px-2 py-0.5 text-xs" : "px-3 py-1 text-sm"} ${
-          voted ? "border-brand bg-brand text-white" : "border-ink/30 bg-white/70 text-ink hover:border-brand"
+          voted ? "border-accent bg-accent text-white" : "border-ink/30 bg-surface/70 text-ink hover:border-accent"
         }`}
       >
         +1 · {votes}
@@ -76,9 +76,9 @@ export function StickyCard({
           onActivate();
         }
       }}
-      className={`absolute flex select-none flex-col rounded-sm p-3 shadow-md transition-shadow ${
+      className={`absolute flex select-none flex-col p-3 ${
         draggable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
-      } ${selected ? "ring-4 ring-brand" : linkSource ? "outline-4 outline-offset-2 outline-dashed outline-brand" : ""}`}
+      } ${selected ? "ring-4 ring-accent" : linkSource ? "outline-4 outline-offset-2 outline-dashed outline-accent" : ""}`}
       style={{
         left: position.x,
         top: position.y,
@@ -90,7 +90,7 @@ export function StickyCard({
       }}
     >
       {badge && (
-        <span className="mb-1 self-start rounded bg-brand-dark px-1.5 py-0.5 text-[11px] font-semibold text-white">
+        <span className="mb-1 self-start tag">
           {badge}
         </span>
       )}

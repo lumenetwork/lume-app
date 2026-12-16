@@ -121,7 +121,7 @@ export default function EventEditPage({ loaderData, actionData }: Route.Componen
   const errors = actionData?.errors ?? {};
   return (
     <div className="space-y-5">
-      <h1 className="text-heading-1 font-medium text-brand-dark">{loaderData.editing ? "Edit event" : "Host an event"}</h1>
+      <h1 className="text-heading-1">{loaderData.editing ? "Edit event" : "Host an event"}</h1>
       {!loaderData.editing && (
         <p className="max-w-2xl text-ink">
           Any member can host a Salon, workshop or gathering. Members see it in their own time zone, and the meeting

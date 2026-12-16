@@ -1,6 +1,6 @@
 import { Form, Link, NavLink, Outlet, useLocation } from "react-router";
 
-import logo from "~/assets/images/logo.png";
+import { Logo } from "~/components/logo";
 import { servicesContext } from "~/context";
 import { requireActiveMember } from "~/middleware/services.server";
 import type { Route } from "./+types/layout";
@@ -16,102 +16,64 @@ export async function loader({ context }: Route.LoaderArgs) {
   };
 }
 
+const navItems = [
+  { to: "/dashboard", label: "Dashboard" },
+  { to: "/directory", label: "Directory" },
+  { to: "/network", label: "Network map" },
+  { to: "/desires", label: "Desire Wall" },
+  // Event pages belong to the calendar, so it stays current on them too.
+  { to: "/calendar", label: "Calendar", alsoCurrentUnder: "/events" },
+  { to: "/invites", label: "Invite a peer" },
+  { to: "/settings/profile", label: "My profile" },
+  { to: "/settings/account", label: "Account settings" },
+] as const;
+
+/** The members' app shell: the logo, the members' navigation and account actions on a hairline
+ * rule, over pages on a white surface whose panels use surface-alt. */
 export default function MembersLayout({ loaderData }: Route.ComponentProps) {
   const location = useLocation();
   return (
-    <div className="min-h-screen bg-[#f9faf8]">
-      <header className="border-b border-[#e3e3e3] bg-white px-6 py-4">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link to="/dashboard" className="shrink-0">
-              <img src={logo} alt="Lume Network" width={150} height={50} className="h-10 w-auto" />
-            </Link>
-            <nav aria-label="Members" className="flex flex-wrap items-center gap-5 text-[15px] font-medium">
-              <NavLink
-                to="/dashboard"
-                className={({ isActive }) =>
-                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
-                }
-              >
-                Dashboard
-              </NavLink>
-              <NavLink
-                to="/directory"
-                className={({ isActive }) =>
-                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
-                }
-              >
-                Directory
-              </NavLink>
-              <NavLink
-                to="/network"
-                className={({ isActive }) =>
-                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
-                }
-              >
-                Network Map
-              </NavLink>
-              <NavLink
-                to="/desires"
-                className={({ isActive }) =>
-                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
-                }
-              >
-                Desire Wall
-              </NavLink>
-              <NavLink
-                to="/calendar"
-                className={({ isActive }) =>
-                  `no-underline ${isActive || location.pathname.startsWith("/events") ? "text-brand" : "text-ink hover:text-brand"}`
-                }
-              >
-                Calendar
-              </NavLink>
-              <NavLink
-                to="/invites"
-                className={({ isActive }) =>
-                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
-                }
-              >
-                Invite a Peer
-              </NavLink>
-              <NavLink
-                to="/settings/profile"
-                className={({ isActive }) =>
-                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
-                }
-              >
-                My Profile
-              </NavLink>
-              <NavLink
-                to="/settings/account"
-                className={({ isActive }) =>
-                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
-                }
-              >
-                Account Settings
-              </NavLink>
-            </nav>
-          </div>
+    <div className="min-h-screen bg-surface">
+      <header className="border-b border-border-subtle bg-surface">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-8 gap-y-5 px-6 pt-5 pb-4">
+          <Link to="/dashboard" aria-label="Members' dashboard" className="shrink-0 py-1">
+            <Logo height={24} />
+          </Link>
 
           <div className="flex items-center gap-4 text-sm">
-            {loaderData.isAdmin && (
-              <span className="rounded bg-brand/15 px-2 py-0.5 font-medium text-brand-dark">
-                Admin
-              </span>
-            )}
-            <Link to="/" className="text-muted no-underline hover:text-brand">
-              Public Website
+            {loaderData.isAdmin && <span className="tag">Admin</span>}
+            <Link to="/" className="font-medium text-ink no-underline hover:text-accent">
+              Public website
             </Link>
             <Form method="post" action="/sign-out">
-              <button
-                type="submit"
-                className="cursor-pointer rounded border border-[#ccc] px-3 py-1.5 text-ink hover:border-brand"
-              >
+              <button type="submit" className="btn btn-secondary btn-sm">
                 Sign out
               </button>
             </Form>
           </div>
+
+          <nav aria-label="Members" className="w-full">
+            <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium">
+              {navItems.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    className={({ isActive }) => {
+                      const current =
+                        isActive || ("alsoCurrentUnder" in item && location.pathname.startsWith(item.alsoCurrentUnder));
+                      return `no-underline ${
+                        current
+                          ? "text-accent underline! decoration-2 underline-offset-[6px]"
+                          : "text-ink hover:text-accent hover:no-underline"
+                      }`;
+                    }}
+                  >
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </header>
 

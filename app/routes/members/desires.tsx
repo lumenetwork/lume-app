@@ -93,7 +93,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-heading-1 font-medium text-brand-dark">Desire Wall</h1>
+          <h1 className="text-heading-1">Desire Wall</h1>
           <p className="mt-1 max-w-2xl text-ink">
             Post what you wish the network would explore, +1 the wishes you share, and draw arrows between
             related ones. Popular desires grow, and any member can turn one into a Salon.
@@ -102,7 +102,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
         <button
           type="button"
           onClick={() => setComposing((v) => !v)}
-          className="cursor-pointer rounded bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark"
+          className="btn"
           aria-expanded={composing}
         >
           {composing ? "Close" : "Post a desire"}
@@ -110,18 +110,18 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
       </div>
 
       {composing && (
-        <createFetcher.Form method="post" ref={createForm} className="max-w-xl space-y-3 rounded-md border border-[#e3e3e3] bg-white p-5">
+        <createFetcher.Form method="post" ref={createForm} className="max-w-xl space-y-3 bg-surface-alt p-5">
           <input type="hidden" name="intent" value="create" />
           <input type="hidden" name="posX" value={landing.x} />
           <input type="hidden" name="posY" value={landing.y} />
           <DesireFields />
           {createFetcher.data && "error" in createFetcher.data && (
-            <p role="alert" className="text-sm text-red-700">{createFetcher.data.error}</p>
+            <p role="alert" className="field-error">{createFetcher.data.error}</p>
           )}
           <button
             type="submit"
             disabled={createFetcher.state !== "idle"}
-            className="cursor-pointer rounded bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+            className="btn btn-sm"
           >
             Put it on the wall
           </button>
@@ -140,7 +140,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
             onLinkDone={() => setLinkFromId(null)}
             onViewCenterChange={onViewCenterChange}
           />
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-2 text-xs text-ink-muted">
             Drag the background to pan, scroll to zoom. Drag your own notes to move them.
           </p>
         </div>

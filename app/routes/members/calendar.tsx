@@ -88,19 +88,19 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
         : mine ? "My Schedule" : "Upcoming events";
 
   const tab = (active: boolean) =>
-    `rounded px-3 py-1.5 text-sm no-underline ${active ? "bg-brand text-white" : "border border-[#ccc] text-ink hover:border-brand"}`;
+    `rounded-full border px-3 py-1.5 text-sm font-medium no-underline hover:no-underline ${active ? "border-accent bg-accent text-on-accent hover:text-on-accent" : "border-border-control text-ink hover:border-ink hover:text-ink"}`;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-heading-1 font-medium text-brand-dark">Calendar</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="text-heading-1">Calendar</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             Times shown in {zone.replace(/_/g, " ")}.{" "}
             {zoneSource !== "profile" && <Link to="/settings/profile">Set your time zone</Link>}
           </p>
         </div>
-        <Link to="/events/new" className="rounded bg-brand px-4 py-2 font-semibold text-white no-underline hover:bg-brand-dark">
+        <Link to="/events/new" className="btn">
           Host an event
         </Link>
       </div>

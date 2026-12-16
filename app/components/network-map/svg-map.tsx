@@ -129,13 +129,13 @@ export function NetworkSvgMap({
   const simById = new Map(layoutResult.nodes.map((n) => [n.id, n]));
 
   return (
-    <div className="relative overflow-hidden rounded-md border border-[#e3e3e3] bg-[#fafbfa]">
-      <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded border border-[#dce3de] bg-white/95 p-1 shadow-xs">
+    <div className="relative overflow-hidden border border-border-subtle bg-surface-alt">
+      <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 border border-border-subtle bg-surface/95 p-1 ">
         <button
           type="button"
           onClick={() => zoomBy(1.2)}
           aria-label="Zoom in"
-          className="cursor-pointer rounded px-2 py-1 text-xs font-bold text-ink hover:bg-[#f2f6f3]"
+          className="cursor-pointer px-2 py-1 text-xs font-bold text-ink hover:bg-surface-alt"
         >
           +
         </button>
@@ -143,14 +143,14 @@ export function NetworkSvgMap({
           type="button"
           onClick={() => zoomBy(0.84)}
           aria-label="Zoom out"
-          className="cursor-pointer rounded px-2 py-1 text-xs font-bold text-ink hover:bg-[#f2f6f3]"
+          className="cursor-pointer px-2 py-1 text-xs font-bold text-ink hover:bg-surface-alt"
         >
           −
         </button>
         <button
           type="button"
           onClick={() => setTransform({ x: 0, y: 0, k: 1 })}
-          className="cursor-pointer rounded px-2 py-1 text-xs text-muted hover:bg-[#f2f6f3] hover:text-ink"
+          className="cursor-pointer px-2 py-1 text-xs text-ink-muted hover:bg-surface-alt hover:text-ink"
         >
           Reset
         </button>
@@ -313,10 +313,10 @@ export function NetworkSvgMap({
                       r={node.radius - 2}
                       fill={
                         node.nodeKind === "alumni"
-                          ? "#e2e8f0"
+                          ? "#e9e9ed"
                           : node.nodeKind === "organization"
-                            ? "#fef3c7"
-                            : "#e6f2e7"
+                            ? "#fff27c"
+                            : "#b2a9ff"
                       }
                     />
                     <text
@@ -324,7 +324,7 @@ export function NetworkSvgMap({
                       dominantBaseline="central"
                       fontSize={node.radius * 0.65}
                       fontWeight="700"
-                      fill="#25382e"
+                      fill="#282731"
                     >
                       {initialsOf(node)}
                     </text>
@@ -336,7 +336,7 @@ export function NetworkSvgMap({
                   textAnchor="middle"
                   fontSize="11"
                   fontWeight={node.isMe || isSelected ? "700" : "500"}
-                  fill="#2d3436"
+                  fill="#282731"
                 >
                   {node.name.length > 22 ? `${node.name.slice(0, 20)}…` : node.name}
                 </text>

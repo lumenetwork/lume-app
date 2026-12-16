@@ -4,10 +4,10 @@ import { Form, Link } from "react-router";
 import { EVENT_CATEGORIES, LOCATION_KINDS, type EventFormFields } from "~/lib/events";
 
 const label = "block text-sm font-medium text-ink";
-const input = "mt-1 w-full rounded border border-[#ccc] px-3 py-2";
+const input = "mt-1 w-full border border-border-control px-3 py-2";
 
 function FieldError({ message }: { message?: string }) {
-  return message ? <p className="mt-1 text-sm text-red-700">{message}</p> : null;
+  return message ? <p className="field-error">{message}</p> : null;
 }
 
 /**
@@ -35,17 +35,17 @@ export function EventForm({
   const [crosspost, setCrosspost] = useState(fields.isExternalCrosspost);
 
   return (
-    <Form method="post" className="space-y-5 rounded-md border border-[#e3e3e3] bg-white p-6" noValidate>
+    <Form method="post" className="space-y-5 bg-surface-alt p-6" noValidate>
       <input type="hidden" name="originDesireIds" value={originDesires.map((d) => d.id).join(",")} />
       {originDesires.length > 0 && (
-        <div className="rounded border border-brand/20 bg-brand/5 p-3 text-sm">
-          <p className="font-semibold text-brand-dark">Growing out of these desires</p>
+        <div className="border border-accent/20 bg-accent/5 p-3 text-sm">
+          <p className="font-semibold text-ink">Growing out of these desires</p>
           <ul className="mt-1 list-disc pl-5">
             {originDesires.map((d) => (
               <li key={d.id}>{d.title}</li>
             ))}
           </ul>
-          <p className="mt-1 text-muted">Everyone who +1'd them will hear about this event.</p>
+          <p className="mt-1 text-ink-muted">Everyone who +1'd them will hear about this event.</p>
         </div>
       )}
 
@@ -115,7 +115,7 @@ export function EventForm({
 
       {locationKind !== "in_person" && (
         <label className={label}>
-          Meeting link <span className="font-normal text-muted">(shown only to hosts and members who RSVP)</span>
+          Meeting link <span className="font-normal text-ink-muted">(shown only to hosts and members who RSVP)</span>
           <input name="meetingUrl" type="url" defaultValue={fields.meetingUrl} placeholder="https://" className={input} />
           <FieldError message={errors.meetingUrl} />
         </label>
@@ -134,17 +134,17 @@ export function EventForm({
         <FieldError message={errors.description} />
       </label>
 
-      <div className="space-y-3 rounded border border-[#e3e3e3] p-4">
+      <div className="space-y-3 border border-border-subtle p-4">
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="isExternalCrosspost" checked={crosspost} onChange={(e) => setCrosspost(e.target.checked)} className="mt-1" />
           <span>
             <span className="font-medium text-ink">Cross-posted / external event</span>
-            <span className="block text-muted">Hosted by another organization and shared here for Lume members. It gets its own badge and calendar filter.</span>
+            <span className="block text-ink-muted">Hosted by another organization and shared here for Lume members. It gets its own badge and calendar filter.</span>
           </span>
         </label>
         {crosspost && (
           <label className={label}>
-            Event's own page <span className="font-normal text-muted">(optional)</span>
+            Event's own page <span className="font-normal text-ink-muted">(optional)</span>
             <input name="externalUrl" type="url" defaultValue={fields.externalUrl} placeholder="https://" className={input} />
             <FieldError message={errors.externalUrl} />
           </label>
@@ -152,10 +152,10 @@ export function EventForm({
       </div>
 
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={busy} className="cursor-pointer rounded bg-brand px-5 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
+        <button type="submit" disabled={busy} className="btn">
           {submitLabel}
         </button>
-        <Link to={cancelTo} className="text-muted">Cancel</Link>
+        <Link to={cancelTo} className="text-ink-muted">Cancel</Link>
       </div>
     </Form>
   );

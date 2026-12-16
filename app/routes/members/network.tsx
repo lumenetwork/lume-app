@@ -146,8 +146,8 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-heading-1 font-medium text-brand-dark">Lume Network Map</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="text-heading-1">Lume Network Map</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             {nodes.length} {nodes.length === 1 ? "node" : "nodes"} · {edges.length}{" "}
             {edges.length === 1 ? "connection" : "connections"} (drag nodes to explore, scroll to
             zoom)
@@ -155,7 +155,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <label className="flex cursor-pointer items-center gap-2 rounded border border-[#dce3de] bg-white px-3 py-1.5">
+          <label className="flex cursor-pointer items-center gap-2 border border-border-subtle bg-surface px-3 py-1.5">
             <input
               type="checkbox"
               checked={includeAlumni}
@@ -163,7 +163,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
             />
             <span>Show Alumni / Past Members{includeAlumni ? ` (${alumniCount})` : ""}</span>
           </label>
-          <label className="flex cursor-pointer items-center gap-2 rounded border border-[#dce3de] bg-white px-3 py-1.5">
+          <label className="flex cursor-pointer items-center gap-2 border border-border-subtle bg-surface px-3 py-1.5">
             <input
               type="checkbox"
               checked={includeOrganizations}
@@ -171,24 +171,24 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
             />
             <span>Show Organizations</span>
           </label>
-          <Link to="/directory" className="text-brand no-underline hover:underline">
+          <Link to="/directory" className="text-accent no-underline hover:underline">
             Directory View
           </Link>
         </div>
       </div>
 
       {connectionStatus && (
-        <p role="status" className="rounded bg-[#f2f8f1] px-4 py-2 text-sm text-brand-dark">
+        <p role="status" className="bg-info px-4 py-2 text-sm text-ink">
           {connectionStatus}
         </p>
       )}
       {connectionError && (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800">
+        <p role="alert" className="form-error">
           {connectionError}
         </p>
       )}
 
-      <div className="grid gap-3 rounded-md border border-[#e3e3e3] bg-white p-4 md:grid-cols-3">
+      <div className="grid gap-3 bg-surface-alt p-4 md:grid-cols-3">
         <input
           type="search"
           value={query}
@@ -233,7 +233,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
             }}
           />
 
-          <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-3 w-3 rounded-full border-2" style={{ borderColor: NODE_RING.you }} />
               You
@@ -265,14 +265,14 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
 
         <aside
           aria-label="Selected network node details"
-          className="h-fit space-y-4 rounded-md border border-[#e3e3e3] bg-white p-5"
+          className="h-fit space-y-4 bg-surface-alt p-5"
         >
           {!selectedNode ? (
-            <p className="text-sm text-muted">Click any node on the map to inspect its connections.</p>
+            <p className="text-sm text-ink-muted">Click any node on the map to inspect its connections.</p>
           ) : (
             <>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-muted">
+                <p className="text-subhead">
                   {selectedNode.nodeKind === "alumni"
                     ? "Alumni / Unclaimed Archive"
                     : selectedNode.nodeKind === "organization"
@@ -281,9 +281,9 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                         ? "You"
                         : "Active Member"}
                 </p>
-                <h2 className="mt-0.5 text-lg font-bold text-brand-dark">{selectedNode.name}</h2>
+                <h2 className="mt-0.5 text-lg font-bold text-ink">{selectedNode.name}</h2>
                 {selectedNode.location && (
-                  <p className="text-xs text-muted">{selectedNode.location}</p>
+                  <p className="text-xs text-ink-muted">{selectedNode.location}</p>
                 )}
               </div>
 
@@ -292,7 +292,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
               )}
 
               {selectedNode.nodeKind === "alumni" && (
-                <p className="rounded bg-[#f3f4f6] px-3 py-2 text-xs text-muted">
+                <p className="bg-surface-alt px-3 py-2 text-xs text-ink-muted">
                   Historical member from SumApp / archive records. Contact emails and addresses are
                   strictly hidden until they claim their Lume account.
                 </p>
@@ -306,7 +306,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                       href={orgDetail.websiteUrl}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="text-brand hover:underline"
+                      className="link"
                     >
                       {orgDetail.websiteUrl}
                     </a>
@@ -319,7 +319,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                   {selectedNode.tags.slice(0, 8).map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-[#f2f6f3] px-2.5 py-0.5 text-[11px] font-medium text-brand-dark"
+                      className="rounded-full bg-surface-alt px-2.5 py-0.5 text-[11px] font-medium text-ink"
                     >
                       {tag}
                     </span>
@@ -329,14 +329,14 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
 
               {selectedNode.nodeKind === "member" && (
                 <div className="flex flex-wrap gap-2">
-                  <Link to={`/members/${selectedNode.id}`} className="btn no-underline">
+                  <Link to={`/members/${selectedNode.id}`} className="btn">
                     View full profile
                   </Link>
                   {selectedNode.id !== viewerId && (
                     <button
                       type="button"
                       onClick={() => setEditingConn((v) => !v)}
-                      className="cursor-pointer rounded border border-brand px-3 py-2 text-sm font-medium text-brand hover:bg-brand hover:text-white"
+                      className="cursor-pointer border border-accent px-3 py-2 text-sm font-medium text-accent hover:bg-accent hover:text-white"
                     >
                       {viewerConnections[selectedNode.id] ? "Update connection" : "Log connection"}
                     </button>
@@ -353,16 +353,16 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                 />
               )}
 
-              <div className="border-t border-[#eee] pt-3">
-                <p className="text-xs font-bold text-muted">
+              <div className="border-t border-border-subtle pt-3">
+                <p className="text-sm font-bold text-ink">
                   Connections on map ({connectedNeighbors.length})
                 </p>
                 {connectedNeighbors.length === 0 ? (
-                  <p className="mt-1 text-xs text-muted">No connections visible in current view.</p>
+                  <p className="mt-1 text-xs text-ink-muted">No connections visible in current view.</p>
                 ) : (
                   <ul className="mt-2 max-h-60 space-y-2 overflow-y-auto text-xs">
                     {connectedNeighbors.map(({ peer, weight, reason }) => (
-                      <li key={peer.id} className="rounded border border-[#f0f0f0] p-2">
+                      <li key={peer.id} className="border border-border-subtle p-2">
                         <div className="flex items-center justify-between gap-2">
                           <button
                             type="button"
@@ -370,13 +370,13 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                               setEditingConn(false);
                               setSelectedId(peer.id);
                             }}
-                            className="cursor-pointer font-bold text-brand-dark hover:underline"
+                            className="cursor-pointer font-bold text-ink hover:underline"
                           >
                             {peer.name}
                           </button>
-                          <span className="text-muted">Level {weight}/4</span>
+                          <span className="text-ink-muted">Level {weight}/4</span>
                         </div>
-                        {reason && <p className="mt-0.5 text-muted">{reason}</p>}
+                        {reason && <p className="mt-0.5 text-ink-muted">{reason}</p>}
                       </li>
                     ))}
                   </ul>

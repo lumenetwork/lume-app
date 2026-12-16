@@ -93,22 +93,22 @@ export function PhotoCropper({
     <dialog
       ref={dialog}
       aria-labelledby={`${id}-title`}
-      className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-md border border-[#e3e3e3] bg-white p-5 text-ink shadow-xl backdrop:bg-black/60"
+      className="m-auto w-[min(26rem,calc(100%-2rem))] bg-surface-alt p-5 text-ink backdrop:bg-black/60"
       onCancel={(event) => {
         event.preventDefault();
         close(null);
       }}
     >
-      <h2 id={`${id}-title`} className="text-lg font-medium text-brand-dark">
+      <h2 id={`${id}-title`} className="text-lg font-medium text-ink">
         Place your photo
       </h2>
-      <p id={`${id}-help`} className="mt-1 text-sm text-muted">
+      <p id={`${id}-help`} className="mt-1 text-sm text-ink-muted">
         Drag or use the arrow keys to center the photo inside the dotted{" "}
         {shape === "circle" ? "circle" : "square"}.
       </p>
 
       {problem ? (
-        <p role="alert" className="mt-4 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-4 field-error">
           {problem}
         </p>
       ) : (
@@ -119,7 +119,7 @@ export function PhotoCropper({
             tabIndex={crop?.fit ? -1 : 0}
             aria-label="Photo position"
             aria-describedby={`${id}-help`}
-            className="relative mx-auto mt-4 aspect-square w-full max-w-80 touch-none select-none overflow-hidden rounded bg-[#14201a] outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand data-[movable=true]:cursor-grab data-[movable=true]:active:cursor-grabbing"
+            className="relative mx-auto mt-4 aspect-square w-full max-w-80 touch-none select-none overflow-hidden bg-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent data-[movable=true]:cursor-grab data-[movable=true]:active:cursor-grabbing"
             data-movable={Boolean(crop && !crop.fit)}
             onPointerDown={(event) => {
               if (!crop || crop.fit) return;
@@ -224,7 +224,7 @@ export function PhotoCropper({
         <button
           type="button"
           onClick={() => close(null)}
-          className="cursor-pointer rounded border border-[#ccc] px-4 py-2 text-sm text-ink hover:border-brand"
+          className="cursor-pointer border border-border-control px-4 py-2 text-sm text-ink hover:border-accent"
         >
           Cancel
         </button>
@@ -233,7 +233,7 @@ export function PhotoCropper({
             type="button"
             disabled={!place || saving}
             onClick={() => void finish()}
-            className="btn disabled:opacity-60"
+            className="btn"
           >
             {saving ? "Preparing…" : "Use photo"}
           </button>

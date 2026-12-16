@@ -84,35 +84,35 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
   return (
     <div className="space-y-6">
       <Link to="/calendar" className="text-sm">← Calendar</Link>
-      <section className="space-y-4 rounded-md border border-[#e3e3e3] bg-white p-6">
+      <section className="space-y-4 bg-surface-alt p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-xs uppercase tracking-wide text-muted">{categoryLabel(event.category)}</p>
-            <h1 className={`text-heading-1 font-medium text-brand-dark ${cancelled ? "line-through" : ""}`}>{event.title}</h1>
+            <p className="text-sm text-ink-muted">{categoryLabel(event.category)}</p>
+            <h1 className={`text-heading-1 ${cancelled ? "line-through" : ""}`}>{event.title}</h1>
             <div className="flex flex-wrap gap-1">
               <EventBadges event={{ status: event.status, isExternalCrosspost: event.isExternalCrosspost, viewerRsvp, viewerHosts: isHost }} />
             </div>
           </div>
           {canEdit && !cancelled && (
             <div className="flex gap-2">
-              <Link to={`/events/${event.id}/edit`} className="rounded border border-[#ccc] px-3 py-1.5 text-sm text-ink no-underline hover:border-brand">Edit</Link>
+              <Link to={`/events/${event.id}/edit`} className="border border-border-control px-3 py-1.5 text-sm text-ink no-underline hover:border-accent">Edit</Link>
               <Form method="post" onSubmit={(e) => { if (!confirm("Cancel this event? Everyone who RSVP'd will be emailed.")) e.preventDefault(); }}>
                 <input type="hidden" name="intent" value="cancel" />
-                <button type="submit" disabled={busy} className="cursor-pointer rounded border border-red-300 px-3 py-1.5 text-sm text-red-800 hover:bg-red-50">Cancel event</button>
+                <button type="submit" disabled={busy} className="btn btn-secondary btn-sm">Cancel event</button>
               </Form>
             </div>
           )}
         </div>
 
         <dl className="grid gap-3 text-sm sm:grid-cols-[140px_1fr]">
-          <dt className="font-medium text-muted">When</dt>
+          <dt className="font-medium text-ink-muted">When</dt>
           <dd>
             {formatEventWhen({ startsAt, durationMinutes: event.durationMinutes }, zone)}
             {zone !== event.timezone && (
-              <span className="block text-muted">Host's time: {formatEventWhen({ startsAt, durationMinutes: event.durationMinutes }, event.timezone)}</span>
+              <span className="block text-ink-muted">Host's time: {formatEventWhen({ startsAt, durationMinutes: event.durationMinutes }, event.timezone)}</span>
             )}
           </dd>
-          <dt className="font-medium text-muted">Where</dt>
+          <dt className="font-medium text-ink-muted">Where</dt>
           <dd>
             {location}
             {event.venueText && <span className="block">{event.venueText}</span>}
@@ -122,17 +122,17 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
                   {event.meetingUrl}
                 </a>
               ) : (
-                <span className="block text-muted">RSVP to see the meeting link.</span>
+                <span className="block text-ink-muted">RSVP to see the meeting link.</span>
               )
             )}
           </dd>
           {event.externalUrl && (
             <>
-              <dt className="font-medium text-muted">Event page</dt>
+              <dt className="font-medium text-ink-muted">Event page</dt>
               <dd><a href={event.externalUrl} target="_blank" rel="noreferrer noopener" className="break-all">{event.externalUrl}</a></dd>
             </>
           )}
-          <dt className="font-medium text-muted">Hosted by</dt>
+          <dt className="font-medium text-ink-muted">Hosted by</dt>
           <dd>
             {[host, ...cohosts].filter(Boolean).map((p, i) => (
               <span key={p!.id}>{i > 0 && ", "}<Link to={`/members/${p!.id}`}>{p!.name}</Link></span>
@@ -148,21 +148,21 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
               type="submit"
               disabled={busy}
               aria-pressed={viewerRsvp}
-              className={`cursor-pointer rounded px-5 py-2 font-semibold ${viewerRsvp ? "border border-brand bg-white text-brand" : "bg-brand text-white hover:bg-brand-dark"}`}
+              className={viewerRsvp ? "btn btn-secondary" : "btn"}
             >
-              {viewerRsvp ? "✓ Going · Cancel RSVP" : "RSVP"}
+              {viewerRsvp ? "Going · Cancel RSVP" : "RSVP"}
             </button>
-            {actionData && "status" in actionData && <span className="text-sm text-muted">{actionData.status}</span>}
+            {actionData && "status" in actionData && <span className="text-sm text-ink-muted">{actionData.status}</span>}
           </Form>
         )}
-        {actionData && "error" in actionData && <p role="alert" className="text-sm text-red-700">{actionData.error}</p>}
-        {ended && !cancelled && <p className="text-sm text-muted">This event has ended.</p>}
+        {actionData && "error" in actionData && <p role="alert" className="field-error">{actionData.error}</p>}
+        {ended && !cancelled && <p className="text-sm text-ink-muted">This event has ended.</p>}
 
         {event.description && <p className="whitespace-pre-wrap text-ink">{event.description}</p>}
 
         {originDesires.length > 0 && (
-          <div className="rounded border border-brand/20 bg-brand/5 p-3 text-sm">
-            <p className="font-semibold text-brand-dark">Grew out of these desires</p>
+          <div className="border border-accent/20 bg-accent/5 p-3 text-sm">
+            <p className="font-semibold text-ink">Grew out of these desires</p>
             <ul className="mt-1 list-disc pl-5">
               {originDesires.map((d) => (
                 <li key={d.id}><Link to={`/desires?desire=${d.id}`}>{d.title}</Link></li>
@@ -172,8 +172,8 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
         )}
       </section>
 
-      <section className="rounded-md border border-[#e3e3e3] bg-white p-6">
-        <h2 className="text-heading-3 font-medium text-brand-dark">Going ({attendees.length})</h2>
+      <section className="bg-surface-alt p-6">
+        <h2 className="text-heading-3">Going ({attendees.length})</h2>
         {attendees.length ? (
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {attendees.map((a) => (
@@ -181,7 +181,7 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-muted">No RSVPs yet.</p>
+          <p className="mt-2 text-sm text-ink-muted">No RSVPs yet.</p>
         )}
       </section>
     </div>

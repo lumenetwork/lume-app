@@ -100,22 +100,22 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center gap-3 border-b border-[#e3e3e3] pb-4 text-sm font-medium">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border-subtle pb-4 text-sm font-medium">
         <Link
           to="/settings/profile"
-          className="rounded border border-[#ccc] px-3 py-1.5 text-ink no-underline hover:border-brand"
+          className="btn btn-secondary btn-sm"
         >
           Profile &amp; Survey
         </Link>
-        <span className="rounded bg-brand px-3 py-1.5 text-white">Privacy &amp; Account</span>
+        <span className="bg-accent px-3 py-1.5 text-white">Privacy &amp; Account</span>
       </div>
 
-      <section className="rounded-md border border-[#e3e3e3] bg-white p-6">
-        <h1 className="text-heading-1 font-medium text-brand-dark">Account & email preferences</h1>
-        <p className="mt-2 text-sm text-muted">Signed in as {loaderData.email}</p>
+      <section className="bg-surface-alt p-6">
+        <h1 className="text-heading-1">Account & email preferences</h1>
+        <p className="mt-2 text-sm text-ink-muted">Signed in as {loaderData.email}</p>
 
         {saved && (
-          <p role="status" className="mt-4 rounded bg-[#f2f8f1] px-4 py-2 text-sm text-brand-dark">
+          <p role="status" className="notice mt-4">
             Preferences saved.
           </p>
         )}
@@ -124,7 +124,7 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
           <input type="hidden" name="intent" value="preferences" />
 
           <div className="space-y-3">
-            <h2 className="text-heading-3 font-medium text-brand-dark">Visibility & messaging</h2>
+            <h2 className="text-heading-3">Visibility & messaging</h2>
             <label className="flex items-center gap-2.5 text-sm text-ink">
               <input
                 type="checkbox"
@@ -152,7 +152,7 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-heading-3 font-medium text-brand-dark">Email notifications</h2>
+            <h2 className="text-heading-3">Email notifications</h2>
             {EMAIL_CHOICES.map((choice) => (
               <label key={choice.key} className="flex items-start gap-2.5 text-sm text-ink">
                 <input
@@ -164,27 +164,27 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
                 />
                 <span>
                   <strong>{choice.label}</strong>
-                  <span className="block text-xs text-muted">{choice.help}</span>
+                  <span className="block text-xs text-ink-muted">{choice.help}</span>
                 </span>
               </label>
             ))}
           </div>
 
-          <button type="submit" disabled={busy} className="btn disabled:opacity-60">
+          <button type="submit" disabled={busy} className="btn">
             {busy ? "Saving..." : "Save preferences"}
           </button>
         </Form>
       </section>
 
-      <section className="rounded-md border border-red-200 bg-white p-6">
-        <h2 className="text-heading-3 font-medium text-red-800">Deactivate my account</h2>
+      <section className="border-2 border-ink p-6">
+        <h2 className="text-heading-3">Deactivate my account</h2>
         <p className="mt-2 text-sm text-ink">
           Deactivating closes your access and removes you from the Member Directory while preserving
           historical attribution. Only an Admin can reactivate your account later.
         </p>
 
         {loaderData.soleAdmin ? (
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-4 text-sm text-ink-muted">
             You are currently the only active Admin, so you cannot deactivate your account until
             another member is granted Admin status.
           </p>
@@ -192,11 +192,11 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
           <Form method="post" className="mt-4 space-y-3">
             <input type="hidden" name="intent" value="deactivate" />
             {deactivateError && (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="field-error">
                 {deactivateError}
               </p>
             )}
-            <label className="block text-sm font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               Type <span className="font-mono">DEACTIVATE</span> to confirm
               <input
                 name="confirm"
@@ -209,7 +209,7 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
             <button
               type="submit"
               disabled={busy}
-              className="cursor-pointer rounded bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-60"
+              className="btn"
             >
               Deactivate my account
             </button>

@@ -108,11 +108,11 @@ export function OrgAffiliationPicker({
           {selected.map((item, idx) => (
             <div
               key={item.organizationId}
-              className="rounded border border-[#e3e3e3] bg-[#f9faf8] p-3"
+              className="border border-border-subtle bg-surface-alt p-3"
             >
               <input type="hidden" name="affiliationOrgId" value={item.organizationId} />
               <div className="flex items-center justify-between gap-2">
-                <strong className="text-sm text-brand-dark">{item.name}</strong>
+                <strong className="text-sm text-ink">{item.name}</strong>
                 <button
                   type="button"
                   onClick={() =>
@@ -120,12 +120,12 @@ export function OrgAffiliationPicker({
                       prev.filter((row) => row.organizationId !== item.organizationId),
                     )
                   }
-                  className="cursor-pointer text-xs text-muted underline hover:text-red-700"
+                  className="cursor-pointer text-xs text-ink-muted underline hover:text-ink"
                 >
                   Remove
                 </button>
               </div>
-              <label className="mt-2 block text-xs text-muted">
+              <label className="mt-2 block text-xs text-ink-muted">
                 <span>Role or relationship (optional)</span>
                 <input
                   type="text"
@@ -160,7 +160,7 @@ export function OrgAffiliationPicker({
           <button
             type="button"
             onClick={() => setShowCreate((v) => !v)}
-            className="cursor-pointer rounded border border-[#ccc] px-3 py-2 text-sm text-ink hover:border-brand"
+            className="cursor-pointer border border-border-control px-3 py-2 text-sm text-ink hover:border-accent"
           >
             {showCreate ? "Close" : "+ Add Organization"}
           </button>
@@ -169,20 +169,20 @@ export function OrgAffiliationPicker({
         {matches.length > 0 && (
           <ul
             aria-label="Organization suggestions"
-            className="divide-y divide-[#eee] rounded border border-[#e3e3e3] bg-white"
+            className="divide-y divide-border-subtle border border-border-subtle bg-surface"
           >
             {matches.map((org) => (
               <li key={org.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                 <div>
                   <span className="font-medium text-ink">{org.name}</span>
                   {org.websiteUrl && (
-                    <span className="ml-2 text-xs text-muted">{org.websiteUrl}</span>
+                    <span className="ml-2 text-xs text-ink-muted">{org.websiteUrl}</span>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => addOrg(org)}
-                  className="cursor-pointer text-xs font-bold text-brand hover:underline"
+                  className="cursor-pointer text-xs font-bold link"
                 >
                   Add
                 </button>
@@ -192,22 +192,22 @@ export function OrgAffiliationPicker({
         )}
 
         {query.trim() && matches.length === 0 && !showCreate && (
-          <p className="text-xs text-muted">
+          <p className="text-xs text-ink-muted">
             No matching organization found. Click <strong>+ Add Organization</strong> to create one.
           </p>
         )}
       </div>
 
       {showCreate && (
-        <div className="space-y-3 rounded border border-[#d6e4dc] bg-[#f7faf8] p-4">
-          <p className="text-sm font-bold text-brand-dark">Add a new organization</p>
+        <div className="space-y-3 border border-border-subtle bg-surface-alt p-4">
+          <p className="text-subhead">Add a new organization</p>
           {orgFetcher.data?.createOrgError && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="field-error">
               {orgFetcher.data.createOrgError}
             </p>
           )}
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="block text-xs font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               Name *
               <input
                 type="text"
@@ -217,7 +217,7 @@ export function OrgAffiliationPicker({
                 className="field mt-1"
               />
             </label>
-            <label className="block text-xs font-bold text-muted">
+            <label className="block text-sm font-medium text-ink">
               Website (https://...)
               <input
                 type="url"
@@ -228,7 +228,7 @@ export function OrgAffiliationPicker({
               />
             </label>
           </div>
-          <label className="block text-xs font-bold text-muted">
+          <label className="block text-sm font-medium text-ink">
             Short description
             <textarea
               value={newDesc}
@@ -238,7 +238,7 @@ export function OrgAffiliationPicker({
             />
           </label>
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <label className="text-muted">
+            <label className="text-ink-muted">
               Logo (optional, PNG/JPG):{" "}
               <input
                 type="file"
@@ -246,14 +246,14 @@ export function OrgAffiliationPicker({
                 onChange={(e) => void uploadLogo(e.target.files?.[0])}
               />
               {logoUploading && <span className="ml-2">Uploading…</span>}
-              {logoKey && <span className="ml-2 text-brand-dark">Uploaded ✓</span>}
-              {logoError && <span className="ml-2 text-red-700">{logoError}</span>}
+              {logoKey && <span className="ml-2 text-ink">Uploaded ✓</span>}
+              {logoError && <span className="ml-2 field-error">{logoError}</span>}
             </label>
             <button
               type="button"
               disabled={orgFetcher.state !== "idle" || logoUploading}
               onClick={submitNewOrg}
-              className="btn disabled:opacity-60"
+              className="btn"
             >
               {orgFetcher.state !== "idle" ? "Saving…" : "Save organization"}
             </button>

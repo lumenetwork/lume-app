@@ -163,14 +163,14 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
   const stepIndex = step === "agreements" ? 1 : step === "profile" ? 2 : 3;
 
   return (
-    <div className="mx-auto max-w-2xl rounded-md border border-[#e3e3e3] bg-white p-8">
-      <p className="text-xs font-bold uppercase tracking-wider text-brand">
+    <div className="mx-auto max-w-2xl bg-surface-alt p-8">
+      <p className="text-subhead text-accent">
         Welcome to Lume · Step {stepIndex} of 3
       </p>
 
       {step === "agreements" && (
         <Form method="post" className="mt-4 space-y-5">
-          <h1 className="text-heading-1 font-medium text-brand-dark">Our shared inquiry ethos</h1>
+          <h1 className="text-heading-1">Our shared inquiry ethos</h1>
           <div className="space-y-3 text-ink">
             <p>
               Lume is a community of peers who hold expertise lightly, connect with open minds, and
@@ -182,7 +182,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             </p>
           </div>
           {actionData && "error" in actionData && actionData.error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="field-error">
               {actionData.error}
             </p>
           )}
@@ -190,7 +190,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             <input type="checkbox" name="agreed" required className="mt-1" />
             <span>I agree to uphold Lume Network’s community ethos and participation agreements.</span>
           </label>
-          <button type="submit" disabled={busy} className="btn disabled:opacity-60">
+          <button type="submit" disabled={busy} className="btn">
             {busy ? "Saving..." : "Continue"}
           </button>
         </Form>
@@ -198,14 +198,14 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
 
       {step === "profile" && (
         <Form method="post" className="mt-4 space-y-5">
-          <h1 className="text-heading-1 font-medium text-brand-dark">Introduce yourself</h1>
-          <p className="text-sm text-muted">
+          <h1 className="text-heading-1">Introduce yourself</h1>
+          <p className="text-sm text-ink-muted">
             Membership is complimentary for your first year during this relaunch. Share a few
             basics so fellow members can find and welcome you.
           </p>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="w-first" className="mb-1 block text-sm font-bold text-muted">
+              <label htmlFor="w-first" className="field-label">
                 First Name
               </label>
               <input
@@ -220,7 +220,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
               />
             </div>
             <div>
-              <label htmlFor="w-last" className="mb-1 block text-sm font-bold text-muted">
+              <label htmlFor="w-last" className="field-label">
                 Last Name
               </label>
               <input
@@ -238,7 +238,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
 
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="w-loc" className="mb-1 block text-sm font-bold text-muted">
+              <label htmlFor="w-loc" className="field-label">
                 City or Region
               </label>
               <input
@@ -255,7 +255,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
               />
             </div>
             <div>
-              <label htmlFor="w-country" className="mb-1 block text-sm font-bold text-muted">
+              <label htmlFor="w-country" className="field-label">
                 Country
               </label>
               <select
@@ -279,7 +279,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
           </div>
 
           <div>
-            <label htmlFor="w-tz" className="mb-1 block text-sm font-bold text-muted">
+            <label htmlFor="w-tz" className="field-label">
               Time Zone
             </label>
             <input
@@ -296,7 +296,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
           </div>
 
           <div>
-            <label htmlFor="w-bio" className="mb-1 block text-sm font-bold text-muted">
+            <label htmlFor="w-bio" className="field-label">
               Short Bio (optional, max 200 characters)
             </label>
             <input
@@ -313,8 +313,8 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
           </div>
 
           {loaderData.questions.length > 0 && (
-            <div className="space-y-4 border-t border-[#eee] pt-5">
-              <h2 className="text-heading-3 font-medium text-brand-dark">
+            <div className="space-y-4 border-t border-border-subtle pt-5">
+              <h2 className="text-heading-3">
                 Adult-Development Survey
               </h2>
               <SurveyFormFields
@@ -327,7 +327,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             </div>
           )}
 
-          <button type="submit" disabled={busy} className="btn disabled:opacity-60">
+          <button type="submit" disabled={busy} className="btn">
             {busy ? "Saving..." : "Continue"}
           </button>
         </Form>
@@ -335,13 +335,13 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
 
       {step === "introduction" && (
         <Form method="post" className="mt-4 space-y-5">
-          <h1 className="text-heading-1 font-medium text-brand-dark">Share your introduction</h1>
-          <p className="text-sm text-muted">
+          <h1 className="text-heading-1">Share your introduction</h1>
+          <p className="text-sm text-ink-muted">
             Tell us what draws you to adult development—and include something about yourself that
             might surprise us or make us smile.
           </p>
           {actionData && "introError" in actionData && actionData.introError && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="field-error">
               {actionData.introError}
             </p>
           )}
@@ -356,7 +356,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             placeholder="I'm exploring..."
             className="field h-32"
           />
-          <button type="submit" disabled={busy} className="btn disabled:opacity-60">
+          <button type="submit" disabled={busy} className="btn">
             {busy ? "Finishing..." : "Enter Lume Network"}
           </button>
         </Form>

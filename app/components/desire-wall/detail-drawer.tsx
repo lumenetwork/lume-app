@@ -6,9 +6,9 @@ import { canManageDesire, DESIRE_CATEGORIES, DESIRE_COLORS } from "~/lib/desire-
 import type { DesireDetail, DesireLinkRow, DesireNote } from "~/lib/desire-wall.server";
 
 const label = "block text-sm font-medium text-ink";
-const input = "mt-1 w-full rounded border border-[#ccc] px-3 py-2 text-sm";
-const primary = "cursor-pointer rounded bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60";
-const secondary = "cursor-pointer rounded border border-[#ccc] px-3 py-1.5 text-sm text-ink hover:border-brand";
+const input = "mt-1 w-full border border-border-control px-3 py-2 text-sm";
+const primary = "btn btn-sm";
+const secondary = "btn btn-secondary btn-sm";
 
 /** Title, details, category and colour fields, shared by the new-note and edit forms. */
 export function DesireFields({ note }: { note?: Pick<DesireNote, "title" | "body" | "category" | "color"> }) {
@@ -19,7 +19,7 @@ export function DesireFields({ note }: { note?: Pick<DesireNote, "title" | "body
         <input name="title" required maxLength={120} defaultValue={note?.title} className={input} placeholder="I wish we had…" />
       </label>
       <label className={label}>
-        Details <span className="font-normal text-muted">(optional)</span>
+        Details <span className="font-normal text-ink-muted">(optional)</span>
         <textarea name="body" rows={4} maxLength={4000} defaultValue={note?.body} className={input} />
       </label>
       <div className="grid grid-cols-2 gap-3">
@@ -38,7 +38,7 @@ export function DesireFields({ note }: { note?: Pick<DesireNote, "title" | "body
               <label key={c.value} className="cursor-pointer" title={c.label}>
                 <input type="radio" name="color" value={c.value} defaultChecked={(note?.color ?? "yellow") === c.value} className="peer sr-only" />
                 <span
-                  className="block h-7 w-7 rounded-sm border-2 border-transparent peer-checked:border-ink peer-focus-visible:outline-2 peer-focus-visible:outline-brand"
+                  className="block h-7 w-7 border-2 border-transparent peer-checked:border-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent"
                   style={{ background: c.fill }}
                   aria-hidden="true"
                 />
@@ -103,17 +103,17 @@ export function DesireDetailDrawer({
   return (
     <aside
       aria-label="Desire details"
-      className="w-full shrink-0 space-y-5 rounded-md border border-[#e3e3e3] bg-white p-5 lg:w-[360px]"
+      className="w-full shrink-0 space-y-5 bg-surface-alt p-5 lg:w-[360px]"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wide text-muted">{category}</p>
-          <h2 className="text-heading-3 font-medium text-brand-dark">{note.title}</h2>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-ink-muted">{category}</p>
+          <h2 className="text-heading-3">{note.title}</h2>
+          <p className="text-sm text-ink-muted">
             Posted by <Link to={`/members/${note.authorId}`}>{note.authorName}</Link> · {formatDate(note.createdAt)}
           </p>
         </div>
-        <button type="button" onClick={onClose} className="cursor-pointer px-2 text-2xl leading-none text-muted" aria-label="Close details">
+        <button type="button" onClick={onClose} className="cursor-pointer px-2 text-2xl leading-none text-ink-muted" aria-label="Close details">
           ×
         </button>
       </div>
@@ -123,7 +123,7 @@ export function DesireDetailDrawer({
           <input type="hidden" name="intent" value="update" />
           <input type="hidden" name="desireId" value={note.id} />
           <DesireFields note={note} />
-          {editFetcher.data?.error && <p role="alert" className="text-sm text-red-700">{editFetcher.data.error}</p>}
+          {editFetcher.data?.error && <p role="alert" className="field-error">{editFetcher.data.error}</p>}
           <div className="flex gap-2">
             <button type="submit" className={primary} disabled={editFetcher.state !== "idle"}>Save</button>
             <button type="button" className={secondary} onClick={() => setEditing(false)}>Cancel</button>
@@ -141,8 +141,8 @@ export function DesireDetailDrawer({
         )}
       </div>
 
-      <section className="space-y-2 rounded border border-brand/20 bg-brand/5 p-3">
-        <h3 className="text-sm font-semibold text-brand-dark">Make it happen</h3>
+      <section className="space-y-2 border border-accent/20 bg-accent/5 p-3">
+        <h3 className="text-sm font-semibold text-ink">Make it happen</h3>
         {note.promotedEventId ? (
           <p className="text-sm">
             A gathering is scheduled: <Link to={`/events/${note.promotedEventId}`}>see the event</Link>.
@@ -169,7 +169,7 @@ export function DesireDetailDrawer({
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-sm text-muted">No +1s yet.</p>
+          <p className="mt-1 text-sm text-ink-muted">No +1s yet.</p>
         )}
       </section>
 
@@ -183,7 +183,7 @@ export function DesireDetailDrawer({
                 <actionFetcher.Form method="post">
                   <input type="hidden" name="intent" value="unlink" />
                   <input type="hidden" name="linkId" value={link.id} />
-                  <button type="submit" className="cursor-pointer text-xs text-muted underline hover:text-red-700">Remove</button>
+                  <button type="submit" className="cursor-pointer text-xs text-ink-muted underline hover:text-ink">Remove</button>
                 </actionFetcher.Form>
               </li>
             ))}
@@ -195,14 +195,14 @@ export function DesireDetailDrawer({
         <h3 className="text-sm font-semibold text-ink">Comments ({detail.comments.length})</h3>
         <ul className="space-y-3">
           {detail.comments.map((c) => (
-            <li key={c.id} className="rounded bg-mist/60 p-2.5 text-sm">
-              <div className="flex items-center justify-between gap-2 text-xs text-muted">
+            <li key={c.id} className="bg-surface-alt/60 p-2.5 text-sm">
+              <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                 <span><Link to={`/members/${c.authorId}`}>{c.authorName}</Link> · {formatDate(c.createdAt)}</span>
                 {(viewer.isAdmin || c.authorId === viewer.id) && (
                   <actionFetcher.Form method="post">
                     <input type="hidden" name="intent" value="delete_comment" />
                     <input type="hidden" name="commentId" value={c.id} />
-                    <button type="submit" className="cursor-pointer underline hover:text-red-700">Delete</button>
+                    <button type="submit" className="cursor-pointer underline hover:text-ink">Delete</button>
                   </actionFetcher.Form>
                 )}
               </div>
@@ -215,7 +215,7 @@ export function DesireDetailDrawer({
           <input type="hidden" name="desireId" value={note.id} />
           <label className="sr-only" htmlFor="desire-comment">Add a comment</label>
           <textarea id="desire-comment" name="body" rows={2} maxLength={2000} required className={input} placeholder="Add a comment…" />
-          {commentFetcher.data?.error && <p role="alert" className="text-sm text-red-700">{commentFetcher.data.error}</p>}
+          {commentFetcher.data?.error && <p role="alert" className="field-error">{commentFetcher.data.error}</p>}
           <button type="submit" className={primary} disabled={commentFetcher.state !== "idle"}>Comment</button>
         </commentFetcher.Form>
       </section>
@@ -229,10 +229,10 @@ export function DesireDetailDrawer({
         >
           <input type="hidden" name="intent" value="archive" />
           <input type="hidden" name="desireId" value={note.id} />
-          <button type="submit" className="cursor-pointer text-sm text-muted underline hover:text-red-700">Archive this desire</button>
+          <button type="submit" className="cursor-pointer text-sm text-ink-muted underline hover:text-ink">Archive this desire</button>
         </actionFetcher.Form>
       )}
-      {actionFetcher.data?.error && <p role="alert" className="text-sm text-red-700">{actionFetcher.data.error}</p>}
+      {actionFetcher.data?.error && <p role="alert" className="field-error">{actionFetcher.data.error}</p>}
     </aside>
   );
 }

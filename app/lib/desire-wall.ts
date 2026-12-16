@@ -14,11 +14,11 @@ export const DESIRE_BODY_MAX = 4000;
 export const DESIRE_COMMENT_MAX = 2000;
 
 export const DESIRE_COLORS = [
-  { value: "yellow", label: "Yellow", fill: "#fff3a8", edge: "#e6d25c" },
+  { value: "yellow", label: "Yellow", fill: "#fff27c", edge: "#e6d25c" },
   { value: "pink", label: "Pink", fill: "#ffd1e1", edge: "#e89ab6" },
-  { value: "blue", label: "Blue", fill: "#cfe6ff", edge: "#8fbbe8" },
+  { value: "blue", label: "Blue", fill: "#b3d6ec", edge: "#8fbbe8" },
   { value: "green", label: "Green", fill: "#d4f5d0", edge: "#93cf8b" },
-  { value: "purple", label: "Purple", fill: "#e3dbff", edge: "#b2a9ff" },
+  { value: "purple", label: "Purple", fill: "#b2a9ff", edge: "#8a80e6" },
   { value: "orange", label: "Orange", fill: "#ffe0c2", edge: "#eeb07a" },
 ] as const;
 

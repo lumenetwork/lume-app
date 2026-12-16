@@ -163,8 +163,8 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-heading-1 font-medium text-brand-dark">Member Directory</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="text-heading-1">Member Directory</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             {members.length} active {members.length === 1 ? "member" : "members"} ·{" "}
             {organizations.length} affiliated{" "}
             {organizations.length === 1 ? "organization" : "organizations"}
@@ -175,10 +175,10 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
           <button
             type="button"
             onClick={() => setViewMode("members")}
-            className={`cursor-pointer rounded px-3 py-1.5 text-sm font-medium ${
-              viewMode === "members"
-                ? "bg-brand text-white"
-                : "border border-[#ccc] bg-white text-ink hover:border-brand"
+            className={`cursor-pointer px-3 py-1.5 text-sm font-medium ${
+ viewMode === "members"
+                ? "bg-accent text-white"
+                : "border border-border-control bg-surface text-ink hover:border-accent"
             }`}
           >
             Members ({filteredMembers.length})
@@ -186,17 +186,17 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
           <button
             type="button"
             onClick={() => setViewMode("organizations")}
-            className={`cursor-pointer rounded px-3 py-1.5 text-sm font-medium ${
-              viewMode === "organizations"
-                ? "bg-brand text-white"
-                : "border border-[#ccc] bg-white text-ink hover:border-brand"
+            className={`cursor-pointer px-3 py-1.5 text-sm font-medium ${
+ viewMode === "organizations"
+                ? "bg-accent text-white"
+                : "border border-border-control bg-surface text-ink hover:border-accent"
             }`}
           >
             Organizations ({filteredOrgs.length})
           </button>
           <Link
             to="/network"
-            className="rounded border border-brand px-3 py-1.5 text-sm font-medium text-brand no-underline hover:bg-brand hover:text-white"
+            className="border border-accent px-3 py-1.5 text-sm font-medium text-accent no-underline hover:bg-accent hover:text-white"
           >
             Open Network Map
           </Link>
@@ -204,17 +204,17 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
       </div>
 
       {connectionStatus && (
-        <p role="status" className="rounded bg-[#f2f8f1] px-4 py-2 text-sm text-brand-dark">
+        <p role="status" className="bg-info px-4 py-2 text-sm text-ink">
           {connectionStatus}
         </p>
       )}
       {connectionError && (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800">
+        <p role="alert" className="form-error">
           {connectionError}
         </p>
       )}
 
-      <div className="grid gap-3 rounded-md border border-[#e3e3e3] bg-white p-4 md:grid-cols-[1fr_260px]">
+      <div className="grid gap-3 bg-surface-alt p-4 md:grid-cols-[1fr_260px]">
         <input
           type="search"
           value={query}
@@ -239,9 +239,9 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
       </div>
 
       {activeRecommendations.length > 0 && viewMode === "members" && (
-        <section className="rounded-md border border-[#d6e4dc] bg-[#f7faf8] p-5">
+        <section className="border border-border-subtle bg-surface-alt p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-heading-3 font-medium text-brand-dark">
+            <h2 className="text-heading-3">
               {topicMatches.length > 0
                 ? `Matches for “${query.trim()}”`
                 : "Peers exploring similar inquiries & potential collaborators"}
@@ -251,10 +251,10 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                 <button
                   type="button"
                   onClick={() => setMatchMode("similar")}
-                  className={`cursor-pointer rounded px-2.5 py-1 ${
-                    matchMode === "similar"
-                      ? "bg-brand text-white"
-                      : "border border-[#ccc] bg-white text-ink"
+                  className={`cursor-pointer px-2.5 py-1 ${
+ matchMode === "similar"
+                      ? "bg-accent text-white"
+                      : "border border-border-control bg-surface text-ink"
                   }`}
                 >
                   Similar inquiries
@@ -262,10 +262,10 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                 <button
                   type="button"
                   onClick={() => setMatchMode("collaborators")}
-                  className={`cursor-pointer rounded px-2.5 py-1 ${
-                    matchMode === "collaborators"
-                      ? "bg-brand text-white"
-                      : "border border-[#ccc] bg-white text-ink"
+                  className={`cursor-pointer px-2.5 py-1 ${
+ matchMode === "collaborators"
+                      ? "bg-accent text-white"
+                      : "border border-border-control bg-surface text-ink"
                   }`}
                 >
                   Collaborators
@@ -280,11 +280,11 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                 key={member.id}
                 type="button"
                 onClick={() => openMember(member.id)}
-                className="cursor-pointer rounded border border-[#dce3de] bg-white p-3 text-left transition hover:border-brand"
+                className="cursor-pointer border border-border-subtle bg-surface p-3 text-left transition hover:border-accent"
               >
-                <p className="font-bold text-brand-dark">{member.displayName}</p>
-                {member.location && <p className="text-xs text-muted">{member.location}</p>}
-                {reasons[0] && <p className="mt-1.5 text-xs text-brand">{reasons[0]}</p>}
+                <p className="font-bold text-ink">{member.displayName}</p>
+                {member.location && <p className="text-xs text-ink-muted">{member.location}</p>}
+                {reasons[0] && <p className="mt-1.5 text-xs text-accent">{reasons[0]}</p>}
               </button>
             ))}
           </div>
@@ -295,7 +295,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
         <div>
           {viewMode === "members" ? (
             filteredMembers.length === 0 ? (
-              <p className="rounded-md border border-[#e3e3e3] bg-white p-6 text-sm text-muted">
+              <p className="bg-surface-alt p-6 text-sm text-ink-muted">
                 No active members match that filter.
               </p>
             ) : (
@@ -305,10 +305,10 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                   return (
                     <article
                       key={member.id}
-                      className={`flex flex-col justify-between rounded-md border bg-white p-5 transition ${
-                        selectedId === member.id
-                          ? "border-brand ring-1 ring-brand"
-                          : "border-[#e3e3e3]"
+                      className={`flex flex-col justify-between border bg-surface p-5 transition ${
+ selectedId === member.id
+ ? "border-accent ring-1 ring-accent"
+                          : "border-border-subtle"
                       }`}
                     >
                       <div>
@@ -317,19 +317,19 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                             <img
                               src={mediaUrl(member.avatarR2Key)}
                               alt={member.displayName}
-                              className="h-12 w-12 shrink-0 rounded-full border border-[#e3e3e3] object-cover"
+                              className="h-12 w-12 shrink-0 rounded-full border border-border-subtle object-cover"
                             />
                           ) : (
-                            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/15 text-sm font-bold text-brand-dark">
+                            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent/15 text-subhead">
                               {initialsOf(member.displayName)}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <h2 className="truncate font-bold text-brand-dark">
+                            <h2 className="truncate font-bold text-ink">
                               {member.displayName}
                             </h2>
                             {member.location && (
-                              <p className="truncate text-xs text-muted">{member.location}</p>
+                              <p className="truncate text-xs text-ink-muted">{member.location}</p>
                             )}
                           </div>
                         </div>
@@ -343,7 +343,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                             {member.allTags.slice(0, 3).map((tag) => (
                               <span
                                 key={tag}
-                                className="rounded-full bg-[#f2f6f3] px-2.5 py-0.5 text-[11px] font-medium text-brand-dark"
+                                className="rounded-full bg-surface-alt px-2.5 py-0.5 text-[11px] font-medium text-ink"
                               >
                                 {tag}
                               </span>
@@ -352,22 +352,22 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                         )}
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#f0f0f0] pt-3 text-xs">
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
                         <button
                           type="button"
                           onClick={() => openMember(member.id)}
-                          className="cursor-pointer font-bold text-brand hover:underline"
+                          className="cursor-pointer font-bold link"
                         >
                           Quick view &amp; connect
                         </button>
                         {conn ? (
-                          <span className="rounded bg-brand/10 px-2 py-0.5 text-brand-dark">
+                          <span className="bg-accent/10 px-2 py-0.5 text-ink">
                             Connected ({conn.strength}/4)
                           </span>
                         ) : (
                           <Link
                             to={`/members/${member.id}`}
-                            className="text-muted no-underline hover:text-brand"
+                            className="text-ink-muted no-underline hover:text-accent"
                           >
                             Full profile →
                           </Link>
@@ -379,22 +379,22 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
               </div>
             )
           ) : filteredOrgs.length === 0 ? (
-            <p className="rounded-md border border-[#e3e3e3] bg-white p-6 text-sm text-muted">
+            <p className="bg-surface-alt p-6 text-sm text-ink-muted">
               No affiliated organizations match your search yet.
             </p>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {filteredOrgs.map((org) => (
-                <article key={org.id} className="rounded-md border border-[#e3e3e3] bg-white p-5">
+                <article key={org.id} className="bg-surface-alt p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-heading-3 font-medium text-brand-dark">{org.name}</h2>
+                      <h2 className="text-heading-3">{org.name}</h2>
                       {org.websiteUrl && (
                         <a
                           href={org.websiteUrl}
                           target="_blank"
                           rel="noreferrer noopener"
-                          className="text-xs text-brand hover:underline"
+                          className="text-xs link"
                         >
                           {org.websiteUrl}
                         </a>
@@ -404,21 +404,21 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                       <img
                         src={mediaUrl(org.logoR2Key)}
                         alt={org.name}
-                        className="h-10 w-10 rounded border border-[#eee] object-cover"
+                        className="h-10 w-10 border border-border-subtle object-cover"
                       />
                     )}
                   </div>
                   {org.description && <p className="mt-2 text-sm text-ink">{org.description}</p>}
                   {org.members.length > 0 && (
-                    <div className="mt-3 border-t border-[#f0f0f0] pt-3">
-                      <p className="text-xs font-bold text-muted">Affiliated Lume members</p>
+                    <div className="mt-3 border-t border-border-subtle pt-3">
+                      <p className="text-sm font-bold text-ink">Affiliated Lume members</p>
                       <div className="mt-1.5 flex flex-wrap gap-2">
                         {org.members.map((m) => (
                           <button
                             key={m.id}
                             type="button"
                             onClick={() => openMember(m.id)}
-                            className="cursor-pointer rounded-full border border-[#dce3de] bg-[#f9faf8] px-2.5 py-0.5 text-xs text-brand-dark hover:border-brand"
+                            className="cursor-pointer rounded-full border border-border-subtle bg-surface-alt px-2.5 py-0.5 text-xs text-ink hover:border-accent"
                           >
                             {m.displayName}
                             {m.roleTitle ? ` · ${m.roleTitle}` : ""}
@@ -436,19 +436,19 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
         {selectedMember && (
           <aside
             aria-label="Member details"
-            className="h-fit space-y-4 rounded-md border border-[#e3e3e3] bg-white p-5 lg:sticky lg:top-6"
+            className="h-fit space-y-4 bg-surface-alt p-5 lg:sticky lg:top-6"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-lg font-bold text-brand-dark">{selectedMember.displayName}</h2>
+                <h2 className="text-lg font-bold text-ink">{selectedMember.displayName}</h2>
                 {selectedMember.location && (
-                  <p className="text-xs text-muted">{selectedMember.location}</p>
+                  <p className="text-xs text-ink-muted">{selectedMember.location}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => openMember(null)}
-                className="cursor-pointer text-xs text-muted underline hover:text-ink"
+                className="cursor-pointer text-xs text-ink-muted underline hover:text-ink"
               >
                 Close
               </button>
@@ -457,14 +457,14 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
             {selectedMember.shortBio && <p className="text-sm text-ink">{selectedMember.shortBio}</p>}
             {selectedMember.growingEdge && (
               <div>
-                <p className="text-xs font-bold text-muted">Current growing edge</p>
+                <p className="text-sm font-bold text-ink">Current growing edge</p>
                 <p className="mt-1 text-sm text-ink">{selectedMember.growingEdge}</p>
               </div>
             )}
 
             {selectedMember.affiliations.length > 0 && (
               <div>
-                <p className="text-xs font-bold text-muted">Organizations</p>
+                <p className="text-sm font-bold text-ink">Organizations</p>
                 <ul className="mt-1 space-y-1 text-sm text-ink">
                   {selectedMember.affiliations.map((aff) => (
                     <li key={aff.organizationId}>
@@ -478,10 +478,10 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
 
             {(selectedMember.email || selectedMember.contactLinks.length > 0) && (
               <div className="space-y-1">
-                <p className="text-xs font-bold text-muted">How to reach me</p>
+                <p className="text-sm font-bold text-ink">How to reach me</p>
                 {selectedMember.email && (
                   <p className="text-sm">
-                    <a href={`mailto:${selectedMember.email}`} className="text-brand hover:underline">
+                    <a href={`mailto:${selectedMember.email}`} className="link">
                       {selectedMember.email}
                     </a>
                   </p>
@@ -492,7 +492,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                       href={link.url}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="text-brand hover:underline"
+                      className="link"
                     >
                       {link.label}
                     </a>
@@ -501,8 +501,8 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2 border-t border-[#eee] pt-4">
-              <Link to={`/members/${selectedMember.id}`} className="btn no-underline">
+            <div className="flex flex-wrap gap-2 border-t border-border-subtle pt-4">
+              <Link to={`/members/${selectedMember.id}`} className="btn">
                 View full profile
               </Link>
               {selectedMember.id !== viewerId && (
@@ -513,7 +513,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                       cur === selectedMember.id ? null : selectedMember.id,
                     )
                   }
-                  className="cursor-pointer rounded border border-brand px-3 py-2 text-sm font-medium text-brand hover:bg-brand hover:text-white"
+                  className="cursor-pointer border border-accent px-3 py-2 text-sm font-medium text-accent hover:bg-accent hover:text-white"
                 >
                   {viewerConnections[selectedMember.id] ? "Update connection" : "Log connection"}
                 </button>
@@ -521,7 +521,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
             </div>
 
             {selectedMember.id !== viewerId && (
-              <p className="text-xs text-muted">
+              <p className="text-xs text-ink-muted">
                 {selectedMember.allowDirectMessages
                   ? "Direct messages open once 1:1 messaging launches in Phase 2."
                   : "This member prefers not to receive unsolicited direct messages."}
