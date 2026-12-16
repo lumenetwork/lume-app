@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-16 | James (with Opus 5.5) | Postmark sends sign-in email
+
+Members' sign-in email will go through Postmark, as Supabase Auth's SMTP sender, on its Basic plan ($15 a month for 10,000 emails). lumenetwork.org is verified in Postmark, so the mail passes SPF and DKIM as lumenetwork.org (`docs/config-postmark.md`).
+
 ## 2026-12-16 | Naryan (with Opus 5.5) | Members' app on the Lume design system
 
 The members' app uses the design system's tokens and components: the official logo, sentence-case navigation, square panels on `surface-alt`, no shadows, pill buttons and tags, and "Error:" messages in ink (`.field-error`, `.form-error`). Sticky-note yellow, blue and purple use brand colours.
@@ -53,6 +57,10 @@ The members' app uses the design system's tokens and components: the official lo
 ## 2026-12-15 | Naryan (with Gemini) | Product requirements for the Lume platform
 
 `docs/strategy-prd.md` defines the mission, sociocratic roles, legacy migration (`user_archive`, SumApp, Dropbox), component reuse across `limicon-app`, `CHSF Platform`, `stewards-platform-staging`, and `is-app`, specifications for all 15 modules, and a four-phase delivery roadmap.
+
+## 2026-12-14 | James (with Opus 5.5) | lumenetwork.org's DNS is on Cloudflare
+
+The domain is registered at Dynadot, and its DNS is served by Cloudflare, in the Lume Network account. Make DNS changes there, and update `docs/config-dns.md` and its backup zone file to match. The Worker can now attach to the domain when the app replaces the current site.
 
 ## 2026-12-14 | James (with Opus 5.5) | Unit tests run with Vitest
 

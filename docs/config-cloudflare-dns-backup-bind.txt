@@ -11,4 +11,6 @@ lumenetwork.org. 1 IN TXT "v=spf1 ip4:110.232.143.72 ip4:103.18.109.181 +a +mx +
 _dmarc.lumenetwork.org. 1 IN TXT "v=DMARC1; p=none;"
 k2._domainkey.lumenetwork.org. 1 IN CNAME dkim2.mcsv.net. ; cf_tags=cf-proxied:false
 k3._domainkey.lumenetwork.org. 1 IN CNAME dkim3.mcsv.net. ; cf_tags=cf-proxied:false
+pm-bounces.lumenetwork.org. 1 IN CNAME pm.mtasv.net. ; cf_tags=cf-proxied:false
+20261216190926pm._domainkey.lumenetwork.org. 1 IN TXT "k=rsa;p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCFUfObM63euoKPr+6Sw0rPAzvcB+P4j7ynFB8CehLfpKlnW8b6KwvJG+qFPdXSK+2DymUfOEX0fivuPBlfu8cwz5b8bBuod+Nx+yQ5KlH07q/MXdWhmqVG3jaft8GFNiKHf/6exLYKiCMHtc3Nu3w5PkzOHgTD6Hs6fCzAb/RMmwIDAQAB"
 default._domainkey.lumenetwork.org. 1 IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr2bAb/KmeYjYa7WPycuBJXOVOpSAqg6O//5Pvrlu9zyl7ZjEWSTOZZPIE3RynYUWlfEn0CNdY+Fyi6TSO/XhwOygIQdqG6y84nUCzuMgljSaLOkwaGj89xJIc76c501WP7WgoiOreuSNO1DLLes8ptlNKINgRrngMgkRS2FAVh2fNVLwo88lRjuB6ob9qwYr/" "ZRzUXLKitr3xzk0HYbBn2K4Es7SGMrmYP+dF5Fn9ZhRn+RX27RDMWotkzN9JWkYoi3WtK7fwKvUVD4d+x8hkjLXPJCdV2QFM4sKm4lupOPqtzaMjXyn5IFjb4VpV6NddMQgn4FghHS2l3qY8anWGQIDAQAB;"

@@ -24,8 +24,9 @@ Each entry names the work that calls for reading the doc.
 
 - [`devjournal.md`](docs/devjournal.md): catching up on significant code changes and architectural decisions, or adding an entry.
 - [`config-cloudflare.md`](docs/config-cloudflare.md): the Cloudflare account, its members and plan, or the workers.dev address.
-- [`config-dns.md`](docs/config-dns.md): lumenetwork.org's DNS records, email authentication (SPF, DKIM, DMARC), or moving the nameservers to Cloudflare.
+- [`config-dns.md`](docs/config-dns.md): lumenetwork.org's DNS records, email authentication (SPF, DKIM, DMARC), or the move to Cloudflare and its follow-up checks.
 - [`config-github.md`](docs/config-github.md): GitHub settings, branch protection, CI, Dependabot.
+- [`config-postmark.md`](docs/config-postmark.md): the Postmark account that sends sign-in email, its plan and limits, or its sending domain.
 - [`config-supabase.md`](docs/config-supabase.md): the Supabase organization and project, its members and region, or the Free plan's limits.
 - [`process-commit.md`](docs/process-commit.md): making a commit.
 - [`reference-iswebapp.md`](docs/reference-iswebapp.md): borrowing conventions, patterns or tooling from the IS Web App (`is-app`).

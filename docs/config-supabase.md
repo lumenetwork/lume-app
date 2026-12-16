@@ -35,4 +35,4 @@ notify pgrst;
 
 - **Pausing.** Supabase pauses a Free project after about a week of little database activity.
 - **No automatic backups.** Before real member data goes in, move to Pro (daily backups kept 7 days) or run scheduled `pg_dump` backups.
-- **Sign-in email.** The built-in sender reaches only members of the Supabase organization, about two emails an hour. Members' sign-in needs an email service as Supabase's SMTP sender.
+- **Sign-in email.** The built-in sender reaches only members of the Supabase organization, about two emails an hour. Members' sign-in email goes through Postmark as Supabase's SMTP sender, from `admin@lumenetwork.org` (Authentication → Emails → SMTP Settings; [`config-postmark.md`](config-postmark.md)). The email rate limit, under Authentication → Rate Limits, is 150 an hour.

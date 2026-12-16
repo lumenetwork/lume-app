@@ -22,4 +22,4 @@ The build uses `@cloudflare/vite-plugin` 1.x, the version Cloudflare's own React
 
 ## Domain
 
-lumenetwork.org is a Free-plan zone in the account, Pending until its nameservers move here after the registrar transfer to Dynadot. [`config-dns.md`](config-dns.md) has its records, its assigned nameservers and the plan.
+lumenetwork.org is a Free-plan zone in the account, Active since 2026-12-14, with the domain registered at Dynadot. [`config-dns.md`](config-dns.md) has its records and nameservers.
