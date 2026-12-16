@@ -257,8 +257,8 @@ export async function resolvePostSignIn(
   if (options.inviteCode) {
     const redeemed = await sql.begin(async (begun) => {
       const tx = begun as unknown as Db;
-      const [invite] = await tx<{ id: string }[]>`
-        select id
+      const [invite] = await tx<{ id: string; createdBy: string; inviterStrength: number | null }[]>`
+        select id, created_by as "createdBy", inviter_strength as "inviterStrength"
         from public.invites
         where code = ${options.inviteCode!}
           and redeemed_at is null
@@ -296,6 +296,23 @@ export async function resolvePostSignIn(
             redeemed_at = now()
         where id = ${invite.id}
       `;
+      if (
+        invite.inviterStrength &&
+        invite.inviterStrength >= 1 &&
+        invite.inviterStrength <= 4 &&
+        invite.createdBy !== authUser.id
+      ) {
+        await tx`
+          insert into public.connections (
+            source_profile_id, target_profile_id, strength, reason, origin
+          )
+          values (
+            ${invite.createdBy}, ${authUser.id}, ${invite.inviterStrength},
+            'Invited to Lume Network', 'invite'
+          )
+          on conflict do nothing
+        `;
+      }
       return true;
     });
     if (redeemed) return "/welcome/agreements";

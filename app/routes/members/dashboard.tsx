@@ -74,6 +74,32 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className="rounded-md border border-[#e3e3e3] bg-white p-6">
+          <h2 className="text-heading-3 font-medium text-brand-dark">Directory &amp; matching</h2>
+          <p className="mt-2 text-sm text-ink">
+            Browse active practitioners, filter by adult-development lineages or organizations, and
+            discover peers exploring similar questions.
+          </p>
+          <p className="mt-4">
+            <Link to="/directory" className="btn no-underline">
+              Browse directory
+            </Link>
+          </p>
+        </section>
+
+        <section className="rounded-md border border-[#e3e3e3] bg-white p-6">
+          <h2 className="text-heading-3 font-medium text-brand-dark">Network Map</h2>
+          <p className="mt-2 text-sm text-ink">
+            Explore connections across Lume, log how you know peers (1–4 depth), and optionally
+            overlay historical Alumni or affiliated organizations.
+          </p>
+          <p className="mt-4">
+            <Link to="/network" className="btn no-underline">
+              Open Network Map
+            </Link>
+          </p>
+        </section>
+
+        <section className="rounded-md border border-[#e3e3e3] bg-white p-6">
           <h2 className="text-heading-3 font-medium text-brand-dark">Invite a peer</h2>
           <p className="mt-2 text-sm text-ink">
             Members you invite receive a personal sign-up link that activates their account right
@@ -87,13 +113,19 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="rounded-md border border-[#e3e3e3] bg-white p-6">
-          <h2 className="text-heading-3 font-medium text-brand-dark">Email & account settings</h2>
+          <h2 className="text-heading-3 font-medium text-brand-dark">Profile &amp; preferences</h2>
           <p className="mt-2 text-sm text-ink">
-            Choose which Postmark notification and newsletter streams reach your inbox, or manage
-            your account status.
+            Update your bio, cropped avatar, Adult-Development Survey answers, organizations, and
+            Postmark email notification preferences.
           </p>
-          <p className="mt-4">
-            <Link to="/settings/account" className="btn no-underline">
+          <p className="mt-4 flex flex-wrap gap-3">
+            <Link to="/settings/profile" className="btn no-underline">
+              Edit profile
+            </Link>
+            <Link
+              to="/settings/account"
+              className="rounded border border-[#ccc] px-3 py-2 text-sm text-ink no-underline hover:border-brand"
+            >
               Account settings
             </Link>
           </p>

@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-16 | Naryan (with Gemini) | Member directory, force-directed network map and peer matching
+
+`M5` adds `/directory` (active members, Organization toggle, region aliases, deterministic inquiry/collaboration matching) and `/network` (`d3-force` + Louvain SVG map, 1–4 connection logging, muted Alumni archive layer without emails/addresses, and optional Organization layer).
+
 ## 2026-12-16 | Naryan (with Gemini) | Member profiles, private compliance address and Admin survey builder
 
 `M4` adds `private_member_addresses`, `organizations`, `profile_organizations`, `survey_questions`, `survey_options`, and `profile_answers`, R2 avatar cropping via `/upload/photo`, `/settings/profile` (with inline Admin Survey Builder and option-rename remapping), and tabbed `/members/:profileId`.

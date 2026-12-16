@@ -35,6 +35,22 @@ export default function MembersLayout({ loaderData }: Route.ComponentProps) {
                 Dashboard
               </NavLink>
               <NavLink
+                to="/directory"
+                className={({ isActive }) =>
+                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
+                }
+              >
+                Directory
+              </NavLink>
+              <NavLink
+                to="/network"
+                className={({ isActive }) =>
+                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
+                }
+              >
+                Network Map
+              </NavLink>
+              <NavLink
                 to="/invites"
                 className={({ isActive }) =>
                   `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`

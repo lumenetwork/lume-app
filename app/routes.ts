@@ -12,6 +12,8 @@ export default [
     route("welcome", "routes/members/welcome.tsx", { id: "welcome-index" }),
     route("welcome/:step", "routes/members/welcome.tsx", { id: "welcome-step" }),
     route("dashboard", "routes/members/dashboard.tsx"),
+    route("directory", "routes/members/directory.tsx"),
+    route("network", "routes/members/network.tsx"),
     route("members/:profileId", "routes/members/profile-view.tsx"),
     route("invites", "routes/members/invites.tsx"),
     route("settings/profile", "routes/members/settings-profile.tsx"),

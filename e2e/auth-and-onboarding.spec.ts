@@ -6,6 +6,8 @@ test.describe("M2 auth, claiming, invites, and onboarding gates in workerd", () 
   }) => {
     for (const path of [
       "/dashboard",
+      "/directory",
+      "/network",
       "/invites",
       "/settings/profile",
       "/settings/account",
