@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-16 | James (with Opus 5.5) | The design system styles only the members' app
+
+The public website, with its sign-in and onboarding pages, keeps lumenetwork.org's look and content until it's redesigned. The design system applies inside the members' layout's `design-system` class, which swaps in its type and components; outside it, `.btn`, `.field` and the headings are lumenetwork.org's (`strategy-design-system.md`).
+
 ## 2026-12-16 | James (with Opus 5.5) | Postmark sends sign-in email
 
 Members' sign-in email will go through Postmark, as Supabase Auth's SMTP sender, on its Basic plan ($15 a month for 10,000 emails). lumenetwork.org is verified in Postmark, so the mail passes SPF and DKIM as lumenetwork.org (`docs/config-postmark.md`).
@@ -13,10 +17,6 @@ Members' sign-in email will go through Postmark, as Supabase Auth's SMTP sender,
 ## 2026-12-16 | Naryan (with Opus 5.5) | Members' app on the Lume design system
 
 The members' app uses the design system's tokens and components: the official logo, sentence-case navigation, square panels on `surface-alt`, no shadows, pill buttons and tags, and "Error:" messages in ink (`.field-error`, `.form-error`). Sticky-note yellow, blue and purple use brand colours.
-
-## 2026-12-16 | Naryan (with Opus 5.5) | Lume design system on the public website
-
-`app/app.css` now holds the design system's tokens and components (`.btn`, `.card`, `.tag`, `.notice`, `.field`), and the public pages use the brand's logo, heavy-rule section headings, flat shapes, square cards and sentence-case labels. Old colour names (`brand`, `muted`…) map to semantic tokens. See `strategy-design-system.md`.
 
 ## 2026-12-16 | Naryan (with Opus 5.5) | Calendar, member-hosted events and live ICS feeds
 

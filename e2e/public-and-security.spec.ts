@@ -16,7 +16,7 @@ test.describe("M0 and M1 bedrock in workerd", () => {
     expect(csp).toContain("frame-ancestors 'none'");
 
     await expect(page.locator("html[data-hydrated]")).toBeAttached();
-    await expect(page.getByRole("link", { name: "Log in" }).first()).toHaveAttribute("href", "/sign-in");
+    await expect(page.getByRole("link", { name: "Login" }).first()).toHaveAttribute("href", "/sign-in");
   });
 
   test("CSP generates a distinct nonce per request", async ({ request }) => {

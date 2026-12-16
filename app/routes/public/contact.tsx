@@ -114,18 +114,19 @@ function Field({
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="field-label">
+      <label htmlFor={id} className="sr-only">
         {label}
       </label>
       <input
         id={id}
+        placeholder={label}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         className="field"
         {...input}
       />
       {error && (
-        <p id={`${id}-error`} role="alert" className="field-error">
+        <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -145,29 +146,30 @@ export default function Contact({ loaderData, actionData }: Route.ComponentProps
       <PageBody>
         <h2>Get in contact with us</h2>
         <p>
-          If you are applying to join Lume Network, please <Link to="/sign-up">apply here</Link>. For all other enquires, please fill out the form below and we will be in touch.
+          If you are applying to join Lume Network, please visit the <Link to="/sign-up">do that here</Link>{" "}
+          page. For all other enquires, please fill out the form below and we will be in touch.
         </p>
       </PageBody>
 
-      <div className="mx-auto mt-8 max-w-[62rem] px-6 md:px-12">
+      <div className="container-narrow my-[55px] pt-4">
         {actionData?.sent ? (
-          <div role="status" className="bg-info p-6 text-on-highlight">
-            <h3 className="text-heading-3">Message sent</h3>
+          <div role="status" className="rounded-md border border-brand/30 bg-white p-6 text-ink">
+            <h3 className="text-heading-3 font-medium text-brand-dark">Message sent</h3>
             <p className="mt-2">
               Thank you for reaching out. We received your message and will reply to{" "}
               <strong>{actionData.email}</strong> soon.
             </p>
           </div>
         ) : (
-          <Form method="post" className="max-w-[42rem] space-y-6">
+          <Form method="post" className="space-y-4">
             {actionData?.formError && (
-              <p role="alert" className="form-error">
+              <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
                 {actionData.formError}
               </p>
             )}
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2 md:gap-x-[4%]">
               <Field
-                label="First name"
+                label="First Name"
                 name="firstName"
                 autoComplete="given-name"
                 required
@@ -175,7 +177,7 @@ export default function Contact({ loaderData, actionData }: Route.ComponentProps
                 error={errors?.firstName}
               />
               <Field
-                label="Last name"
+                label="Last Name"
                 name="lastName"
                 autoComplete="family-name"
                 required
@@ -200,28 +202,29 @@ export default function Contact({ loaderData, actionData }: Route.ComponentProps
                 error={errors?.phone}
               />
             </div>
-            <div>
-              <label htmlFor={messageId} className="field-label">
+            <div className="pt-4">
+              <label htmlFor={messageId} className="sr-only">
                 Message
               </label>
               <textarea
                 id={messageId}
                 name="message"
+                placeholder="Message"
                 required
                 defaultValue={fields?.message}
                 aria-invalid={errors?.message ? true : undefined}
-                className="field h-36"
+                className="field h-28"
               />
               {errors?.message && (
-                <p role="alert" className="field-error">
+                <p role="alert" className="mt-1 text-sm text-red-700">
                   {errors.message}
                 </p>
               )}
             </div>
             <TurnstileWidget siteKey={loaderData.turnstileSiteKey} />
-            <div className="pt-2">
-              <button type="submit" disabled={busy} className="btn">
-                {busy ? "Sending…" : "Send message"}
+            <div className="pt-4">
+              <button type="submit" disabled={busy} className="btn disabled:opacity-60">
+                {busy ? "Sending..." : "Submit"}
               </button>
             </div>
           </Form>

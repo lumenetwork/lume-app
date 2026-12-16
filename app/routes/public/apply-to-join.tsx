@@ -7,15 +7,15 @@ import { PageBody } from "~/components/page-body";
 import type { Route } from "./+types/apply-to-join";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Lume Network – Join us" }];
+  return [{ title: "Lume Network – Join Us" }];
 }
 
 export default function ApplyToJoin() {
   return (
     <>
-      <Masthead title="Join us" image={banner} />
+      <Masthead title="Join Us" image={banner} />
       <PageBody>
-        <h2>Lume is about growing ideas, practices, and ways of being</h2>
+        <h2>LUME is about growing ideas, practices, and ways of being</h2>
         <p>
           We’re a somewhat quirky community, so we look for those who will thrive with us and contribute
           to our collective. Current members know us best, so any current member can invite you to join

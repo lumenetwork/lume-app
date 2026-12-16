@@ -29,11 +29,12 @@ const navItems = [
 ] as const;
 
 /** The members' app shell: the logo, the members' navigation and account actions on a hairline
- * rule, over pages on a white surface whose panels use surface-alt. */
+ * rule, over pages on a white surface whose panels use surface-alt. `design-system` gives every
+ * page inside it the design system's type and components (app.css). */
 export default function MembersLayout({ loaderData }: Route.ComponentProps) {
   const location = useLocation();
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="design-system min-h-screen bg-surface">
       <header className="border-b border-border-subtle bg-surface">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-8 gap-y-5 px-6 pt-5 pb-4">
           <Link to="/dashboard" aria-label="Members' dashboard" className="shrink-0 py-1">
