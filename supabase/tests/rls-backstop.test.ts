@@ -102,6 +102,30 @@ describeDb("row-level security backstop", () => {
         insert into public.legacy_survey_attributes (archive_id, legacy_source, question_key, question_label, answer_values)
         values (${archive!.id}, 'sumapp', 'practices', 'Practices', array['Immunity to Change']::text[])
       `;
+      await tx`
+        insert into public.private_member_addresses (profile_id, address_line1, city, state_region, postal_code, country_code)
+        values (${user!.id}, '100 Commons Way', 'Boston', 'MA', '02110', 'US')
+      `;
+      const [org] = await tx<{ id: string }[]>`
+        insert into public.organizations (slug, name, website_url, description, created_by)
+        values ('probe-institute', 'Probe Institute', 'https://lumenetwork.org', 'Probe org', ${user!.id})
+        returning id
+      `;
+      await tx`
+        insert into public.profile_organizations (profile_id, organization_id, role_title)
+        values (${user!.id}, ${org!.id}, 'Fellow')
+      `;
+      const [surveyQuestion] = await tx<{ id: string }[]>`
+        select id from public.survey_questions order by sort_order asc limit 1
+      `;
+      await tx`
+        insert into public.survey_options (question_id, label, sort_order)
+        values (${surveyQuestion!.id}, 'Probe survey option', 999)
+      `;
+      await tx`
+        insert into public.profile_answers (profile_id, question_id, selected_values)
+        values (${user!.id}, ${surveyQuestion!.id}, array['Probe survey option']::text[])
+      `;
       await tx`insert into public.member_preferences (profile_id) values (${user!.id})`;
       await tx`
         insert into public.roles (key, name, built_in)

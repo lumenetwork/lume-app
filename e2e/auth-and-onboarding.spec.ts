@@ -4,11 +4,23 @@ test.describe("M2 auth, claiming, invites, and onboarding gates in workerd", () 
   test("protected member and onboarding routes redirect signed-out visitors to /sign-in", async ({
     request,
   }) => {
-    for (const path of ["/dashboard", "/invites", "/settings/account", "/welcome", "/pending"]) {
+    for (const path of [
+      "/dashboard",
+      "/invites",
+      "/settings/profile",
+      "/settings/account",
+      "/members/00000000-0000-4000-8000-000000000001",
+      "/welcome",
+      "/pending",
+    ]) {
       const res = await request.get(path, { maxRedirects: 0 });
       expect(res.status(), path).toBe(302);
       expect(res.headers()["location"]).toBe("/sign-in");
     }
+
+    const uploadRes = await request.post("/upload/photo", { maxRedirects: 0 });
+    expect(uploadRes.status()).toBe(302);
+    expect(uploadRes.headers()["location"]).toBe("/sign-in");
   });
 
   test("sign-in, claim, join, and cold application routes render without PayPal or password UI", async ({

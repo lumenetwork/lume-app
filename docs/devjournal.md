@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-16 | Naryan (with Gemini) | Member profiles, private compliance address and Admin survey builder
+
+`M4` adds `private_member_addresses`, `organizations`, `profile_organizations`, `survey_questions`, `survey_options`, and `profile_answers`, R2 avatar cropping via `/upload/photo`, `/settings/profile` (with inline Admin Survey Builder and option-rename remapping), and tabbed `/members/:profileId`.
+
 ## 2026-12-15 | Naryan (with Gemini) | Legacy SQL and SumApp migration schemas, parsers and dry-run CLIs
 
 `M3` adds `connections`, `legacy_forum_*`, `legacy_events`, `legacy_resources`, and `legacy_survey_attributes`, pure SQL/CSV parsers, SSRF-safe deterministic R2 avatar re-hosting, `--dry-run`-default CLIs, and automatic ownership transfer on `/claim`.

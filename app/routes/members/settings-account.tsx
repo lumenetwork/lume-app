@@ -1,4 +1,4 @@
-import { data, Form, redirect, useNavigation } from "react-router";
+import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import { servicesContext } from "~/context";
 import { deactivateAccount, isOnlyAdmin } from "~/lib/deactivation.server";
@@ -20,10 +20,12 @@ export async function loader({ context }: Route.LoaderArgs) {
   const [prefs] = await sql<{
     showInDirectory: boolean;
     allowDirectMessages: boolean;
+    showActivity: boolean;
     emailChoices: string[];
   }[]>`
     select show_in_directory as "showInDirectory",
            allow_direct_messages as "allowDirectMessages",
+           show_activity as "showActivity",
            email_choices as "emailChoices"
     from public.member_preferences
     where profile_id = ${userId}
@@ -36,6 +38,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     email: services.viewer?.email ?? "",
     showInDirectory: prefs?.showInDirectory ?? true,
     allowDirectMessages: prefs?.allowDirectMessages ?? true,
+    showActivity: prefs?.showActivity ?? true,
     emailChoices: prefs?.emailChoices ?? DEFAULT_EMAIL_CHOICES,
     soleAdmin,
   };
@@ -67,18 +70,20 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   const showInDirectory = form.get("showInDirectory") === "on";
   const allowDirectMessages = form.get("allowDirectMessages") === "on";
+  const showActivity = form.get("showActivity") === "on";
   const emailChoices = readEmailChoices(form.getAll("emailChoice"));
 
   await sql`
     insert into public.member_preferences (
-      profile_id, show_in_directory, allow_direct_messages, email_choices, updated_at
+      profile_id, show_in_directory, allow_direct_messages, show_activity, email_choices, updated_at
     )
     values (
-      ${userId}, ${showInDirectory}, ${allowDirectMessages}, ${emailChoices}::text[], now()
+      ${userId}, ${showInDirectory}, ${allowDirectMessages}, ${showActivity}, ${emailChoices}::text[], now()
     )
     on conflict (profile_id) do update
     set show_in_directory = excluded.show_in_directory,
         allow_direct_messages = excluded.allow_direct_messages,
+        show_activity = excluded.show_activity,
         email_choices = excluded.email_choices,
         updated_at = now()
   `;
@@ -95,6 +100,16 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-wrap items-center gap-3 border-b border-[#e3e3e3] pb-4 text-sm font-medium">
+        <Link
+          to="/settings/profile"
+          className="rounded border border-[#ccc] px-3 py-1.5 text-ink no-underline hover:border-brand"
+        >
+          Profile &amp; Survey
+        </Link>
+        <span className="rounded bg-brand px-3 py-1.5 text-white">Privacy &amp; Account</span>
+      </div>
+
       <section className="rounded-md border border-[#e3e3e3] bg-white p-6">
         <h1 className="text-heading-1 font-medium text-brand-dark">Account & email preferences</h1>
         <p className="mt-2 text-sm text-muted">Signed in as {loaderData.email}</p>
@@ -125,6 +140,14 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
                 defaultChecked={loaderData.allowDirectMessages}
               />
               <span>Allow other active members to send me direct messages</span>
+            </label>
+            <label className="flex items-center gap-2.5 text-sm text-ink">
+              <input
+                type="checkbox"
+                name="showActivity"
+                defaultChecked={loaderData.showActivity}
+              />
+              <span>Show my recent forum posts and shared resources on my profile</span>
             </label>
           </div>
 

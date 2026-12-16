@@ -43,6 +43,14 @@ export default function MembersLayout({ loaderData }: Route.ComponentProps) {
                 Invite a Peer
               </NavLink>
               <NavLink
+                to="/settings/profile"
+                className={({ isActive }) =>
+                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
+                }
+              >
+                My Profile
+              </NavLink>
+              <NavLink
                 to="/settings/account"
                 className={({ isActive }) =>
                   `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`

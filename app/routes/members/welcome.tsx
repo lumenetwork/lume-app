@@ -1,8 +1,15 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { SurveyFormFields } from "~/components/survey-form";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
+import { parseSurveyAnswersFromFormData } from "~/lib/survey";
+import {
+  getProfileSurveyAnswers,
+  listSurveyQuestions,
+  saveProfileSurveyAnswers,
+} from "~/lib/survey.server";
 import { requireActiveMember } from "~/middleware/services.server";
 import type { Route } from "./+types/welcome";
 
@@ -50,8 +57,18 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     limit 1
   `;
 
+  const [questions, answers] =
+    step === "profile"
+      ? await Promise.all([
+          listSurveyQuestions(services.db(), { includeHidden: false }),
+          getProfileSurveyAnswers(services.db(), services.viewer!.userId),
+        ])
+      : [[], {}];
+
   return {
     step: step as "agreements" | "profile" | "introduction",
+    questions,
+    answers,
     profile: profile ?? {
       firstName: "",
       lastName: "",
@@ -84,25 +101,39 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   }
 
   if (step === "profile") {
+    const sql = services.db();
+    const questions = await listSurveyQuestions(sql, { includeHidden: false });
     const parsed = parseWelcomeProfileForm(form);
-    if (!parsed.ok) {
-      return data({ errors: parsed.errors, fields: parsed.fields }, { status: 400 });
+    const parsedSurvey = parseSurveyAnswersFromFormData(questions, form);
+    if (!parsed.ok || !parsedSurvey.ok) {
+      return data(
+        {
+          errors: parsed.ok ? undefined : parsed.errors,
+          fields: parsed.ok ? undefined : parsed.fields,
+          surveyErrors: parsedSurvey.ok ? undefined : parsedSurvey.errors,
+        },
+        { status: 400 },
+      );
     }
     const { firstName, lastName, location, countryCode, timeZone, shortBio } = parsed.value;
     const displayName = `${firstName} ${lastName}`.trim();
-    await services.db()`
-      update public.profiles
-      set first_name = ${firstName},
-          last_name = ${lastName},
-          display_name = ${displayName},
-          location = ${location},
-          country_code = ${countryCode},
-          time_zone = ${timeZone},
-          short_bio = ${shortBio},
-          profile_completed_at = coalesce(profile_completed_at, now()),
-          updated_at = now()
-      where id = ${userId}
-    `;
+    await sql.begin(async (begun) => {
+      const tx = begun as unknown as typeof sql;
+      await tx`
+        update public.profiles
+        set first_name = ${firstName},
+            last_name = ${lastName},
+            display_name = ${displayName},
+            location = ${location},
+            country_code = ${countryCode},
+            time_zone = ${timeZone},
+            short_bio = ${shortBio},
+            profile_completed_at = coalesce(profile_completed_at, now()),
+            updated_at = now()
+        where id = ${userId}
+      `;
+      await saveProfileSurveyAnswers(tx, userId, questions, parsedSurvey.answers);
+    });
     throw redirect("/welcome/introduction");
   }
 
@@ -280,6 +311,21 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
               className="field"
             />
           </div>
+
+          {loaderData.questions.length > 0 && (
+            <div className="space-y-4 border-t border-[#eee] pt-5">
+              <h2 className="text-heading-3 font-medium text-brand-dark">
+                Adult-Development Survey
+              </h2>
+              <SurveyFormFields
+                questions={loaderData.questions}
+                answers={loaderData.answers}
+                errors={
+                  actionData && "surveyErrors" in actionData ? actionData.surveyErrors : undefined
+                }
+              />
+            </div>
+          )}
 
           <button type="submit" disabled={busy} className="btn disabled:opacity-60">
             {busy ? "Saving..." : "Continue"}

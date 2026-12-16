@@ -2,6 +2,7 @@ import { type RouteConfig, index, layout, route } from "@react-router/dev/routes
 
 export default [
   route("media/:key", "routes/media.ts"),
+  route("upload/photo", "routes/upload-photo.ts"),
   route("webhooks/postmark/suppressions", "routes/webhooks/postmark-suppressions.ts"),
   route("auth/callback", "routes/auth/auth-callback.tsx"),
   route("sign-out", "routes/auth/sign-out.tsx"),
@@ -11,7 +12,9 @@ export default [
     route("welcome", "routes/members/welcome.tsx", { id: "welcome-index" }),
     route("welcome/:step", "routes/members/welcome.tsx", { id: "welcome-step" }),
     route("dashboard", "routes/members/dashboard.tsx"),
+    route("members/:profileId", "routes/members/profile-view.tsx"),
     route("invites", "routes/members/invites.tsx"),
+    route("settings/profile", "routes/members/settings-profile.tsx"),
     route("settings/account", "routes/members/settings-account.tsx"),
   ]),
 
