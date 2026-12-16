@@ -57,13 +57,13 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 
   return (
     <div className="container-narrow py-12">
-      <h1 className="text-heading-1 font-medium text-brand-dark">Sign in to Lume Network</h1>
+      <h1 className="text-heading-1">Sign in to Lume Network</h1>
       <p className="mt-3 text-ink">
         Enter your email for a one-time sign-in link, or continue with Google. Returning Lume
         members are recognized automatically by email.
       </p>
 
-      <div className="mt-8 rounded-md border border-[#e3e3e3] bg-white p-6">
+      <div className="mt-8 border border-border-subtle bg-surface p-6">
         <SignInForm
           googleEnabled={loaderData.googleEnabled}
           turnstileSiteKey={loaderData.turnstileSiteKey}
@@ -72,7 +72,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
         />
       </div>
 
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-6 text-sm text-ink-muted">
         Returning from an earlier Lume membership? <Link to="/claim">Claim your account</Link>.
         New to Lume? <Link to="/apply-to-join">Learn about joining</Link>.
       </p>

@@ -19,16 +19,16 @@ export default function BoardMember({ loaderData: { member } }: Route.ComponentP
   return (
     <>
       <Masthead title={member.name} image={member.banner} />
-      <div className="container-narrow mt-[55px] mb-[110px] sm:flex sm:items-start sm:justify-between">
+      <div className="mx-auto mt-16 max-w-[62rem] px-6 md:px-12 sm:flex sm:items-start sm:justify-between">
         <div className="text-center sm:w-[32%]">
           <img
             src={member.photo}
             alt={member.name}
             width={500}
             height={500}
-            className="mb-4 aspect-square w-[90%] rounded-full object-cover max-sm:mx-auto"
+            className="mb-4 aspect-square w-[90%] max-w-[240px] rounded-full object-cover max-sm:mx-auto"
           />
-          <p className="mt-10 sm:mt-6">{member.country}</p>
+          <p className="mt-6 text-sm text-ink-muted">{member.country}</p>
         </div>
         <div className="rich-text max-sm:mt-10 sm:w-[64%]">
           <h2>{member.name}</h2>

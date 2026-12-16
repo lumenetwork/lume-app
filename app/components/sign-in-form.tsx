@@ -28,8 +28,8 @@ export function SignInForm({
   return (
     <div className="space-y-6">
       {sentTo && (
-        <div role="status" className="rounded-md border border-brand/30 bg-white p-5">
-          <h2 className="text-heading-3 font-medium text-brand-dark">Check your inbox</h2>
+        <div role="status" className="bg-info p-6 text-on-highlight">
+          <h2 className="text-heading-3">Check your inbox</h2>
           <p className="mt-2 text-sm text-ink">
             We sent a sign-in link and a 6-digit code to <strong>{sentTo}</strong>. Click the link
             in your email, or enter the 6-digit code below.
@@ -37,7 +37,7 @@ export function SignInForm({
           <Form method="post" className="mt-4 flex flex-wrap items-end gap-3">
             <input type="hidden" name="email" value={sentTo} />
             <div className="min-w-[180px] flex-1">
-              <label htmlFor="otp-token" className="mb-1 block text-sm font-bold text-muted">
+              <label htmlFor="otp-token" className="field-label">
                 6-digit code
               </label>
               <input
@@ -57,7 +57,7 @@ export function SignInForm({
               name="intent"
               value="verify_otp"
               disabled={busy}
-              className="btn disabled:opacity-60"
+              className="btn"
             >
               {busy ? "Verifying..." : "Verify code"}
             </button>
@@ -66,7 +66,7 @@ export function SignInForm({
       )}
 
       {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="form-error">
           {error}
         </p>
       )}
@@ -79,22 +79,22 @@ export function SignInForm({
               name="intent"
               value="google"
               disabled={busy}
-              className="w-full cursor-pointer rounded border border-[#bbb] bg-white px-4 py-2.5 text-center font-medium text-ink transition hover:border-brand disabled:opacity-60"
+              className="btn btn-secondary w-full"
             >
               Continue with Google
             </button>
           </Form>
-          <div className="my-4 flex items-center gap-3 text-xs uppercase tracking-wider text-muted">
-            <span className="h-px flex-1 bg-[#ddd]" />
+          <div className="my-4 flex items-center gap-3 text-sm text-ink-muted">
+            <span className="h-px flex-1 bg-border-subtle" />
             <span>or by email</span>
-            <span className="h-px flex-1 bg-[#ddd]" />
+            <span className="h-px flex-1 bg-border-subtle" />
           </div>
         </div>
       )}
 
       <Form method="post" className="space-y-4">
         <div>
-          <label htmlFor="sign-in-email" className="mb-1 block text-[15px] font-bold text-muted">
+          <label htmlFor="sign-in-email" className="field-label">
             Email address
           </label>
           <input
@@ -114,7 +114,7 @@ export function SignInForm({
           name="intent"
           value="email"
           disabled={busy}
-          className="btn disabled:opacity-60"
+          className="btn"
         >
           {busy ? "Sending..." : submitLabel}
         </button>

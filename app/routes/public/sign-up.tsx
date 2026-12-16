@@ -127,8 +127,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-[15px] font-bold text-muted">
-      {children} <span className="text-red-600">*</span>
+    <label htmlFor={htmlFor} className="field-label">
+      {children} <span aria-hidden className="text-ink-muted">*</span>
     </label>
   );
 }
@@ -148,7 +148,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
   if (sentTo) {
     return (
       <div className="container-narrow py-12">
-        <h1 className="text-heading-1 font-medium text-brand-dark">
+        <h1 className="text-heading-1">
           {recognizedArchiveEmail ? "We recognize your email" : "Confirm your email to finish applying"}
         </h1>
         <p className="mt-3 text-ink">
@@ -158,15 +158,15 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
         </p>
 
         {otpError && (
-          <p role="alert" className="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p role="alert" className="mt-4 form-error">
             {otpError}
           </p>
         )}
 
-        <Form method="post" className="mt-6 flex flex-wrap items-end gap-3 rounded-md border border-[#e3e3e3] bg-white p-6">
+        <Form method="post" className="mt-6 flex flex-wrap items-end gap-3 border border-border-subtle bg-surface p-6">
           <input type="hidden" name="email" value={sentTo} />
           <div className="min-w-[200px] flex-1">
-            <label htmlFor={`${id}-otp`} className="mb-1 block text-sm font-bold text-muted">
+            <label htmlFor={`${id}-otp`} className="field-label">
               6-digit verification code
             </label>
             <input
@@ -186,7 +186,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
             name="intent"
             value="verify_otp"
             disabled={busy}
-            className="btn disabled:opacity-60"
+            className="btn"
           >
             {busy ? "Verifying..." : "Verify & continue"}
           </button>
@@ -197,7 +197,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
 
   return (
     <div className="container-narrow pt-2.5 pb-12">
-      <h1 className="mt-4 mb-3 text-heading-1 font-medium text-brand-dark">Join the Lume Network</h1>
+      <h1 className="mt-4 mb-3 text-heading-1">Join the Lume Network</h1>
       <p className="mb-8 text-ink">
         Already have an invite link from a member, or returning from an earlier Lume membership?{" "}
         <Link to="/claim">Claim your account</Link> instead—no review queue needed. Membership is
@@ -205,7 +205,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
       </p>
 
       {(formError || otpError) && (
-        <p role="alert" className="mb-6 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="mb-6 form-error">
           {formError ?? otpError}
         </p>
       )}
@@ -222,7 +222,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
               defaultValue={fields?.firstName}
               className="field"
             />
-            {errors?.firstName && <p className="mt-1 text-sm text-red-700">{errors.firstName}</p>}
+            {errors?.firstName && <p className="field-error">{errors.firstName}</p>}
           </div>
           <div>
             <Label htmlFor={`${id}-last`}>Last Name</Label>
@@ -234,7 +234,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
               defaultValue={fields?.lastName}
               className="field"
             />
-            {errors?.lastName && <p className="mt-1 text-sm text-red-700">{errors.lastName}</p>}
+            {errors?.lastName && <p className="field-error">{errors.lastName}</p>}
           </div>
         </div>
 
@@ -249,7 +249,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
             defaultValue={fields?.email ?? loaderData.prefillEmail}
             className="field"
           />
-          {errors?.email && <p className="mt-1 text-sm text-red-700">{errors.email}</p>}
+          {errors?.email && <p className="field-error">{errors.email}</p>}
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
@@ -263,7 +263,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
               defaultValue={fields?.location}
               className="field"
             />
-            {errors?.location && <p className="mt-1 text-sm text-red-700">{errors.location}</p>}
+            {errors?.location && <p className="field-error">{errors.location}</p>}
           </div>
           <div>
             <Label htmlFor={`${id}-country`}>Country</Label>
@@ -273,7 +273,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
               required
               autoComplete="country"
               defaultValue={fields?.countryCode ?? "US"}
-              className="field w-full py-1.5 text-[14px]"
+              className="field"
             >
               {countries.map(([code, name]) => (
                 <option key={code} value={code}>
@@ -295,12 +295,12 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
             className="field h-32"
           />
           {errors?.introduction && (
-            <p className="mt-1 text-sm text-red-700">{errors.introduction}</p>
+            <p className="field-error">{errors.introduction}</p>
           )}
         </div>
 
         <div>
-          <label htmlFor={`${id}-referral`} className="mb-1 block text-[15px] font-bold text-muted">
+          <label htmlFor={`${id}-referral`} className="field-label">
             How did you hear about Lume? (optional)
           </label>
           <input
@@ -319,12 +319,12 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
               welcoming, respectful space for inquiry and growth.
             </span>
           </label>
-          {errors?.agreed && <p className="mt-1 text-sm text-red-700">{errors.agreed}</p>}
+          {errors?.agreed && <p className="field-error">{errors.agreed}</p>}
         </div>
 
         <TurnstileWidget siteKey={loaderData.turnstileSiteKey} />
 
-        <button type="submit" disabled={busy} className="btn disabled:opacity-60">
+        <button type="submit" disabled={busy} className="btn">
           {busy ? "Submitting..." : "Submit application"}
         </button>
       </Form>

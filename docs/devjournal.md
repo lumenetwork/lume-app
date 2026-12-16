@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-16 | Naryan (with Opus 5.5) | Lume design system on the public website
+
+`app/app.css` now holds the design system's tokens and components (`.btn`, `.card`, `.tag`, `.notice`, `.field`), and the public pages use the brand's logo, heavy-rule section headings, flat shapes, square cards and sentence-case labels. Old colour names (`brand`, `muted`…) map to semantic tokens. See `strategy-design-system.md`.
+
 ## 2026-12-16 | Naryan (with Opus 5.5) | Calendar, member-hosted events and live ICS feeds
 
 `M7` adds `/calendar` (List, 3 Day, Monthly in the viewer's zone; Cross-posted filter; My Schedule), member-hosted `/events/new`, RSVPs that unlock meeting links, change/cancel emails on `account-events`, and tokenized ICS feeds without meeting links. Events grown from desires mark them scheduled and email supporters.

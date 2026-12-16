@@ -98,14 +98,14 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
 
     return (
       <div className="container-narrow py-12">
-        <h1 className="text-heading-1 font-medium text-brand-dark">Claim your Lume account</h1>
+        <h1 className="text-heading-1">Claim your Lume account</h1>
         <p className="mt-3 text-ink">
           If you have been part of Lume Network in the past, sign in with the email address from
           your earlier membership (or Google). Once verified, we will pull up your archived profile
           so you can review and activate it right away.
         </p>
 
-        <div className="mt-8 rounded-md border border-[#e3e3e3] bg-white p-6">
+        <div className="mt-8 border border-border-subtle bg-surface p-6">
           <SignInForm
             googleEnabled={loaderData.googleEnabled}
             turnstileSiteKey={loaderData.turnstileSiteKey}
@@ -116,7 +116,7 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
           />
         </div>
 
-        <p className="mt-6 text-sm text-muted">
+        <p className="mt-6 text-sm text-ink-muted">
           New to Lume Network? <Link to="/sign-up">Apply to join</Link>.
         </p>
       </div>
@@ -138,11 +138,11 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
           <img
             src={mediaUrl(archive.avatarR2Key)}
             alt={archive.displayName}
-            className="h-16 w-16 rounded-full border border-[#e3e3e3] object-cover"
+            className="h-16 w-16 rounded-full border border-border-subtle object-cover"
           />
         )}
         <div>
-          <h1 className="text-heading-1 font-medium text-brand-dark">
+          <h1 className="text-heading-1">
             Welcome back, {archive.firstName || archive.displayName}!
           </h1>
           <p className="mt-2 text-ink">
@@ -154,8 +154,8 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
       </div>
 
       {hasHistory && (
-        <div className="mt-5 rounded-md border border-[#d6e4dc] bg-[#f7faf8] px-5 py-4 text-sm text-ink">
-          <p className="font-bold text-brand-dark">Ready to re-attach to your profile:</p>
+        <div className="mt-5 bg-surface-alt px-6 py-4 text-sm text-ink">
+          <p className="font-bold">Ready to re-attach to your profile:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {preview.connectionCount > 0 && (
               <li>
@@ -179,16 +179,16 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
         </div>
       )}
 
-      <Form method="post" className="mt-8 space-y-5 rounded-md border border-[#e3e3e3] bg-white p-6">
+      <Form method="post" className="mt-8 space-y-5 border border-border-subtle bg-surface p-6">
         {claimError && (
-          <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p role="alert" className="form-error">
             {claimError}
           </p>
         )}
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label htmlFor="claim-first" className="mb-1 block text-sm font-bold text-muted">
+            <label htmlFor="claim-first" className="field-label">
               First Name
             </label>
             <input
@@ -199,11 +199,11 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
               className="field"
             />
             {claimErrors?.firstName && (
-              <p className="mt-1 text-sm text-red-700">{claimErrors.firstName}</p>
+              <p className="field-error">{claimErrors.firstName}</p>
             )}
           </div>
           <div>
-            <label htmlFor="claim-last" className="mb-1 block text-sm font-bold text-muted">
+            <label htmlFor="claim-last" className="field-label">
               Last Name
             </label>
             <input
@@ -214,14 +214,14 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
               className="field"
             />
             {claimErrors?.lastName && (
-              <p className="mt-1 text-sm text-red-700">{claimErrors.lastName}</p>
+              <p className="field-error">{claimErrors.lastName}</p>
             )}
           </div>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label htmlFor="claim-location" className="mb-1 block text-sm font-bold text-muted">
+            <label htmlFor="claim-location" className="field-label">
               City or Region
             </label>
             <input
@@ -233,11 +233,11 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
               className="field"
             />
             {claimErrors?.location && (
-              <p className="mt-1 text-sm text-red-700">{claimErrors.location}</p>
+              <p className="field-error">{claimErrors.location}</p>
             )}
           </div>
           <div>
-            <label htmlFor="claim-country" className="mb-1 block text-sm font-bold text-muted">
+            <label htmlFor="claim-country" className="field-label">
               Country
             </label>
             <select
@@ -245,7 +245,7 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
               name="countryCode"
               required
               defaultValue={fields?.countryCode ?? archive.countryCode ?? "US"}
-              className="field py-1.5 text-[14px]"
+              className="field"
             >
               {countries.map(([code, name]) => (
                 <option key={code} value={code}>
@@ -257,7 +257,7 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
         </div>
 
         <div>
-          <label htmlFor="claim-short-bio" className="mb-1 block text-sm font-bold text-muted">
+          <label htmlFor="claim-short-bio" className="field-label">
             Short bio (for Directory card, max 200 characters)
           </label>
           <input
@@ -270,7 +270,7 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
         </div>
 
         <div>
-          <label htmlFor="claim-intro" className="mb-1 block text-sm font-bold text-muted">
+          <label htmlFor="claim-intro" className="field-label">
             About / Introduction
           </label>
           <textarea
@@ -282,7 +282,7 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
             className="field h-28"
           />
           {claimErrors?.introduction && (
-            <p className="mt-1 text-sm text-red-700">{claimErrors.introduction}</p>
+            <p className="field-error">{claimErrors.introduction}</p>
           )}
         </div>
 
@@ -293,9 +293,9 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
             a welcoming, safe environment for personal growth and inquiry.
           </span>
         </label>
-        {claimErrors?.agreed && <p className="text-sm text-red-700">{claimErrors.agreed}</p>}
+        {claimErrors?.agreed && <p className="field-error">{claimErrors.agreed}</p>}
 
-        <button type="submit" disabled={busy} className="btn disabled:opacity-60">
+        <button type="submit" disabled={busy} className="btn">
           {busy ? "Activating..." : "Activate my account"}
         </button>
       </Form>

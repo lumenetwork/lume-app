@@ -96,7 +96,7 @@ export default function JoinByInvite({ loaderData, actionData }: Route.Component
   if (!loaderData.invite) {
     return (
       <div className="container-narrow py-12">
-        <h1 className="text-heading-1 font-medium text-brand-dark">
+        <h1 className="text-heading-1">
           {loaderData.hadInvalidCode ? "This invitation isn't active" : "Join by invitation"}
         </h1>
         <p className="mt-3 text-ink">
@@ -105,10 +105,10 @@ export default function JoinByInvite({ loaderData, actionData }: Route.Component
             : "Open the unique invitation URL shared by a Lume member, or apply directly below."}
         </p>
         <div className="mt-6 flex flex-wrap gap-4">
-          <Link to="/sign-up" className="btn no-underline">
+          <Link to="/sign-up" className="btn">
             Apply to join
           </Link>
-          <Link to="/sign-in" className="btn no-underline">
+          <Link to="/sign-in" className="btn btn-secondary">
             Sign in
           </Link>
         </div>
@@ -118,19 +118,19 @@ export default function JoinByInvite({ loaderData, actionData }: Route.Component
 
   return (
     <div className="container-narrow py-12">
-      <h1 className="text-heading-1 font-medium text-brand-dark">
+      <h1 className="text-heading-1">
         You’re invited to Lume Network
       </h1>
       <p className="mt-3 text-ink">
         <strong>{loaderData.invite.inviterName}</strong> invited you to join Lume Network.
       </p>
       {loaderData.invite.note && (
-        <blockquote className="mt-4 rounded-md border-l-4 border-brand bg-[#f8f9f7] px-4 py-3 text-ink italic">
+        <blockquote className="mt-4 bg-surface-alt px-6 py-4 text-ink">
           “{loaderData.invite.note}”
         </blockquote>
       )}
 
-      <div className="mt-8 rounded-md border border-[#e3e3e3] bg-white p-6">
+      <div className="mt-8 border border-border-subtle bg-surface p-6">
         <SignInForm
           googleEnabled={loaderData.googleEnabled}
           turnstileSiteKey={loaderData.turnstileSiteKey}
