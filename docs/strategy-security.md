@@ -18,12 +18,13 @@ The repository is public: no secret goes in it, or in `wrangler.jsonc` `vars`.
 
 | Secret | Lives in | Reaches | Replacing it |
 |---|---|---|---|
+| Postmark SMTP token (Access Key and Secret Key) | Supabase, Authentication → Emails → SMTP Settings | Sending email through Postmark's Default Transactional Stream, from any lumenetwork.org address, passing SPF and DKIM. A leak lets someone send convincing phishing as Lume. | In Postmark, generate a new SMTP token on the stream, put it in Supabase's SMTP Settings, then delete the old token ([`config-postmark.md`](config-postmark.md)). |
 
-None yet. Add a row for each secret as it's created.
+Add a row for each secret as it's created.
 
 ## Accounts
 
-The services sit in Lume Network's GitHub organization, `lumenetwork`, its Cloudflare account, **Lume Network** ([`config-cloudflare.md`](config-cloudflare.md)), and its Supabase organization, **Lume Network** ([`config-supabase.md`](config-supabase.md)). A service that supports multi-member accounts sits under members' own logins; one that doesn't belongs to admin@lumenetwork.org.
+The services sit in Lume Network's GitHub organization, `lumenetwork`, its Cloudflare account, **Lume Network** ([`config-cloudflare.md`](config-cloudflare.md)), its Supabase organization, **Lume Network** ([`config-supabase.md`](config-supabase.md)), and its Postmark account, owned by admin@lumenetwork.org ([`config-postmark.md`](config-postmark.md)). A service that supports multi-member accounts sits under members' own logins; one that doesn't belongs to admin@lumenetwork.org.
 
 ## Reachable without signing in
 

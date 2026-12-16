@@ -6,6 +6,14 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-16 | James (with Opus 5.5) | Postmark sends sign-in email
+
+Members' sign-in email will go through Postmark, as Supabase Auth's SMTP sender, on its Basic plan ($15 a month for 10,000 emails). lumenetwork.org is verified in Postmark, so the mail passes SPF and DKIM as lumenetwork.org (`docs/config-postmark.md`).
+
+## 2026-12-14 | James (with Opus 5.5) | lumenetwork.org's DNS is on Cloudflare
+
+The domain is registered at Dynadot, and its DNS is served by Cloudflare, in the Lume Network account. Make DNS changes there, and update `docs/config-dns.md` and its backup zone file to match. The Worker can now attach to the domain when the app replaces the current site.
+
 ## 2026-12-14 | James (with Opus 5.5) | Unit tests run with Vitest
 
 `npm test` runs the Vitest tests once; `npm run test:watch` reruns them on save. Tests sit beside the code they test as `*.test.ts`, starting with `app/lib/search-indexing.test.ts`. `vitest.config.ts` leaves out the Cloudflare and React Router plugins, so tests don't build the app.
