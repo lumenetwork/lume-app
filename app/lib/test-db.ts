@@ -6,6 +6,25 @@ import { afterAll, expect } from "vitest";
 import type { Db } from "./db.server";
 
 /**
+ * Whether database tests can run: always in CI and `npm run test:db`, which then fail loudly if
+ * Postgres is down, otherwise only when local Postgres answers, so offline `npm test` skips them.
+ */
+export async function testDbReachable(): Promise<boolean> {
+  if (process.env.CI || process.env.REQUIRE_DB) return true;
+  const url = process.env.DATABASE_URL;
+  if (!url) return false;
+  const probe = postgres(url, { max: 1, fetch_types: false, connect_timeout: 1, onnotice: () => {} });
+  try {
+    await probe`select 1`;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await probe.end({ timeout: 0 });
+  }
+}
+
+/**
  * Connects a test file to the local database, with the app's own client options, and closes the
  * connection after the file's tests. `vitest.config.ts` sets `DATABASE_URL`.
  */

@@ -30,6 +30,8 @@ The services sit in Lume Network's GitHub organization, `lumenetwork`, its Cloud
 
 - The public website (`/`, `/about`, `/board-members`, `/apply-to-join`, `/contact`), sign-in/onboarding entry points (`/sign-in`, `/claim`, `/join`, `/sign-up`, `/auth/callback`), and authenticated webhook endpoints (`/webhooks/postmark/suppressions`).
 - `user_archive` rows (emails and legacy contact data) stay strictly server-only until a verified member claims their matching record.
+- Live ICS calendar feeds (`/calendar.ics?token=…`, `/calendar/my/<token>.ics`), which calendar apps poll without a session. The token is the credential: 32 random bytes, stored only as a SHA-256 hash in `member_calendar_tokens`, replaced when the member makes new links, and refused once the member is deactivated. Feeds never include meeting links.
+- Event meeting links (`events.meeting_url`) reach only an event's hosts, Admins and members who RSVP'd, and nobody once it's cancelled (`canSeeMeetingUrl` in `app/lib/events.ts`); calendar views and feeds never select the column.
 
 ## Dependencies
 

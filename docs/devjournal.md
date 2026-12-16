@@ -6,6 +6,14 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-16 | Naryan (with Opus 5.5) | Calendar, member-hosted events and live ICS feeds
+
+`M7` adds `/calendar` (List, 3 Day, Monthly in the viewer's zone; Cross-posted filter; My Schedule), member-hosted `/events/new`, RSVPs that unlock meeting links, change/cancel emails on `account-events`, and tokenized ICS feeds without meeting links. Events grown from desires mark them scheduled and email supporters.
+
+## 2026-12-16 | Naryan (with Opus 5.5) | Spatial Desire Wall
+
+`M6` adds `/desires`: a pan/zoom sticky-note canvas where notes grow with +1s, authors drag their own notes, any member draws arrows between related notes and comments in a side drawer, and "Schedule a Salon" opens `/events/new?desires=…`. `<DesireWallCanvas />` is reusable for Whiteboard Mode.
+
 ## 2026-12-16 | Naryan (with Gemini) | Member directory, force-directed network map and peer matching
 
 `M5` adds `/directory` (active members, Organization toggle, region aliases, deterministic inquiry/collaboration matching) and `/network` (`d3-force` + Louvain SVG map, 1–4 connection logging, muted Alumni archive layer without emails/addresses, and optional Organization layer).

@@ -1,4 +1,4 @@
-import { Form, Link, NavLink, Outlet } from "react-router";
+import { Form, Link, NavLink, Outlet, useLocation } from "react-router";
 
 import logo from "~/assets/images/logo.png";
 import { servicesContext } from "~/context";
@@ -17,6 +17,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 export default function MembersLayout({ loaderData }: Route.ComponentProps) {
+  const location = useLocation();
   return (
     <div className="min-h-screen bg-[#f9faf8]">
       <header className="border-b border-[#e3e3e3] bg-white px-6 py-4">
@@ -49,6 +50,22 @@ export default function MembersLayout({ loaderData }: Route.ComponentProps) {
                 }
               >
                 Network Map
+              </NavLink>
+              <NavLink
+                to="/desires"
+                className={({ isActive }) =>
+                  `no-underline ${isActive ? "text-brand" : "text-ink hover:text-brand"}`
+                }
+              >
+                Desire Wall
+              </NavLink>
+              <NavLink
+                to="/calendar"
+                className={({ isActive }) =>
+                  `no-underline ${isActive || location.pathname.startsWith("/events") ? "text-brand" : "text-ink hover:text-brand"}`
+                }
+              >
+                Calendar
               </NavLink>
               <NavLink
                 to="/invites"
@@ -98,7 +115,7 @@ export default function MembersLayout({ loaderData }: Route.ComponentProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1000px] px-6 py-10">
+      <main className={`mx-auto px-6 py-10 ${location.pathname === "/desires" ? "max-w-[1400px]" : "max-w-[1000px]"}`}>
         <Outlet />
       </main>
     </div>

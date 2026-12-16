@@ -2,6 +2,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
+import { loadMemberDesires } from "~/lib/desire-wall.server";
 import { mediaUrl } from "~/lib/media";
 import { getMemberProfileView } from "~/lib/profiles.server";
 import { requireOnboardedMember } from "~/middleware/services.server";
@@ -19,15 +20,17 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const services = context.get(servicesContext);
   const member = await getMemberProfileView(services.db(), params.profileId);
   if (!member) throw new Response("Not found", { status: 404 });
+  const desires = await loadMemberDesires(services.db(), member.id);
 
   return {
     member,
+    desires,
     isSelf: services.viewer?.userId === member.id,
   };
 }
 
 export default function MemberProfilePage({ loaderData }: Route.ComponentProps) {
-  const { member, isSelf } = loaderData;
+  const { member, isSelf, desires } = loaderData;
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
   const tab = rawTab === "activity" || rawTab === "desires" ? rawTab : "about";
@@ -221,10 +224,24 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
       {tab === "desires" && (
         <section className="rounded-md border border-[#e3e3e3] bg-white p-6">
           <h2 className="text-heading-3 font-medium text-brand-dark">Desires / Wishes</h2>
-          <p className="mt-2 text-sm text-muted">
-            Desires posted or supported by {member.firstName || member.displayName} will appear here
-            when the Desire Wall launches.
-          </p>
+          {desires.length ? (
+            <ul className="mt-3 divide-y divide-[#eee]">
+              {desires.map((d) => (
+                <li key={d.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
+                  <Link to={`/desires?desire=${d.id}`}>{d.title}</Link>
+                  <span className="shrink-0 text-muted">
+                    +{d.votes}
+                    {d.status === "scheduled" && " · Salon scheduled"}
+                    {d.status === "circle_formed" && " · Circle formed"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-muted">
+              {member.firstName || member.displayName} hasn't posted to the <Link to="/desires">Desire Wall</Link> yet.
+            </p>
+          )}
         </section>
       )}
     </div>

@@ -6,6 +6,8 @@ export default [
   route("webhooks/postmark/suppressions", "routes/webhooks/postmark-suppressions.ts"),
   route("auth/callback", "routes/auth/auth-callback.tsx"),
   route("sign-out", "routes/auth/sign-out.tsx"),
+  route("calendar.ics", "routes/calendar-ics.ts", { id: "calendar-feed-all" }),
+  route("calendar/my/:file", "routes/calendar-ics.ts", { id: "calendar-feed-mine" }),
 
   // Authenticated members' app shell.
   layout("routes/members/layout.tsx", [
@@ -14,6 +16,11 @@ export default [
     route("dashboard", "routes/members/dashboard.tsx"),
     route("directory", "routes/members/directory.tsx"),
     route("network", "routes/members/network.tsx"),
+    route("desires", "routes/members/desires.tsx"),
+    route("calendar", "routes/members/calendar.tsx"),
+    route("events/new", "routes/members/event-edit.tsx", { id: "event-new" }),
+    route("events/:eventId", "routes/members/event-detail.tsx"),
+    route("events/:eventId/edit", "routes/members/event-edit.tsx", { id: "event-edit" }),
     route("members/:profileId", "routes/members/profile-view.tsx"),
     route("invites", "routes/members/invites.tsx"),
     route("settings/profile", "routes/members/settings-profile.tsx"),
