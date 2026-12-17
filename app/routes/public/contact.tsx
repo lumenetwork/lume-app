@@ -7,6 +7,7 @@ import { Masthead } from "~/components/masthead";
 import { PageBody } from "~/components/page-body";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 import { servicesContext } from "~/context";
+import { receiveContactMessage } from "~/lib/contact.server";
 import { parseContactForm, type ContactFormFields } from "~/lib/validation";
 import type { Route } from "./+types/contact";
 
@@ -48,64 +49,31 @@ export async function action({ request, context }: Route.ActionArgs) {
     );
   }
 
-  const { firstName, lastName, email, phone, message } = parsed.value;
-  let submissionId: string | null = null;
-  try {
-    const [row] = await services.db()<{ id: string }[]>`
-      insert into public.contact_submissions (first_name, last_name, email, phone, message)
-      values (${firstName}, ${lastName}, ${email}, ${phone}, ${message})
-      returning id
-    `;
-    submissionId = row?.id ?? null;
-  } catch (error) {
-    // Allow offline local dev preview without Postgres only while Postmark is also unconfigured.
-    if (services.settings.postmarkConfigured) throw error;
-  }
-
-  const delivery = await services.sendEmail({
+  const contact = parsed.value;
+  const { received } = await receiveContactMessage(services.db(), services.sendEmail, contact, {
     to: services.settings.contactEmail,
-    replyTo: `${firstName} ${lastName} <${email}>`,
-    subject: `Contact form inquiry from ${firstName} ${lastName}`,
-    textBody: [
-      `Name: ${firstName} ${lastName}`,
-      `Email: ${email}`,
-      phone ? `Phone: ${phone}` : null,
-      "",
-      message,
-    ]
-      .filter((line) => line !== null)
-      .join("\n"),
-    stream: "outbound",
-    tag: "contact-form",
+    // Offline local development may run without Postgres, but only while email is unconfigured too.
+    requireSave: services.settings.postmarkConfigured,
   });
 
-  if (!delivery.ok) {
+  if (!received) {
     return data<ActionData>(
       {
         sent: false,
-        formError: "We saved your message, but couldn't notify the team just now. Please try again shortly.",
-        fields: {
-          firstName,
-          lastName,
-          email,
-          phone: phone ?? "",
-          message,
-        },
+        formError: "We couldn't send your message just now. Please try again shortly.",
+        fields: { ...contact, phone: contact.phone ?? "" },
       },
       { status: 502 },
     );
   }
 
-  if (submissionId) {
-    await services.db()`
-      update public.contact_submissions set delivered_at = now() where id = ${submissionId}
-    `;
-  }
-
-  return data<ActionData>({ sent: true, email });
+  return data<ActionData>({ sent: true, email: contact.email });
 }
 
-/** A text field whose label only screen readers announce; sighted visitors see its placeholder. */
+/**
+ * A text field whose label only screen readers announce; sighted visitors see its placeholder,
+ * with an asterisk when it's required. Screen readers announce `required` themselves.
+ */
 function Field({
   label,
   error,
@@ -119,7 +87,7 @@ function Field({
       </label>
       <input
         id={id}
-        placeholder={label}
+        placeholder={input.required ? `${label} *` : label}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         className="field"
@@ -167,6 +135,9 @@ export default function Contact({ loaderData, actionData }: Route.ComponentProps
                 {actionData.formError}
               </p>
             )}
+            <p className="text-sm text-ink" aria-hidden="true">
+              * Required
+            </p>
             <div className="grid gap-4 md:grid-cols-2 md:gap-x-[4%]">
               <Field
                 label="First Name"
@@ -209,7 +180,7 @@ export default function Contact({ loaderData, actionData }: Route.ComponentProps
               <textarea
                 id={messageId}
                 name="message"
-                placeholder="Message"
+                placeholder="Message *"
                 required
                 defaultValue={fields?.message}
                 aria-invalid={errors?.message ? true : undefined}

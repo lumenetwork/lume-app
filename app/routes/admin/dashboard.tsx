@@ -2,6 +2,7 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import { servicesContext } from "~/context";
 import { getAdminCounts } from "~/lib/applications.server";
+import { listRecentContactSubmissions } from "~/lib/contact.server";
 import { parseAdminRoleForm, REMOVAL_REASON_MAX } from "~/lib/roles";
 import { listActiveMembersAdminStatus, listRecentRoleChanges, setAdminRole } from "~/lib/roles.server";
 import { requireAdmin } from "~/middleware/services.server";
@@ -16,12 +17,13 @@ export function meta({}: Route.MetaArgs) {
 export async function loader({ context }: Route.LoaderArgs) {
   const services = context.get(servicesContext);
   const sql = services.db();
-  const [counts, members, roleChanges] = await Promise.all([
+  const [counts, members, roleChanges, contacts] = await Promise.all([
     getAdminCounts(sql),
     listActiveMembersAdminStatus(sql),
     listRecentRoleChanges(sql),
+    listRecentContactSubmissions(sql),
   ]);
-  return { counts, members, roleChanges, viewerId: services.viewer!.userId };
+  return { counts, members, roleChanges, contacts, viewerId: services.viewer!.userId };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -40,7 +42,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function AdminDashboard({ loaderData, actionData }: Route.ComponentProps) {
-  const { counts, members, roleChanges, viewerId } = loaderData;
+  const { counts, members, roleChanges, contacts, viewerId } = loaderData;
   const busy = useNavigation().state === "submitting";
   const admins = members.filter((m) => m.isAdmin);
   const others = members.filter((m) => !m.isAdmin);
@@ -167,6 +169,33 @@ export default function AdminDashboard({ loaderData, actionData }: Route.Compone
                   {c.actorName ? ` by ${c.actorName}` : ""} on {c.date}
                 </p>
                 {c.reason && <p className="mt-1 text-ink-muted">{c.reason}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="bg-surface-alt p-6">
+        <h2 className="text-heading-3">Contact form messages</h2>
+        <p className="mt-2 text-sm text-ink">
+          The newest messages from the public Contact page. Each is also emailed to the team; one marked
+          "Not emailed" reached only this list, so reply to it from here.
+        </p>
+        {contacts.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted">No messages yet.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-border-subtle">
+            {contacts.map((c) => (
+              <li key={c.id} className="space-y-2 py-4 text-sm">
+                <p className="text-ink">
+                  <span className="font-medium">{c.name}</span> ·{" "}
+                  <a href={`mailto:${c.email}`} className="link">
+                    {c.email}
+                  </a>
+                  {c.phone ? ` · ${c.phone}` : ""} · {c.date}{" "}
+                  {!c.emailed && <span className="tag tag-highlight">Not emailed</span>}
+                </p>
+                <p className="whitespace-pre-line text-ink">{c.message}</p>
               </li>
             ))}
           </ul>
