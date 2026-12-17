@@ -1,6 +1,6 @@
 # Supabase
 
-The hosted Supabase project behind lume-app's database and sign-in. limicon-app's `docs/config-supabase.md` covers the settings lume-app will add as it's built, such as sign-in URLs, connection pooling and sign-in email ([`reference-limiconapp.md`](reference-limiconapp.md)).
+The hosted Supabase project behind lume-app's database and sign-in. limicon-app's `docs/config-supabase.md` covers the settings lume-app will add as it's built, such as sign-in URLs ([`reference-limiconapp.md`](reference-limiconapp.md)).
 
 ## Where things live
 
@@ -12,7 +12,13 @@ The hosted Supabase project behind lume-app's database and sign-in. limicon-app'
 | Data API | Off | Only server code reaches the tables, through Hyperdrive ([`strategy-security.md`](strategy-security.md) → How access works). |
 | Automatic row-level security | On, through the event trigger `ensure_rls` | Supabase's documented trigger ([Event Triggers](https://supabase.com/docs/guides/database/postgres/event-triggers)), run in the SQL Editor. It enables RLS on each new table in `public`; tables in other schemas, and possibly tables an extension creates, need it by hand. The repo's first migration should create the same trigger, so local Supabase matches. |
 
-The database password is in James's password manager. It will also go into Hyperdrive's configuration and a GitHub secret for CI's migrations; [`strategy-security.md`](strategy-security.md) → Secrets lists both once they exist.
+The database password is in James's password manager and in Hyperdrive's `lume-db` configuration ([`config-cloudflare.md`](config-cloudflare.md)). It will also go into a GitHub secret for CI's migrations; [`strategy-security.md`](strategy-security.md) → Secrets lists where it lives.
+
+## Connection pooling
+
+The session pooler's pool size is 30, set on the Database Settings page under **Connection pooling configuration**. Each client of the session pooler holds one of its connections for as long as it stays connected, and the pooler refuses clients past the pool size.
+
+The pooler's clients are Hyperdrive, which may open 20 connections and briefly more, plus migrations and any scripts. Keep the pool size about 10 above Hyperdrive's limit, and change the two together. The rest of the Nano compute's 60 connections serve Supabase's own Auth, Storage and Realtime.
 
 ## Data API
 

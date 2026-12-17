@@ -18,6 +18,7 @@ The repository is public: no secret goes in it, or in `wrangler.jsonc` `vars`.
 
 | Secret | Lives in | Reaches | Replacing it |
 |---|---|---|---|
+| Database password | Supabase, and Hyperdrive's `lume-db` configuration | All data, past row-level security | Reset it in Supabase's database settings, then enter it in the Cloudflare dashboard under Hyperdrive → `lume-db` → Settings, which keeps it out of shell history ([`config-supabase.md`](config-supabase.md), [`config-cloudflare.md`](config-cloudflare.md)). |
 | Postmark SMTP token (Access Key and Secret Key) | Supabase, Authentication → Emails → SMTP Settings | Sending email through Postmark's Default Transactional Stream, from any lumenetwork.org address, passing SPF and DKIM. A leak lets someone send convincing phishing as Lume. | In Postmark, generate a new SMTP token on the stream, put it in Supabase's SMTP Settings, then delete the old token ([`config-postmark.md`](config-postmark.md)). |
 | `TURNSTILE_SECRET_KEY` | Worker secrets (`.dev.vars` locally) | Cloudflare Turnstile `siteverify` | Rotate in Cloudflare Turnstile widget settings and update Worker secret |
 | `POSTMARK_SERVER_TOKEN` | Worker secrets (`.dev.vars` locally) | Postmark `/email` and `/email/batch` | Regenerate token in Postmark server API Tokens and update Worker secret |

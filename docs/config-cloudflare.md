@@ -1,6 +1,6 @@
 # Cloudflare
 
-Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/config-cloudflare.md` covers the pieces lume-app will add as it's built, such as the Worker's settings, Hyperdrive and the deploy token ([`reference-limiconapp.md`](reference-limiconapp.md)).
+Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/config-cloudflare.md` covers the pieces lume-app will add as it's built, such as the deploy token ([`reference-limiconapp.md`](reference-limiconapp.md)).
 
 ## The account
 
@@ -9,8 +9,9 @@ Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/co
 | Account | **Lume Network**, ID `4685bc02ce72ce8db09cb47e66d35b0f` | The ID isn't a secret. It will be pinned in `wrangler.jsonc` so deploys can't land in a personal account. |
 | Owner | James's own Cloudflare login, as Super Administrator | Services that support multi-member accounts sit under members' own logins ([`strategy-security.md`](strategy-security.md) → Accounts). |
 | Members | Naryan, as Administrator | Manage Account → Members. |
-| Plan | Workers Free | Workers Paid ($5 a month) comes later, under Workers & Pages → Plans. Free allows 100,000 requests a day and 10 ms of CPU per request. |
+| Plan | Workers Free | Workers Paid ($5 a month) comes later, under Workers & Pages → Plans. Free allows 100,000 requests a day and 10 ms of CPU per request, and Hyperdrive 100,000 database queries a day (cached or not) and about 20 connections to the database per configuration. Past a daily limit, requests or queries fail until 00:00 UTC. |
 | workers.dev subdomain | `lumenetwork` | Workers & Pages → **Your subdomain**. The app is at https://lume-app.lumenetwork.workers.dev. |
+| Database connection | Hyperdrive configuration `lume-db`, ID `39adcfef0f744de0a4957970259655cc` | Reaches Supabase through its session pooler (`aws-2-us-east-1.pooler.supabase.com:5432`, user `postgres.qeqgrbrmwoumfsxzemjw`), since Hyperdrive can't reach the IPv6-only direct connection. Opens at most 20 connections, which must stay below the pooler's pool size of 30 ([`config-supabase.md`](config-supabase.md) → Connection pooling). Caching is off (the config's **Settings → Caching**), so every page sees current data, including a member's own change the moment after they make it. Holds the database password. |
 
 ## The Worker
 

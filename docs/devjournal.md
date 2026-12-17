@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-16 | James (with Opus 5.5) | Hyperdrive connects the Worker to Supabase, on Workers Free
+
+`lume-db` reaches Supabase's session pooler (pool size 30) with at most 20 connections and caching off, as limicon-app does. Workers Free includes Hyperdrive, with 100,000 queries a day; upgrade only near that limit (`config-cloudflare.md`).
+
 ## 2026-12-16 | James (with Opus 5.5) | Postmark streams: outbound, notifications-stream, broadcast
 
 Code names Postmark streams by their IDs. Sign-in and account email share `outbound`; activity email has its own `notifications-stream`, so spam complaints there can't block sign-in; newsletters use `broadcast`. A deployed Worker without `POSTMARK_SERVER_TOKEN` fails sends instead of pretending (`config-postmark.md`).
