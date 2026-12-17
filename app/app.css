@@ -215,6 +215,9 @@
         border-color var(--duration-fast) var(--ease-out),
         transform var(--duration-fast) var(--ease-out);
       position: relative;
+      /* A link button that moves a few pixels while pressed, as a touchpad click can, would start
+         dragging the link, and the browser sends no click. */
+      -webkit-user-drag: none;
 
       /* Pressing shrinks the button from its hover size, which would pull its edge out from under
          a pointer pressed near it, so the release lands outside and the browser sends no click.
