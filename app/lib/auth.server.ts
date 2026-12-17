@@ -63,13 +63,18 @@ export async function getViewerAccess(sql: Db, viewer: Viewer): Promise<ViewerAc
   const status = profile?.status ?? "pending";
   const hasUnclaimedArchive = Boolean(archiveMatch) && status !== "deactivated";
 
-  const nextWelcomePath = nextOnboardingPath({
-    status,
-    hasUnclaimedArchive,
-    agreementsAcceptedAt: profile?.agreementsAcceptedAt ? new Date(profile.agreementsAcceptedAt) : null,
-    profileCompletedAt: profile?.profileCompletedAt ? new Date(profile.profileCompletedAt) : null,
-    introductionCompletedAt: profile?.introductionCompletedAt ? new Date(profile.introductionCompletedAt) : null,
-  });
+  // A verified email with no profile has neither applied nor claimed, so it belongs on /sign-up,
+  // never on the "application under review" page.
+  const nextWelcomePath =
+    !profile && !hasUnclaimedArchive
+      ? "/sign-up"
+      : nextOnboardingPath({
+          status,
+          hasUnclaimedArchive,
+          agreementsAcceptedAt: profile?.agreementsAcceptedAt ? new Date(profile.agreementsAcceptedAt) : null,
+          profileCompletedAt: profile?.profileCompletedAt ? new Date(profile.profileCompletedAt) : null,
+          introductionCompletedAt: profile?.introductionCompletedAt ? new Date(profile.introductionCompletedAt) : null,
+        });
 
   return {
     status,
@@ -223,14 +228,17 @@ export async function getUnclaimedArchiveByEmail(
  * Determines where a freshly verified Supabase auth user should be redirected:
  * 1. Unclaimed `user_archive` email match -> `/claim`
  * 2. Active invite code -> atomically redeem, activate, grant 1-year complimentary term -> `/welcome/agreements`
- * 3. Pending cold application draft -> consume draft into `applications` -> `/pending`
- * 4. Existing profile -> `nextOnboardingPath`
- * 5. Brand-new visitor without invite/archive/application -> `/sign-up`
+ * 3. Sign-in started from `/claim` by anyone not yet active -> `/claim`, which explains that the
+ *    email isn't in the archive and offers another email or a new application
+ * 4. Pending cold application draft -> consume draft into `applications` -> `/pending`
+ * 5. Existing profile -> `nextOnboardingPath`
+ * 6. Brand-new visitor without invite/archive/application -> `/sign-up`
  */
 export async function resolvePostSignIn(
   sql: Db,
   authUser: { id: string; email?: string | null; user_metadata?: Record<string, unknown> },
   options: {
+    claimIntent?: boolean;
     inviteCode?: string | null;
     notifyAdminOnApplication?: (applicantName: string, applicantEmail: string) => Promise<void>;
   } = {},
@@ -317,6 +325,8 @@ export async function resolvePostSignIn(
     });
     if (redeemed) return "/welcome/agreements";
   }
+
+  if (options.claimIntent && existing.status !== "active") return "/claim";
 
   const submittedDraft = await sql.begin(async (begun) => {
     const tx = begun as unknown as Db;

@@ -33,13 +33,24 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
 
   const access = await services.access();
-  if (!access.hasUnclaimedArchive) {
+  if (access.status === "active" || access.status === "deactivated") {
     throw redirect(access.nextWelcomePath);
   }
 
-  const archive = await getUnclaimedArchiveByEmail(services.db(), services.viewer.email);
+  const archive = access.hasUnclaimedArchive
+    ? await getUnclaimedArchiveByEmail(services.db(), services.viewer.email)
+    : null;
   if (!archive) {
-    throw redirect(access.nextWelcomePath);
+    const [application] = await services.db()<{ id: string }[]>`
+      select id from public.applications
+      where profile_id = ${services.viewer.userId} and status = 'pending'
+      limit 1
+    `;
+    return {
+      mode: "not_found" as const,
+      email: services.viewer.email ?? "",
+      hasApplication: Boolean(application),
+    };
   }
 
   const preview = await getArchiveClaimPreview(services.db(), archive.id);
@@ -67,10 +78,17 @@ export async function action({ request, context }: Route.ActionArgs) {
       nextPath: "/claim",
     });
     if ("verifiedUser" in outcome) {
-      const nextPath = await resolvePostSignIn(services.db(), outcome.verifiedUser);
+      const nextPath = await resolvePostSignIn(services.db(), outcome.verifiedUser, {
+        claimIntent: true,
+      });
       throw redirect(nextPath);
     }
     return outcome;
+  }
+
+  if (form.get("intent") === "use_different_email") {
+    await services.supabase?.auth.signOut({ scope: "local" });
+    throw redirect("/claim");
   }
 
   const parsed = parseClaimForm(form);
@@ -119,6 +137,47 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
         <p className="mt-6 text-sm text-ink-muted">
           New to Lume Network? <Link to="/sign-up">Apply to join</Link>.
         </p>
+      </div>
+    );
+  }
+
+  if (loaderData.mode === "not_found") {
+    const { email, hasApplication } = loaderData;
+    return (
+      <div className="container-narrow py-12">
+        <h1 className="text-heading-1">We couldn’t find that email in our archive</h1>
+        <p className="mt-3 text-ink">
+          You’re signed in as <strong>{email}</strong>, but that address isn’t in Lume Network’s
+          member archive. If you used a different email for your earlier membership, try that one.
+        </p>
+        <p className="mt-3 text-ink">
+          {hasApplication
+            ? "Your application with this email is already with our stewards for review."
+            : "Or apply for a new membership with this email. Our stewards review applications regularly."}
+        </p>
+
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <Form method="post">
+            <button
+              type="submit"
+              name="intent"
+              value="use_different_email"
+              disabled={busy}
+              className="btn"
+            >
+              Try another email
+            </button>
+          </Form>
+          {hasApplication ? (
+            <Link to="/pending" className="btn btn-secondary">
+              View your application
+            </Link>
+          ) : (
+            <Link to="/sign-up" className="btn btn-secondary">
+              Apply to join
+            </Link>
+          )}
+        </div>
       </div>
     );
   }

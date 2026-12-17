@@ -22,6 +22,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
   const inviteCode = readInviteCookie(request);
   const nextPath = await resolvePostSignIn(services.db(), data.user, {
+    claimIntent: url.searchParams.get("next") === "/claim",
     inviteCode,
     notifyAdminOnApplication: async (name, applicantEmail) => {
       await services.sendEmail({

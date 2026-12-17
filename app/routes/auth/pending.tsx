@@ -14,6 +14,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   if (access.hasUnclaimedArchive) throw redirect("/claim");
   if (access.status === "active") throw redirect(access.nextWelcomePath);
   if (access.status === "deactivated") throw redirect("/deactivated");
+  if (access.nextWelcomePath !== "/pending") throw redirect(access.nextWelcomePath);
 
   return { email: services.viewer.email };
 }
