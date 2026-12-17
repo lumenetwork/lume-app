@@ -43,7 +43,7 @@ The sign-in email's link goes to `/auth/callback` with a one-time token hash, an
 
 Whoever holds an unused link or code can sign in with it, as with any emailed sign-in; it expires after an hour or one use.
 
-`supabase/config.toml` sets the template for local Supabase. The hosted project needs the same, under Authentication → Emails → Templates: paste `sign-in.html` into both **Magic Link** and **Confirm signup**, with the subject "Lume Network sign-in". Until then it sends Supabase's default email, whose link works only in the browser that asked for it. Its redirect URLs (Authentication → URL Configuration) must admit the callback's query string, as `https://lumenetwork.org/auth/callback**`, `https://www.lumenetwork.org/auth/callback**` and `https://lume-app.lumenetwork.workers.dev/auth/callback**`. Neither is set up yet.
+`supabase/config.toml` sets the template for local Supabase. The hosted project has the same under Authentication → Emails → Templates, in both **Magic Link** and **Confirm signup**, with the subject "Lume Network sign-in": after editing `sign-in.html`, paste it into both. Its URL configuration (Authentication → URL Configuration) admits the callback's query string, with redirect URLs `https://lume-app.lumenetwork.workers.dev/auth/callback**`, `https://lumenetwork.org/auth/callback**` and `https://www.lumenetwork.org/auth/callback**`. Its Site URL, which Supabase falls back to when a link's destination isn't allowed, is `https://lume-app.lumenetwork.workers.dev` until lumenetwork.org moves to the Worker.
 
 ## Data API
 

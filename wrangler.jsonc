@@ -37,7 +37,8 @@
 	// Public settings; `.dev.vars` overrides them locally for local Supabase and Turnstile test keys.
 	"vars": {
 		"SUPABASE_URL": "https://qeqgrbrmwoumfsxzemjw.supabase.co",
-		"SUPABASE_PUBLISHABLE_KEY": "",
+		// Public: it identifies the project to Supabase Auth, and the Data API it would also open is off.
+		"SUPABASE_PUBLISHABLE_KEY": "sb_publishable_QwaUKKkED0cMqoTHfKAlXg_VeaPSVTr",
 		"GOOGLE_SIGN_IN_ENABLED": "false",
 		// The `lumenetwork.org (Spin)` widget; its secret is the Worker secret TURNSTILE_SECRET_KEY.
 		"TURNSTILE_SITE_KEY": "0x4AAAAAAGzsOqT2VsVpNXaV",
