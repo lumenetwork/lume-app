@@ -22,6 +22,8 @@ export type TurnstileConfig = {
 type SiteverifyResponse = {
   success: boolean;
   "error-codes"?: string[];
+  /** The hostname of the page where the visitor earned the token. */
+  hostname?: string;
 };
 
 function turnstileFailureMessage(errorCodes: string[] | undefined): string {
@@ -35,16 +37,24 @@ function turnstileFailureMessage(errorCodes: string[] | undefined): string {
   return "The verification didn't pass. Please try again.";
 }
 
+/**
+ * Checks a form's Turnstile token. A token passes only if Cloudflare accepts it and it was earned
+ * on `expectedHostname`, the hostname the form was submitted to. The widget also allows
+ * `localhost`, so without that check a token earned on someone's own machine would pass on
+ * lumenetwork.org.
+ */
 export async function verifyTurnstileSubmission(
   {
     clientAddress,
     token,
     bucket = "form",
+    expectedHostname,
     config,
   }: {
     clientAddress: string;
     token: unknown;
     bucket?: ProtectBucket;
+    expectedHostname: string;
     config: TurnstileConfig;
   },
   fetchFn: typeof fetch = fetch,
@@ -104,6 +114,10 @@ export async function verifyTurnstileSubmission(
       status: 400,
       error: turnstileFailureMessage(result["error-codes"]),
     };
+  }
+  if (result.hostname !== expectedHostname) {
+    console.warn({ turnstile: "hostname mismatch", tokenHostname: result.hostname, expectedHostname });
+    return { ok: false, status: 400, error: "The verification didn't pass. Please try again." };
   }
   return { ok: true };
 }

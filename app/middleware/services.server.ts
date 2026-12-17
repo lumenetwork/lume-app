@@ -75,6 +75,7 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
       clientAddress: clientIpOf(request),
       token,
       bucket,
+      expectedHostname: new URL(request.url).hostname,
       config: {
         siteKey: turnstileSiteKey,
         secretKey: turnstileSecretKey,

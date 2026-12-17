@@ -10,6 +10,7 @@ describe("verifyTurnstileSubmission", () => {
   test("fails closed with 503 when Turnstile keys are missing", async () => {
     const result = await verifyTurnstileSubmission({
       clientAddress: "203.0.113.10",
+      expectedHostname: "lumenetwork.org",
       token: "some-token",
       config: { siteKey: null, secretKey: null },
     });
@@ -24,6 +25,7 @@ describe("verifyTurnstileSubmission", () => {
     const limiter = { limit: vi.fn().mockResolvedValue({ success: false }) } as unknown as RateLimit;
     const result = await verifyTurnstileSubmission({
       clientAddress: "203.0.113.10",
+      expectedHostname: "lumenetwork.org",
       token: "some-token",
       bucket: "auth",
       config: { siteKey: TEST_TURNSTILE_SITE_KEY, secretKey: TEST_TURNSTILE_SECRET, limiter },
@@ -36,6 +38,7 @@ describe("verifyTurnstileSubmission", () => {
   test("returns 400 when token is missing", async () => {
     const result = await verifyTurnstileSubmission({
       clientAddress: "203.0.113.10",
+      expectedHostname: "lumenetwork.org",
       token: "",
       config: { siteKey: TEST_TURNSTILE_SITE_KEY, secretKey: TEST_TURNSTILE_SECRET },
     });
@@ -48,6 +51,7 @@ describe("verifyTurnstileSubmission", () => {
     const result = await verifyTurnstileSubmission(
       {
         clientAddress: "127.0.0.1",
+        expectedHostname: "localhost",
         token: "test-token",
         config: { siteKey: TEST_TURNSTILE_SITE_KEY, secretKey: TEST_TURNSTILE_SECRET },
       },
@@ -60,7 +64,9 @@ describe("verifyTurnstileSubmission", () => {
   test("verifies live token with Cloudflare siteverify and handles timeout-or-duplicate", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, hostname: "lumenetwork.org" }), { status: 200 }),
+      )
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ success: false, "error-codes": ["timeout-or-duplicate"] }), { status: 200 }),
       );
@@ -68,6 +74,7 @@ describe("verifyTurnstileSubmission", () => {
     const okResult = await verifyTurnstileSubmission(
       {
         clientAddress: "203.0.113.10",
+      expectedHostname: "lumenetwork.org",
         token: "live-token",
         config: { siteKey: "live-site", secretKey: "live-secret" },
       },
@@ -78,6 +85,7 @@ describe("verifyTurnstileSubmission", () => {
     const expiredResult = await verifyTurnstileSubmission(
       {
         clientAddress: "203.0.113.10",
+      expectedHostname: "lumenetwork.org",
         token: "reused-token",
         config: { siteKey: "live-site", secretKey: "live-secret" },
       },
@@ -88,5 +96,23 @@ describe("verifyTurnstileSubmission", () => {
       status: 400,
       error: "The verification expired or was already used. Please try again.",
     });
+  });
+
+  test("rejects a token earned on another hostname, such as localhost", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ success: true, hostname: "localhost" }), { status: 200 }));
+
+    const result = await verifyTurnstileSubmission(
+      {
+        clientAddress: "203.0.113.10",
+        expectedHostname: "lumenetwork.org",
+        token: "token-from-localhost",
+        config: { siteKey: "live-site", secretKey: "live-secret" },
+      },
+      fetchMock as unknown as typeof fetch,
+    );
+    expect(result).toEqual({ ok: false, status: 400, error: "The verification didn't pass. Please try again." });
   });
 });

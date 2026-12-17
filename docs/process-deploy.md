@@ -10,7 +10,7 @@ CI runs for `main` go one at a time, in push order. A newer push replaces a run 
 
 ### Before the first deploy
 
-The job needs GitHub's `production` environment with `CLOUDFLARE_API_TOKEN` and `SUPABASE_DB_URL` ([`config-github.md`](config-github.md) → Environments). Without them it fails at `db push`, before anything changes. The Worker also needs its secrets (`TURNSTILE_SECRET_KEY`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_WEBHOOK_AUTH`, set once with `npx wrangler secret put`) and the public settings in `wrangler.jsonc` `vars`, such as `SUPABASE_PUBLISHABLE_KEY` and `TURNSTILE_SITE_KEY`, or it goes live half-configured. None of these exist yet.
+The job needs GitHub's `production` environment with `CLOUDFLARE_API_TOKEN` and `SUPABASE_DB_URL` ([`config-github.md`](config-github.md) → Environments). Without them it fails at `db push`, before anything changes. The Worker also needs its secrets, set once with `npx wrangler secret put`, and the public settings in `wrangler.jsonc` `vars`, or it goes live half-configured. Turnstile's are in place (`TURNSTILE_SECRET_KEY`, `TURNSTILE_SITE_KEY`). Still missing: `POSTMARK_SERVER_TOKEN`, `POSTMARK_WEBHOOK_AUTH` and `SUPABASE_PUBLISHABLE_KEY`.
 
 ### Migration dates
 
