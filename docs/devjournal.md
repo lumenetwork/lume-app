@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-17 | James (with Opus 5.5) | A push to main migrates and deploys
+
+CI's `deploy` job, as in limicon-app, applies new migrations with `supabase db push` and then runs `wrangler deploy` after a push to `main` passes the tests. An applied migration is fixed: change the schema with a new one. It needs the `production` environment's secrets first (`process-deploy.md`).
+
 ## 2026-12-17 | James (with Opus 5.5) | Deleting an account keeps what others share
 
 Deleting a member's sign-in account sets their events' host, desires' author, sent invites and role audit entries to null, so others' RSVPs, votes, comments and history survive. Photo keys must name a `media_objects` row. `supabase/tests/account-deletion.test.ts` checks both; run `npm run db:reset` locally.

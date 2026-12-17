@@ -12,7 +12,24 @@ The hosted Supabase project behind lume-app's database and sign-in. limicon-app'
 | Data API | Off | Only server code reaches the tables, through Hyperdrive ([`strategy-security.md`](strategy-security.md) → How access works). |
 | Automatic row-level security | On, through the event trigger `ensure_rls` | Supabase's documented trigger ([Event Triggers](https://supabase.com/docs/guides/database/postgres/event-triggers)), run in the SQL Editor. It enables RLS on each new table in `public`; tables in other schemas, and possibly tables an extension creates, need it by hand. The repo's first migration should create the same trigger, so local Supabase matches. |
 
-The database password is in James's password manager and in Hyperdrive's `lume-db` configuration ([`config-cloudflare.md`](config-cloudflare.md)). It will also go into a GitHub secret for CI's migrations; [`strategy-security.md`](strategy-security.md) → Secrets lists where it lives.
+The database password is in James's password manager and in Hyperdrive's `lume-db` configuration ([`config-cloudflare.md`](config-cloudflare.md)). It also goes into `SUPABASE_DB_URL`, the secret CI migrates with ([Changing the database password](#changing-the-database-password)); [`strategy-security.md`](strategy-security.md) → Secrets lists where it lives.
+
+## Changing the hosted database
+
+Migrations in `supabase/migrations/` reach the hosted database through CI's deploy job, with `supabase db push` ([`process-deploy.md`](process-deploy.md)). Once a migration is applied there, it's fixed: change the schema with a new migration, never by editing an applied one.
+
+To apply migrations by hand, in your own PowerShell terminal from the repo folder, one command at a time:
+
+1. `$env:SUPABASE_DB_URL = Read-Host 'Session pooler URL'`, then paste the session pooler connection string from the dashboard's **Connect** panel with the password filled in. `Read-Host` keeps it out of PowerShell's history.
+2. `npx supabase db push --remote=$env:SUPABASE_DB_URL --dry-run` lists the migrations it would apply, and applies nothing.
+3. `npx supabase db push --remote=$env:SUPABASE_DB_URL` applies them, after asking.
+4. `Remove-Item Env:SUPABASE_DB_URL`.
+
+## Changing the database password
+
+The password lives in the Hyperdrive configuration and in `SUPABASE_DB_URL`, a secret in GitHub's `production` environment ([`config-github.md`](config-github.md) → Environments). That secret is the session pooler connection string from the dashboard's **Connect** panel, with the password filled in; GitHub's runners can't reach the IPv6-only direct connection. A password with only letters and numbers avoids quoting and URL-encoding problems.
+
+After resetting the password in Supabase's database settings, enter it in the Cloudflare dashboard under Hyperdrive → `lume-db` → Settings, then update the secret. `SUPABASE_DB_URL` isn't created yet.
 
 ## Connection pooling
 

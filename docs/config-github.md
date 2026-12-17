@@ -32,7 +32,17 @@ Settings → General → Pull Requests.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to `main` and every pull request: `changes` detects docs-only PRs (`scripts/is-docs-only.mjs`); `check` runs `npm ci`, `npm run typecheck`, `npx supabase db start`, `npm test` (including `supabase/tests/rls-backstop.test.ts`), and `npm run build`; and `e2e` runs Playwright Chromium tests against the built `workerd` preview. It doesn't deploy. A newer push to a pull request cancels the older run; runs for pushes to `main` all finish, so each commit on `main` gets a result.
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request: `changes` detects docs-only PRs (`scripts/is-docs-only.mjs`); `check` runs `npm ci`, `npm run typecheck`, `npx supabase db start`, `npm test` (including `supabase/tests/rls-backstop.test.ts`), and `npm run build`; and `e2e` runs Playwright Chromium tests against the built `workerd` preview. On a push to `main` that passes both, `deploy` applies new migrations to the hosted database and deploys the Worker ([`process-deploy.md`](process-deploy.md)). A newer push to a pull request cancels the older run. Runs for pushes to `main` go one at a time, in push order; a newer push replaces a run still waiting.
+
+### Environments
+
+Settings → Environments. An environment's secrets reach only jobs that name it, and only from the branches it admits.
+
+| Environment | Deployment branches | Secrets | Used by |
+|---|---|---|---|
+| `production` | `main` only | `CLOUDFLARE_API_TOKEN` ([`config-cloudflare.md`](config-cloudflare.md) → Deploy token), `SUPABASE_DB_URL` ([`config-supabase.md`](config-supabase.md) → Changing the database password) | CI's **Migrate and deploy** job |
+
+Not created yet; until it exists with both secrets, the deploy job fails at `db push`, before anything changes. Adding a required reviewer would make each deploy wait for approval.
 
 ## Actions
 

@@ -1,6 +1,6 @@
 # Cloudflare
 
-Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/config-cloudflare.md` covers the pieces lume-app will add as it's built, such as the deploy token ([`reference-limiconapp.md`](reference-limiconapp.md)).
+Where lume-app runs on Cloudflare, and who can manage it.
 
 ## The account
 
@@ -16,7 +16,13 @@ Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/co
 
 ## The Worker
 
-The app is one Worker, `lume-app`, configured in [`wrangler.jsonc`](../wrangler.jsonc), which pins the account ID, targets `aws:us-east-1` next to Supabase, and binds `HYPERDRIVE` (Supabase session pooler), `MEDIA` (R2 bucket `lume-media`), `FORM_LIMITER`, and `AUTH_LIMITER` with Workers Logs and Traces enabled. `npm run deploy` builds it and deploys with your own `npx wrangler login`, whose sign-in must include the Lume Network account.
+The app is one Worker, `lume-app`, configured in [`wrangler.jsonc`](../wrangler.jsonc), which pins the account ID, targets `aws:us-east-1` next to Supabase, and binds `HYPERDRIVE` (Supabase session pooler), `MEDIA` (R2 bucket `lume-media`), `FORM_LIMITER`, and `AUTH_LIMITER` with Workers Logs and Traces enabled. CI deploys it on each push to `main` ([`process-deploy.md`](process-deploy.md)); `npm run deploy` deploys by hand with your own `npx wrangler login`, whose sign-in must include the Lume Network account.
+
+## Deploy token
+
+CI deploys with `CLOUDFLARE_API_TOKEN`, a secret in GitHub's `production` environment ([`config-github.md`](config-github.md) → Environments). It's to be an account-owned API token, `lume-app GitHub deploy` (**Manage Account → Account API Tokens**), from the **Edit Cloudflare Workers** template plus **Hyperdrive Read**, with no expiry and no IP filter. That's limicon-app's deploy token, whose template permissions cover Workers scripts and routes, KV, R2, Workers logs and account settings. Not created yet.
+
+To replace it, create a new token, update the secret, then delete the old token.
 
 Search engines may list only pages served at `lumenetwork.org` and `www.lumenetwork.org`. On every other address, such as workers.dev, version previews and local development, pages send `X-Robots-Tag: noindex, nofollow`, so a copy of the site is never listed beside the real one ([`app/lib/search-indexing.ts`](../app/lib/search-indexing.ts)). Google has to crawl a page to see `noindex`, so a `robots.txt` must not block these addresses.
 
