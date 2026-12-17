@@ -11,6 +11,7 @@ npm install
 npm run db:start   # start local Supabase in Docker and apply migrations
 npm run db:stop    # stop local Supabase (keeps data)
 npm run db:reset   # reset local Supabase and reapply migrations
+npm run db:seed    # add sample members, desires and events to local Supabase (local only)
 npm run dev        # dev server with hot reload, at http://localhost:5173
 npm run typecheck
 npm test           # Vitest unit tests (and DB tests when local Supabase is running)
@@ -22,3 +23,9 @@ npm run deploy     # build and deploy to Cloudflare; needs `npx wrangler login`
 npm run migrate:legacy-sql -- --sql path/to/dump.sql      # dry-run summary (pass --execute with DATABASE_URL to write)
 npm run migrate:sumapp -- --members m.csv --edges e.csv   # dry-run summary (pass --execute with DATABASE_URL to write)
 ```
+
+### Running the whole app locally
+
+1. `npm run db:start`, then `npm run db:seed`.
+2. Copy `.dev.vars.example` to `.dev.vars` and set `SUPABASE_PUBLISHABLE_KEY` to the publishable key `npx supabase status` prints. The example's Turnstile keys always pass, and with no `POSTMARK_SERVER_TOKEN` the app's own email is only recorded, not sent.
+3. `npm run dev`, then sign in at http://localhost:5173/sign-in as `ada@example.org` (an Admin) or another account the seed script lists. Sign-in links arrive in Mailpit, at http://127.0.0.1:54384.

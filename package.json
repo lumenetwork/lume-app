@@ -17,6 +17,7 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
+    "db:seed": "node scripts/seed-local.mjs",
     "deploy": "npm run build && wrangler deploy",
     "migrate:legacy-sql": "node scripts/migrate-legacy-sql.mjs",
     "migrate:sumapp": "node scripts/migrate-sumapp.mjs",
