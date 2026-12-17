@@ -29,7 +29,7 @@ To apply migrations by hand, in your own PowerShell terminal from the repo folde
 
 The password lives in the Hyperdrive configuration and in `SUPABASE_DB_URL`, a secret in GitHub's `production` environment ([`config-github.md`](config-github.md) → Environments). That secret is the session pooler connection string from the dashboard's **Connect** panel, with the password filled in; GitHub's runners can't reach the IPv6-only direct connection. A password with only letters and numbers avoids quoting and URL-encoding problems.
 
-After resetting the password in Supabase's database settings, enter it in the Cloudflare dashboard under Hyperdrive → `lume-db` → Settings, then update the secret. `SUPABASE_DB_URL` isn't created yet.
+After resetting the password in Supabase's database settings, enter it in the Cloudflare dashboard under Hyperdrive → `lume-db` → Settings, then update the secret.
 
 ## Connection pooling
 

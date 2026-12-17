@@ -23,7 +23,7 @@ Errors show up in Workers Logs (the Worker's **Logs** tab), and in the dev serve
 
 ## Deploy token
 
-CI deploys with `CLOUDFLARE_API_TOKEN`, a secret in GitHub's `production` environment ([`config-github.md`](config-github.md) → Environments). It's to be an account-owned API token, `lume-app GitHub deploy` (**Manage Account → Account API Tokens**), from the **Edit Cloudflare Workers** template plus **Hyperdrive Read**, with no expiry and no IP filter. That's limicon-app's deploy token, whose template permissions cover Workers scripts and routes, KV, R2, Workers logs and account settings. Not created yet.
+CI deploys with `CLOUDFLARE_API_TOKEN`, a secret in GitHub's `production` environment ([`config-github.md`](config-github.md) → Environments). It's an account-owned API token, `lume-app GitHub deploy` (**Manage Account → Account API Tokens**), from the **Edit Cloudflare Workers** template plus **Hyperdrive Read**, for the Lume Network account and all its zones, with no expiry and no IP filter. That's limicon-app's deploy token, whose template permissions cover Workers scripts and routes, KV, R2, Workers logs and account settings.
 
 To replace it, create a new token, update the secret, then delete the old token.
 
