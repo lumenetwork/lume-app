@@ -34,6 +34,26 @@ export type SendEmailResult =
   | { ok: true; simulated: boolean; messageId: string }
   | { ok: false; status: number; error: string };
 
+/**
+ * A failed send as one log event. Postmark's own error messages can name recipients (an inactive
+ * address, say), so from a Postmark error only its numeric `ErrorCode` is kept; the app's own
+ * messages, such as a missing token or an invalid address, hold no member data and are kept whole.
+ */
+export function describeSendFailure(
+  failure: { status: number; error: string },
+  message: { stream: PostmarkStream; tag?: string },
+) {
+  const fromPostmark = failure.error.trimStart().startsWith("{");
+  const code = /"ErrorCode"\s*:\s*(\d+)/.exec(failure.error)?.[1];
+  return {
+    email: "send failed",
+    stream: message.stream,
+    tag: message.tag ?? null,
+    status: failure.status,
+    ...(fromPostmark ? { postmarkErrorCode: code ? Number(code) : null } : { reason: failure.error }),
+  };
+}
+
 export type RecordedDevEmail = PostmarkMessage & {
   messageId: string;
   recordedAt: string;

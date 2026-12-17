@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
   clearDevOutbox,
+  describeSendFailure,
   getDevOutbox,
   sendPostmarkBatch,
   sendPostmarkEmail,
@@ -125,5 +126,37 @@ describe("verifyWebhookBasicAuth", () => {
     expect(await verifyWebhookBasicAuth("Bearer token", "postmark:super-secret")).toBe(false);
     expect(await verifyWebhookBasicAuth(null, "postmark:super-secret")).toBe(false);
     expect(await verifyWebhookBasicAuth(validHeader, null)).toBe(false);
+  });
+});
+
+describe("describeSendFailure", () => {
+  test("keeps only Postmark's error code, since its message can name recipients", () => {
+    const failure = {
+      status: 422,
+      error: JSON.stringify({
+        ErrorCode: 406,
+        Message: "You tried to send to recipient(s) that have been marked as inactive. Found inactive addresses: member@example.org.",
+      }),
+    };
+    const described = describeSendFailure(failure, { stream: "outbound", tag: "application-received" });
+    expect(described).toEqual({
+      email: "send failed",
+      stream: "outbound",
+      tag: "application-received",
+      status: 422,
+      postmarkErrorCode: 406,
+    });
+    expect(JSON.stringify(described)).not.toContain("member@example.org");
+  });
+
+  test("keeps the app's own reasons, such as a missing token", () => {
+    const failure = { status: 503, error: "Email isn't configured: POSTMARK_SERVER_TOKEN is not set." };
+    expect(describeSendFailure(failure, { stream: "notifications-stream" })).toEqual({
+      email: "send failed",
+      stream: "notifications-stream",
+      tag: null,
+      status: 503,
+      reason: "Email isn't configured: POSTMARK_SERVER_TOKEN is not set.",
+    });
   });
 });

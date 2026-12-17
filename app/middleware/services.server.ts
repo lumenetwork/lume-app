@@ -4,7 +4,7 @@ import { redirect, type MiddlewareFunction } from "react-router";
 import { servicesContext, type Viewer, type ViewerAccess } from "~/context";
 import { getViewerAccess, VISITOR_ACCESS } from "~/lib/auth.server";
 import { asActor, createDb, type Db } from "~/lib/db.server";
-import { type PostmarkMessage, sendPostmarkEmail } from "~/lib/postmark.server";
+import { describeSendFailure, type PostmarkMessage, sendPostmarkEmail } from "~/lib/postmark.server";
 import { applySecurityHeaders, createNonce } from "~/lib/security-headers";
 import { createSupabaseClient } from "~/lib/supabase.server";
 import { type ProtectBucket, verifyTurnstileSubmission } from "~/lib/turnstile.server";
@@ -83,11 +83,16 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
       },
     });
 
-  const sendEmail = (message: Omit<PostmarkMessage, "from"> & { from?: string }) =>
-    sendPostmarkEmail(
+  // Callers such as sign-up's admin notification carry on when a send fails, so every failure is
+  // logged here, where Workers Logs can show it.
+  const sendEmail = async (message: Omit<PostmarkMessage, "from"> & { from?: string }) => {
+    const result = await sendPostmarkEmail(
       { ...message, from: message.from ?? emailFrom },
       { serverToken: postmarkServerToken, allowDevOutbox: import.meta.env.DEV },
     );
+    if (!result.ok) console.error(describeSendFailure(result, message));
+    return result;
+  };
 
   context.set(servicesContext, {
     supabase,
