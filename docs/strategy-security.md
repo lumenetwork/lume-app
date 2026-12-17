@@ -2,7 +2,7 @@
 
 How lume-app keeps data and accounts safe, in one place: what guards each kind of request, where every secret lives, what's reachable without signing in, and the known gaps. Check a new feature against [When adding something](#when-adding-something).
 
-Status: no app code exists yet. Each section describes the intended design, taken from limicon-app's ([`reference-limiconapp.md`](reference-limiconapp.md)); update it as the pieces are built.
+Status: foundation security, Postmark webhook auth, and `M2` identity/access plumbing are in code—`ensure_rls` + `rls-backstop.test.ts`, `servicesMiddleware` (CSP nonces + security headers + `@supabase/ssr` session verification), `requireActiveMember`/`requireOnboardedMember`/`requireAdmin`, `HttpOnly` `SameSite=Lax` invite cookies, `user_archive` isolation, Turnstile verification, and `/media/:key` magic-byte & scope checks.
 
 ## How access works
 
@@ -18,7 +18,12 @@ The repository is public: no secret goes in it, or in `wrangler.jsonc` `vars`.
 
 | Secret | Lives in | Reaches | Replacing it |
 |---|---|---|---|
+| Database password | Supabase, Hyperdrive's `lume-db` configuration, and `SUPABASE_DB_URL` in GitHub's `production` environment | All data, past row-level security | Reset it in Supabase's database settings, enter it in the Cloudflare dashboard under Hyperdrive → `lume-db` → Settings, which keeps it out of shell history, then update `SUPABASE_DB_URL` ([`config-supabase.md`](config-supabase.md) → Changing the database password). |
+| Cloudflare API token for deploys | `CLOUDFLARE_API_TOKEN` in GitHub's `production` environment | Deploying and changing the account's Workers, so running code with the Worker's secrets; routing any of the account's domains to a Worker; the account's KV and R2 storage; reading Workers logs and Hyperdrive settings | Create a new token, update the secret, then delete the old token ([`config-cloudflare.md`](config-cloudflare.md) → Deploy token). |
 | Postmark SMTP token (Access Key and Secret Key) | Supabase, Authentication → Emails → SMTP Settings | Sending email through Postmark's Default Transactional Stream, from any lumenetwork.org address, passing SPF and DKIM. A leak lets someone send convincing phishing as Lume. | In Postmark, generate a new SMTP token on the stream, put it in Supabase's SMTP Settings, then delete the old token ([`config-postmark.md`](config-postmark.md)). |
+| `TURNSTILE_SECRET_KEY` | Worker secrets (`.dev.vars` locally) | Cloudflare Turnstile `siteverify` | Rotate in Cloudflare Turnstile widget settings and update Worker secret |
+| `POSTMARK_SERVER_TOKEN` | Worker secrets (`.dev.vars` locally) | Postmark `/email` and `/email/batch` | Regenerate token in Postmark server API Tokens and update Worker secret |
+| `POSTMARK_WEBHOOK_AUTH` | Worker secrets (`.dev.vars` locally) | Basic Auth check on `/webhooks/postmark/suppressions` | Update Basic credentials in Postmark webhook URL and Worker secret |
 
 Add a row for each secret as it's created.
 
@@ -28,7 +33,10 @@ The services sit in Lume Network's GitHub organization, `lumenetwork`, its Cloud
 
 ## Reachable without signing in
 
-- The public website, including sign-in and its callback.
+- The public website (`/`, `/about`, `/board-members`, `/apply-to-join`, `/contact`), sign-in/onboarding entry points (`/sign-in`, `/claim`, `/join`, `/sign-up`, `/auth/callback`), and authenticated webhook endpoints (`/webhooks/postmark/suppressions`).
+- `user_archive` rows (emails and legacy contact data) stay strictly server-only until a verified member claims their matching record.
+- Live ICS calendar feeds (`/calendar.ics?token=…`, `/calendar/my/<token>.ics`), which calendar apps poll without a session. The token is the credential: 32 random bytes, stored only as a SHA-256 hash in `member_calendar_tokens`, replaced when the member makes new links, and refused once the member is deactivated. Feeds never include meeting links.
+- Event meeting links (`events.meeting_url`) reach only an event's hosts, Admins and members who RSVP'd, and nobody once it's cancelled (`canSeeMeetingUrl` in `app/lib/events.ts`); calendar views and feeds never select the column.
 
 ## Dependencies
 

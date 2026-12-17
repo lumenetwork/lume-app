@@ -7,10 +7,47 @@
 	"name": "lume-app",
 	// The Lume Network Cloudflare account, so deploys can't land in anyone's personal account.
 	"account_id": "4685bc02ce72ce8db09cb47e66d35b0f",
-	"compatibility_date": "2026-12-07",
+	"compatibility_date": "2026-12-15",
+	// postgres.js needs Node's net, tls and crypto APIs.
+	"compatibility_flags": ["nodejs_compat"],
 	"main": "./workers/app.ts",
+	// Run next to the Supabase database in North Virginia to minimize query round-trips.
+	"placement": { "mode": "targeted", "region": "aws:us-east-1" },
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			// `lume-db`, which reaches Supabase through its session pooler: the direct
+			// connection is IPv6-only, and Hyperdrive can't reach it.
+			"id": "39adcfef0f744de0a4957970259655cc",
+			// The local Supabase database from `npm run db:start`.
+			"localConnectionString": "postgresql://postgres:postgres@127.0.0.1:54382/postgres"
+		}
+	],
+	// Uploaded images and files, served by the app at /media/<key>.
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "lume-media"
+		}
+	],
+	"ratelimits": [
+		{ "name": "FORM_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+		{ "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+	],
+	// Public settings; `.dev.vars` overrides them locally for local Supabase and Turnstile test keys.
+	"vars": {
+		"SUPABASE_URL": "https://qeqgrbrmwoumfsxzemjw.supabase.co",
+		// Public: it identifies the project to Supabase Auth, and the Data API it would also open is off.
+		"SUPABASE_PUBLISHABLE_KEY": "sb_publishable_QwaUKKkED0cMqoTHfKAlXg_VeaPSVTr",
+		"GOOGLE_SIGN_IN_ENABLED": "false",
+		// The `lumenetwork.org (Spin)` widget; its secret is the Worker secret TURNSTILE_SECRET_KEY.
+		"TURNSTILE_SITE_KEY": "0x4AAAAAAGzsOqT2VsVpNXaV",
+		"EMAIL_FROM": "Lume Network <admin@lumenetwork.org>",
+		"CONTACT_EMAIL": "admin@lumenetwork.org"
+	},
 	"observability": {
-		"enabled": true
+		"enabled": true,
+		"traces": { "enabled": true }
 	},
 	"upload_source_maps": true
 }

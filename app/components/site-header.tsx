@@ -11,16 +11,38 @@ export const navLinks = [
   { to: "/contact", label: "Contact" },
 ] as const;
 
-/** Sign-in isn't built yet, so the button does nothing. */
-function LoginButton({ className = "" }: { className?: string }) {
+export type HeaderAccountState = "signed_out" | "signed_in" | "active";
+
+function AccountLink({
+  accountState,
+  className = "",
+  onClick,
+}: {
+  accountState: HeaderAccountState;
+  className?: string;
+  onClick?: () => void;
+}) {
+  const to =
+    accountState === "active"
+      ? "/dashboard"
+      : accountState === "signed_in"
+        ? "/welcome"
+        : "/sign-in";
+  const label =
+    accountState === "active"
+      ? "Dashboard"
+      : accountState === "signed_in"
+        ? "Account"
+        : "Sign in";
+
   return (
-    <button type="button" className={`btn ${className}`}>
-      Login
-    </button>
+    <Link to={to} onClick={onClick} className={`btn no-underline ${className}`}>
+      {label}
+    </Link>
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ accountState = "signed_out" }: { accountState?: HeaderAccountState }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const closeMenu = () => setMenuOpen(false);
@@ -60,12 +82,15 @@ export function SiteHeader() {
               </li>
             ))}
             <li className="border-b border-[#ccc] px-2.5 py-4 min-[651px]:hidden">
-              <LoginButton />
+              <AccountLink accountState={accountState} onClick={closeMenu} />
             </li>
           </ul>
         </nav>
 
-        <LoginButton className="absolute right-[100px] max-[650px]:hidden xl:right-0 xl:top-[51px]" />
+        <AccountLink
+          accountState={accountState}
+          className="absolute right-[100px] max-[650px]:hidden xl:right-0 xl:top-[51px]"
+        />
 
         <button
           type="button"

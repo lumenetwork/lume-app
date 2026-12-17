@@ -1,13 +1,26 @@
 import { isRouteErrorResponse, Outlet } from "react-router";
 
 import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { SiteHeader, type HeaderAccountState } from "~/components/site-header";
+import { servicesContext } from "~/context";
 import type { Route } from "./+types/layout";
 
-export default function PublicLayout() {
+export async function loader({ context }: Route.LoaderArgs) {
+  const services = context.get(servicesContext);
+  const access = await services.access();
+  const accountState: HeaderAccountState =
+    access.status === "active"
+      ? "active"
+      : services.viewer
+        ? "signed_in"
+        : "signed_out";
+  return { accountState };
+}
+
+export default function PublicLayout({ loaderData }: Route.ComponentProps) {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader accountState={loaderData.accountState} />
       <main className="min-h-[85vh]">
         <Outlet />
       </main>
@@ -20,7 +33,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   return (
     <>
-      <SiteHeader />
+      <SiteHeader accountState="signed_out" />
       <main className="rich-text container-site min-h-[85vh] pt-16">
         <h2>{notFound ? "Page not found" : "Something went wrong"}</h2>
         <p>{notFound ? "There's no page at this address." : "Please try again in a moment."}</p>

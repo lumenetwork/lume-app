@@ -6,9 +6,85 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-17 | James (with Opus 5.5) | Server errors are logged with their causes
+
+As in limicon-app, `handleError` logs each server error to Workers Logs as one event with method, path and cause chain (`describeError`), without query text or parameters. A database failure now says why it failed. Nothing alerts anyone yet (`config-cloudflare.md` → The Worker).
+
+## 2026-12-17 | James (with Opus 5.5) | Sign-in links work in any browser and survive link scanners
+
+As in is-app, the sign-in email links to `/auth/callback` with a token hash verified by `verifyOtp`, behind a self-submitting page that email scanners don't trigger. Invites ride in the link. The hosted project needs the template and redirect URLs (`config-supabase.md` → Sign-in email).
+
+## 2026-12-17 | James (with Opus 5.5) | Sample data for local development
+
+`npm run db:seed` fills local Supabase with an Admin (`ada@example.org`), members, a pending applicant, an unclaimed archive record, an invite, desires and events. It refuses any database but this computer's and can run again safely. README → Running the whole app locally.
+
+## 2026-12-17 | James (with Opus 5.5) | A push to main migrates and deploys
+
+CI's `deploy` job, as in limicon-app, applies new migrations with `supabase db push` and then runs `wrangler deploy` after a push to `main` passes the tests. An applied migration is fixed: change the schema with a new one. It needs the `production` environment's secrets first (`process-deploy.md`).
+
+## 2026-12-17 | James (with Opus 5.5) | Deleting an account keeps what others share
+
+Deleting a member's sign-in account sets their events' host, desires' author, sent invites and role audit entries to null, so others' RSVPs, votes, comments and history survive. Photo keys must name a `media_objects` row. `supabase/tests/account-deletion.test.ts` checks both; run `npm run db:reset` locally.
+
+## 2026-12-16 | James (with Opus 5.5) | Hyperdrive connects the Worker to Supabase, on Workers Free
+
+`lume-db` reaches Supabase's session pooler (pool size 30) with at most 20 connections and caching off, as limicon-app does. Workers Free includes Hyperdrive, with 100,000 queries a day; upgrade only near that limit (`config-cloudflare.md`).
+
+## 2026-12-16 | James (with Opus 5.5) | Postmark streams: outbound, notifications-stream, broadcast
+
+Code names Postmark streams by their IDs. Sign-in and account email share `outbound`; activity email has its own `notifications-stream`, so spam complaints there can't block sign-in; newsletters use `broadcast`. A deployed Worker without `POSTMARK_SERVER_TOKEN` fails sends instead of pretending (`config-postmark.md`).
+
+## 2026-12-16 | James (with Opus 5.5) | The design system styles only the members' app
+
+The public website, with its sign-in and onboarding pages, keeps lumenetwork.org's look and content until it's redesigned. The design system applies inside the members' layout's `design-system` class, which swaps in its type and components; outside it, `.btn`, `.field` and the headings are lumenetwork.org's (`strategy-design-system.md`).
+
 ## 2026-12-16 | James (with Opus 5.5) | Postmark sends sign-in email
 
 Members' sign-in email will go through Postmark, as Supabase Auth's SMTP sender, on its Basic plan ($15 a month for 10,000 emails). lumenetwork.org is verified in Postmark, so the mail passes SPF and DKIM as lumenetwork.org (`docs/config-postmark.md`).
+
+## 2026-12-16 | Naryan (with Opus 5.5) | Members' app on the Lume design system
+
+The members' app uses the design system's tokens and components: the official logo, sentence-case navigation, square panels on `surface-alt`, no shadows, pill buttons and tags, and "Error:" messages in ink (`.field-error`, `.form-error`). Sticky-note yellow, blue and purple use brand colours.
+
+## 2026-12-16 | Naryan (with Opus 5.5) | Calendar, member-hosted events and live ICS feeds
+
+`M7` adds `/calendar` (List, 3 Day, Monthly in the viewer's zone; Cross-posted filter; My Schedule), member-hosted `/events/new`, RSVPs that unlock meeting links, change/cancel emails on `outbound`, and tokenized ICS feeds without meeting links. Events grown from desires mark them scheduled and email supporters.
+
+## 2026-12-16 | Naryan (with Opus 5.5) | Spatial Desire Wall
+
+`M6` adds `/desires`: a pan/zoom sticky-note canvas where notes grow with +1s, authors drag their own notes, any member draws arrows between related notes and comments in a side drawer, and "Schedule a Salon" opens `/events/new?desires=…`. `<DesireWallCanvas />` is reusable for Whiteboard Mode.
+
+## 2026-12-16 | Naryan (with Gemini) | Member directory, force-directed network map and peer matching
+
+`M5` adds `/directory` (active members, Organization toggle, region aliases, deterministic inquiry/collaboration matching) and `/network` (`d3-force` + Louvain SVG map, 1–4 connection logging, muted Alumni archive layer without emails/addresses, and optional Organization layer).
+
+## 2026-12-16 | Naryan (with Gemini) | Member profiles, private compliance address and Admin survey builder
+
+`M4` adds `private_member_addresses`, `organizations`, `profile_organizations`, `survey_questions`, `survey_options`, and `profile_answers`, R2 avatar cropping via `/upload/photo`, `/settings/profile` (with inline Admin Survey Builder and option-rename remapping), and tabbed `/members/:profileId`.
+
+## 2026-12-15 | Naryan (with Gemini) | Legacy SQL and SumApp migration schemas, parsers and dry-run CLIs
+
+`M3` adds `connections`, `legacy_forum_*`, `legacy_events`, `legacy_resources`, and `legacy_survey_attributes`, pure SQL/CSV parsers, SSRF-safe deterministic R2 avatar re-hosting, `--dry-run`-default CLIs, and automatic ownership transfer on `/claim`.
+
+## 2026-12-15 | Naryan (with Gemini) | Sign-in, legacy account claiming, invites, roles and onboarding
+
+`M2` adds `profiles`, `user_archive`, `invites`, `applications`, `user_roles`, `role_audit_log`, and `membership_periods`. Returning members claim via email match at `/claim`, invited peers auto-activate at `/join`, cold applicants queue at `/sign-up` (zero PayPal/password UI), and active members get a 1-year complimentary relaunch term.
+
+## 2026-12-15 | Naryan (with Gemini) | Postmark email streams, suppression webhook and Contact form
+
+`M1` adds `postmark.server.ts` (explicit `MessageStream` per send, local outbox simulation when unkeyed), `/webhooks/postmark/suppressions` with constant-time Basic Auth, Turnstile-protected `/contact` delivery, and session-aware `SiteHeader` routing.
+
+## 2026-12-15 | Naryan (with Gemini) | Worker, Supabase, R2, security headers and e2e bedrock
+
+`M0` wires `servicesMiddleware`, Hyperdrive `db()`, `@supabase/ssr`, `ensure_rls` + `rls-backstop.test.ts`, Turnstile verification, `/media/:key` R2 ACLs, CSP nonces/security headers, and Playwright `workerd` e2e into CI. Local Supabase uses `+60` ports (`54381`–`54389`).
+
+## 2026-12-15 | Naryan (with Gemini) | Module-by-module development plan
+
+`docs/strategy-dev-plan.md` maps `strategy-prd.md` into 16 ordered vertical slices (`M0`–`M16`) across four phases, naming exact port sources in `limicon-app`, `CHSF Platform`, `stewards-platform-staging`, and `is-app`, Supabase migrations, parallel worktree rules, and test gates.
+
+## 2026-12-15 | Naryan (with Gemini) | Product requirements for the Lume platform
+
+`docs/strategy-prd.md` defines the mission, sociocratic roles, legacy migration (`user_archive`, SumApp, Dropbox), component reuse across `limicon-app`, `CHSF Platform`, `stewards-platform-staging`, and `is-app`, specifications for all 15 modules, and a four-phase delivery roadmap.
 
 ## 2026-12-14 | James (with Opus 5.5) | lumenetwork.org's DNS is on Cloudflare
 

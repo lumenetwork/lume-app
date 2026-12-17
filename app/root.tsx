@@ -7,8 +7,13 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import { useEffect } from "react";
+
 import type { Route } from "./+types/root";
+import { servicesMiddleware } from "./middleware/services.server";
 import "./app.css";
+
+export const middleware: Route.MiddlewareFunction[] = [servicesMiddleware];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -29,6 +34,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = "";
+  }, []);
   return <Outlet />;
 }
 

@@ -1,38 +1,101 @@
 @import "tailwindcss" source(".");
 @import "@fontsource-variable/inter";
 
+/* Two looks share this file. The public website keeps lumenetwork.org's look, which is the default
+   everywhere. The members' app uses Lume Network's design system: its layout carries the
+   `design-system` class, which swaps in the design system's type and the base styles and components
+   below. docs/strategy-design-system.md has the rules that go with it. */
 @theme {
-  --font-sans: "Inter Variable", Inter, Arial, sans-serif;
+  --font-sans: "Inter Variable", Inter, Arial, Helvetica, sans-serif;
+  --font-system: Arial, Helvetica, sans-serif;
 
-  /* Lume's brand colours. */
+  /* lumenetwork.org's colours, for the public website. */
   --color-brand: #542cff;
   --color-brand-dark: #270d99;
   --color-brand-light: #b2a9ff;
-  --color-ink: #282731;
   --color-muted: #78849e;
   --color-mist: #eeeeee;
 
-  /* The site's breakpoints: phones up to 535px, small tablets up to 750px, tablets up to 1024px,
-     and the full header menu from 1200px. */
+  /* The brand guide's two primary and four secondary colours, exact. */
+  --color-lume-dark-purple: #542cff;
+  --color-lume-light-purple: #b2a9ff;
+  --color-lume-black: #282731;
+  --color-lume-pale-blue: #b3d6ec;
+  --color-lume-warm-grey: #e9e9ed;
+  --color-lume-yellow: #fff27c;
+
+  /* The design system's semantic tokens. ink-muted, accent-hover and the border tokens are derived
+     for screen use: they meet 4.5:1 (text) or 3:1 (controls) on surface. Both looks use ink. */
+  --color-surface: #ffffff;
+  --color-surface-alt: var(--color-lume-warm-grey);
+  --color-ink: var(--color-lume-black);
+  --color-ink-muted: #5f5e6e;
+  --color-accent: var(--color-lume-dark-purple);
+  --color-accent-hover: #4320e0;
+  --color-on-accent: #ffffff;
+  --color-accent-tint: var(--color-lume-light-purple);
+  --color-highlight: var(--color-lume-yellow);
+  --color-on-highlight: var(--color-lume-black);
+  --color-info: var(--color-lume-pale-blue);
+  --color-border-strong: var(--color-lume-black);
+  --color-border-control: #8a8996;
+  --color-border-subtle: #d6d6de;
+
+  /* Breakpoints: phones up to 535px, small tablets up to 750px, tablets up to 1024px, and the full
+     header menu from 1200px. */
   --breakpoint-sm: 33.5rem;
   --breakpoint-md: 46.9375rem;
   --breakpoint-lg: 64.0625rem;
   --breakpoint-xl: 75rem;
 
-  /* Headings scale with the viewport up to their size at the 1366px-wide design. */
+  /* lumenetwork.org's headings, which scale with the viewport up to their size at the 1366px-wide
+     design. Public pages set each heading's weight themselves; the weight and letter-spacing
+     defaults here exist so `.design-system` can set the design system's. */
   --text-display: clamp(2.5rem, 4.861vw, 4.15rem);
   --text-display--line-height: 1.25;
+  --text-display--letter-spacing: normal;
+  --text-display--font-weight: 400;
   --text-heading-1: clamp(1.75rem, 3.195vw, 2.727rem);
   --text-heading-1--line-height: 1.25;
+  --text-heading-1--letter-spacing: normal;
+  --text-heading-1--font-weight: 400;
   --text-heading-2: clamp(1.32rem, 2.5vw, 2.134rem);
   --text-heading-2--line-height: 1.25;
+  --text-heading-2--letter-spacing: normal;
+  --text-heading-2--font-weight: 400;
   --text-heading-3: clamp(1.125rem, 2.138vw, 1.825rem);
   --text-heading-3--line-height: 1.25;
+  --text-heading-3--font-weight: 400;
   --text-heading-4: clamp(1rem, 1.522vw, 1.3rem);
   --text-heading-4--line-height: 1.25;
+  --text-heading-4--font-weight: 400;
+
+  /* The design system's own type styles, which lumenetwork.org has no equivalent of. */
+  --text-subhead: 0.9375rem;
+  --text-subhead--line-height: 1.47;
+  --text-subhead--font-weight: 700;
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.56;
+  --text-quote: 1.5rem;
+  --text-quote--line-height: 1.42;
 }
 
-/* A section's content: centred, at most the design's 1366px wide, inside side gutters. */
+/* The design system's motion: calm and purposeful. Things arrive, respond and settle. */
+:root {
+  --duration-fast: 150ms;
+  --duration-medium: 320ms;
+  --duration-slow: 640ms;
+  --duration-drift: 14s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --hover-scale: 1.03;
+  --press-scale: 0.98;
+  --lift: -4px;
+  --reveal-distance: 16px;
+  --slide-distance: 48px;
+}
+
+/* A section's content: centred, at most 1366px wide, inside side gutters. */
 @utility container-site {
   @apply mx-auto w-full max-w-[calc(1366px+2*--spacing(12))] px-6 md:px-12;
 }
@@ -50,8 +113,45 @@
   a {
     @apply text-brand hover:text-brand-light hover:underline;
   }
+
+  /* The design system's type. Headings are weight 500 with slightly tight tracking, and the larger
+     ones shrink on narrow screens and reach the design system's size on desktop. */
+  .design-system {
+    --text-base--line-height: 1.625;
+    --text-display: clamp(2.5rem, 4.1vw, 3.5rem);
+    --text-display--line-height: 1.07;
+    --text-display--letter-spacing: -0.02em;
+    --text-display--font-weight: 500;
+    --text-heading-1: clamp(2rem, 2.93vw, 2.5rem);
+    --text-heading-1--line-height: 1.2;
+    --text-heading-1--letter-spacing: -0.015em;
+    --text-heading-1--font-weight: 500;
+    --text-heading-2: clamp(1.5rem, 2.05vw, 1.75rem);
+    --text-heading-2--line-height: 1.29;
+    --text-heading-2--letter-spacing: -0.01em;
+    --text-heading-2--font-weight: 500;
+    --text-heading-3: 1.25rem;
+    --text-heading-3--line-height: 1.4;
+    --text-heading-3--font-weight: 500;
+    --text-heading-4: 1.0625rem;
+    --text-heading-4--line-height: 1.41;
+    --text-heading-4--font-weight: 500;
+
+    /* Applied here, not inherited from body, so the line height above takes effect. */
+    @apply bg-surface text-base antialiased;
+
+    & a {
+      @apply text-accent underline-offset-3 hover:text-accent-hover hover:underline;
+    }
+
+    /* One focus ring everywhere: a solid 2px accent ring, 2px clear of the element. */
+    & :focus-visible {
+      @apply outline-2 outline-offset-2 outline-accent;
+    }
+  }
 }
 
+/* lumenetwork.org's components, for the public website. */
 @layer components {
   /* The pill-shaped button, on links and buttons alike. */
   .btn {
@@ -84,7 +184,7 @@
     & ul {
       @apply list-disc pl-6;
     }
-    & li {
+    & li + li {
       @apply mt-1;
     }
     & a:not(.btn) {
@@ -98,5 +198,240 @@
   /* Text fields, as the site's forms draw them. */
   .field {
     @apply block w-full rounded-[5px] border border-[#bcbcbc] bg-white px-3.5 pt-2.5 pb-2 text-[15px] text-black placeholder:text-[#666];
+  }
+}
+
+/* The design system's components. Each is scoped to `.design-system`, which makes it more specific
+   than the public website's component of the same name, so every property that one sets is set
+   again here. */
+@layer components {
+  .design-system {
+    /* Pill-shaped buttons, on links and buttons alike. .btn is the primary action: one per section. */
+    & .btn {
+      @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-transparent bg-accent px-6 py-3 text-sm leading-5 font-medium tracking-[0.01em] normal-case text-on-accent no-underline! select-none hover:bg-accent-hover hover:text-on-accent;
+      transition:
+        background-color var(--duration-fast) var(--ease-out),
+        color var(--duration-fast) var(--ease-out),
+        border-color var(--duration-fast) var(--ease-out),
+        transform var(--duration-fast) var(--ease-out);
+
+      &:hover {
+        transform: scale(var(--hover-scale));
+      }
+      &:active {
+        transform: scale(var(--press-scale));
+      }
+      &:disabled,
+      &[aria-disabled="true"] {
+        @apply cursor-not-allowed opacity-45 hover:bg-accent;
+        transform: none;
+      }
+    }
+
+    /* An alternative beside a primary button: an ink outline that fills on hover. */
+    & .btn-secondary {
+      @apply border-ink bg-transparent text-ink hover:bg-ink hover:text-surface;
+    }
+
+    /* A low-emphasis or inline action, such as "Read more": accent text that doesn't scale. */
+    & .btn-quiet {
+      @apply bg-transparent px-2 text-accent hover:bg-transparent hover:text-accent-hover hover:underline!;
+
+      &:hover,
+      &:active {
+        transform: none;
+      }
+    }
+
+    & .btn-sm {
+      @apply px-4 py-2;
+    }
+
+    /* An inline link in running text: always underlined, so it doesn't rely on colour alone. */
+    & .link {
+      @apply text-accent underline decoration-1 underline-offset-3 hover:text-accent-hover hover:decoration-2;
+    }
+
+    /* Text written as a document: headings, paragraphs and lists. Section headings sit over the
+       brand's heavy rule. */
+    & .rich-text {
+      & h2,
+      & h3,
+      & h4 {
+        @apply mt-[1.75em] font-medium text-ink;
+      }
+      & h2 {
+        @apply border-b-4 border-border-strong pb-3 text-heading-2;
+      }
+      & h3 {
+        @apply text-heading-3;
+      }
+      & h4 {
+        @apply text-heading-4;
+      }
+      & p,
+      & ul {
+        @apply mt-[1.25em] max-w-[42rem];
+      }
+      & :is(h2, h3, h4) + :is(p, ul) {
+        @apply mt-[1em];
+      }
+      & h2 + :is(p, ul) {
+        @apply mt-6;
+      }
+      & ul {
+        @apply list-disc pl-6;
+      }
+      & li + li {
+        @apply mt-1;
+      }
+      & a:not(.btn) {
+        @apply underline decoration-1 hover:decoration-2;
+      }
+      & > :first-child {
+        @apply mt-0;
+      }
+    }
+
+    /* A square-cornered content block. A linked card lifts, its fill shifts to accent-tint, and its
+       arrow nudges right. */
+    & .card {
+      @apply flex flex-col gap-3 bg-surface-alt p-6 text-ink;
+    }
+    & .card-tint {
+      @apply bg-accent-tint;
+    }
+    & .card-outline {
+      @apply border border-border-subtle bg-surface;
+    }
+    & a.card {
+      @apply no-underline! hover:text-ink;
+      transition:
+        transform var(--duration-medium) var(--ease-out),
+        background-color var(--duration-medium) var(--ease-out);
+
+      &:hover {
+        @apply bg-accent-tint;
+        transform: translateY(var(--lift));
+      }
+      & .card-cta {
+        @apply text-sm font-medium text-accent;
+      }
+      &:hover .card-cta {
+        @apply text-ink underline;
+      }
+      & .card-cta-arrow {
+        @apply inline-block;
+        transition: transform var(--duration-medium) var(--ease-out);
+      }
+      &:hover .card-cta-arrow {
+        transform: translateX(4px);
+      }
+    }
+
+    /* A small pill label for categories, statuses and dates. Text is always ink. */
+    & .tag {
+      @apply inline-flex items-center rounded-full bg-accent-tint px-3 py-1 text-[13px] leading-[18px] font-medium text-ink;
+    }
+    & .tag-highlight {
+      @apply bg-highlight text-on-highlight;
+    }
+    & .tag-info {
+      @apply bg-info text-on-highlight;
+    }
+    & .tag-neutral {
+      @apply bg-surface-alt text-ink;
+    }
+
+    /* A message band: info (pale blue) for neutral news, highlight (yellow) for time-sensitive news. */
+    & .notice {
+      @apply flex flex-col gap-1 bg-info px-6 py-4 text-[15px] leading-[22px] text-on-highlight;
+
+      & strong {
+        @apply font-bold;
+      }
+    }
+    & .notice-highlight {
+      @apply bg-highlight;
+    }
+
+    /* Text fields. An invalid field gets a 2px ink border, so its state doesn't rely on colour. */
+    & .field {
+      @apply block w-full rounded-sm border border-border-control bg-surface px-4 py-3 text-base leading-6 text-ink placeholder:text-ink-muted;
+
+      &[aria-invalid="true"] {
+        @apply border-2 border-ink;
+      }
+    }
+
+    /* A form label, above its field. */
+    & .field-label {
+      @apply mb-2 block text-sm font-medium text-ink;
+    }
+
+    /* Error messages: a field's, under it, and a form's, in a 2px ink box. Both start "Error:", so
+       they don't rely on colour. */
+    & .field-error {
+      @apply mt-2 text-sm font-semibold text-ink;
+    }
+    & .form-error {
+      @apply border-2 border-ink bg-surface px-4 py-3 text-sm text-ink;
+    }
+    & :is(.field-error, .form-error)::before {
+      @apply font-bold;
+      content: "Error: ";
+    }
+
+    /* Content that fades in, rising slightly, as it scrolls into view (see Reveal). It's hidden
+       only once the script has marked it, so it stays visible without JavaScript. */
+    & .reveal-ready {
+      opacity: 0;
+      transform: translateY(var(--reveal-distance));
+      transition:
+        opacity var(--duration-slow) var(--ease-out),
+        transform var(--duration-slow) var(--ease-out);
+      transition-delay: var(--reveal-delay, 0ms);
+
+      &.is-visible {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* The brand's decorative shapes, floating slowly. */
+    & .shape-drift {
+      animation: shape-drift var(--duration-drift) var(--ease-in-out) infinite alternate;
+    }
+  }
+}
+
+@keyframes shape-drift {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(12px, -8px);
+  }
+}
+
+/* Reduced motion: nothing moves or scales, reveals become a quick fade, and drift stops. */
+@media (prefers-reduced-motion: reduce) {
+  .design-system {
+    & .btn,
+    & .btn:hover,
+    & .btn:active,
+    & a.card,
+    & a.card:hover,
+    & a.card .card-cta-arrow {
+      transform: none !important;
+    }
+    & .reveal-ready {
+      transform: none !important;
+      transition: opacity var(--duration-fast) linear;
+      transition-delay: 0ms;
+    }
+    & .shape-drift {
+      animation: none;
+    }
   }
 }

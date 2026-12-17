@@ -1,0 +1,217 @@
+import { parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
+
+import type { Db } from "~/lib/db.server";
+import {
+  deriveInviteStatus,
+  generateInviteCode,
+  INVITE_LIFETIME_DAYS,
+  MAX_ACTIVE_INVITES_PER_USER,
+  normalizeInviteCode,
+  type InviteStatus,
+} from "~/lib/invites";
+
+const INVITE_COOKIE_NAME = "lume_invite";
+
+export function readInviteCookie(request: Request): string | null {
+  const cookies = parseCookieHeader(request.headers.get("Cookie") ?? "");
+  const entry = cookies.find((c) => c.name === INVITE_COOKIE_NAME);
+  return normalizeInviteCode(entry?.value);
+}
+
+export function serializeInviteCookie(code: string, requestUrl: string): string {
+  const isHttps = new URL(requestUrl).protocol === "https:";
+  return serializeCookieHeader(INVITE_COOKIE_NAME, code, {
+    httpOnly: true,
+    path: "/",
+    sameSite: "lax",
+    maxAge: 60 * 30,
+    secure: isHttps,
+  });
+}
+
+export function clearInviteCookie(requestUrl: string): string {
+  const isHttps = new URL(requestUrl).protocol === "https:";
+  return serializeCookieHeader(INVITE_COOKIE_NAME, "", {
+    httpOnly: true,
+    path: "/",
+    sameSite: "lax",
+    maxAge: 0,
+    secure: isHttps,
+  });
+}
+
+export type ActiveInviteInfo = {
+  id: string;
+  code: string;
+  note: string;
+  inviterId: string;
+  inviterName: string;
+  inviterStrength: number | null;
+  expiresAt: Date;
+};
+
+export async function getValidInviteByCode(
+  sql: Db,
+  rawCode: unknown,
+): Promise<ActiveInviteInfo | null> {
+  const code = normalizeInviteCode(rawCode);
+  if (!code) return null;
+
+  const [row] = await sql<{
+    id: string;
+    code: string;
+    note: string;
+    inviterId: string;
+    inviterName: string;
+    inviterStrength: number | null;
+    expiresAt: Date;
+  }[]>`
+    select i.id,
+           i.code,
+           i.note,
+           i.created_by as "inviterId",
+           coalesce(nullif(p.display_name, ''), p.email) as "inviterName",
+           i.inviter_strength as "inviterStrength",
+           i.expires_at as "expiresAt"
+    from public.invites i
+    join public.profiles p on p.id = i.created_by
+    where i.code = ${code}
+      and i.redeemed_at is null
+      and i.revoked_at is null
+      and i.expires_at > now()
+      and p.status = 'active'
+    limit 1
+  `;
+
+  if (!row) return null;
+  return { ...row, expiresAt: new Date(row.expiresAt) };
+}
+
+export async function createInvite(
+  sql: Db,
+  params: {
+    createdBy: string;
+    note: string;
+    inviterStrength: 1 | 2 | 3 | 4 | null;
+    hintedProfileIds?: string[];
+  },
+): Promise<{ ok: true; code: string; expiresAt: Date } | { ok: false; error: string }> {
+  const [countRow] = await sql<{ active: number }[]>`
+    select count(*)::int as active
+    from public.invites
+    where created_by = ${params.createdBy}
+      and redeemed_at is null
+      and revoked_at is null
+      and expires_at > now()
+  `;
+  if ((countRow?.active ?? 0) >= MAX_ACTIVE_INVITES_PER_USER) {
+    return {
+      ok: false,
+      error: `You can have up to ${MAX_ACTIVE_INVITES_PER_USER} open invites at a time. Revoke an unused invite first.`,
+    };
+  }
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const code = generateInviteCode();
+    try {
+      const created = await sql.begin(async (begun) => {
+        const tx = begun as unknown as Db;
+        const expiresAt = new Date(Date.now() + INVITE_LIFETIME_DAYS * 86_400_000);
+        const [inv] = await tx<{ id: string; code: string; expiresAt: Date }[]>`
+          insert into public.invites (code, created_by, note, inviter_strength, expires_at)
+          values (${code}, ${params.createdBy}, ${params.note}, ${params.inviterStrength}, ${expiresAt})
+          returning id, code, expires_at as "expiresAt"
+        `;
+        if (inv && params.hintedProfileIds && params.hintedProfileIds.length > 0) {
+          for (const hintedId of params.hintedProfileIds.slice(0, 10)) {
+            if (hintedId !== params.createdBy) {
+              await tx`
+                insert into public.invite_hints (invite_id, suggested_profile_id)
+                values (${inv.id}, ${hintedId})
+                on conflict do nothing
+              `;
+            }
+          }
+        }
+        return inv!;
+      });
+      return { ok: true, code: created.code, expiresAt: new Date(created.expiresAt) };
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (!msg.includes("unique") && !msg.includes("duplicate")) throw error;
+    }
+  }
+  throw new Error("Exhausted invite code generation attempts.");
+}
+
+export type CreatorInviteRow = {
+  id: string;
+  code: string;
+  note: string;
+  inviterStrength: number | null;
+  status: InviteStatus;
+  redeemedByName: string | null;
+  createdAt: Date;
+  expiresAt: Date;
+};
+
+export async function listInvitesForCreator(sql: Db, creatorId: string): Promise<CreatorInviteRow[]> {
+  const rows = await sql<{
+    id: string;
+    code: string;
+    note: string;
+    inviterStrength: number | null;
+    redeemedAt: Date | null;
+    revokedAt: Date | null;
+    expiresAt: Date;
+    createdAt: Date;
+    redeemedByName: string | null;
+  }[]>`
+    select i.id,
+           i.code,
+           i.note,
+           i.inviter_strength as "inviterStrength",
+           i.redeemed_at as "redeemedAt",
+           i.revoked_at as "revokedAt",
+           i.expires_at as "expiresAt",
+           i.created_at as "createdAt",
+           nullif(p.display_name, '') as "redeemedByName"
+    from public.invites i
+    left join public.profiles p on p.id = i.redeemed_by
+    where i.created_by = ${creatorId}
+    order by i.created_at desc
+    limit 100
+  `;
+
+  return rows.map((row) => {
+    const expiresAt = new Date(row.expiresAt);
+    const redeemedAt = row.redeemedAt ? new Date(row.redeemedAt) : null;
+    const revokedAt = row.revokedAt ? new Date(row.revokedAt) : null;
+    return {
+      id: row.id,
+      code: row.code,
+      note: row.note,
+      inviterStrength: row.inviterStrength,
+      status: deriveInviteStatus({ redeemedAt, revokedAt, expiresAt }),
+      redeemedByName: row.redeemedByName,
+      createdAt: new Date(row.createdAt),
+      expiresAt,
+    };
+  });
+}
+
+export async function revokeInvite(
+  sql: Db,
+  { inviteId, creatorId }: { inviteId: string; creatorId: string },
+): Promise<boolean> {
+  const rows = await sql`
+    update public.invites
+    set revoked_at = now()
+    where id = ${inviteId}
+      and created_by = ${creatorId}
+      and redeemed_at is null
+      and revoked_at is null
+    returning id
+  `;
+  return rows.length > 0;
+}

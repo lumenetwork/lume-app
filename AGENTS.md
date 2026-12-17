@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Claude Code reads it t
 
 ## Project
 
-lume-app is Lume Network's public website (lumenetwork.org) and its members' app, in one codebase: React Router 8 in TypeScript, on Cloudflare Workers, with Supabase for Postgres, sign-in and storage. That's limicon-app's stack ([`docs/reference-limiconapp.md`](docs/reference-limiconapp.md)). The app so far is a copy of the public website's pages, with no database or sign-in; its forms and Login button do nothing yet.
+lume-app is Lume Network's public website (lumenetwork.org) and its members' app, in one codebase: React Router 8 in TypeScript, on Cloudflare Workers, with Supabase for Postgres, sign-in and storage. That's limicon-app's stack ([`docs/reference-limiconapp.md`](docs/reference-limiconapp.md)). The public pages are a copy of lumenetwork.org's; behind sign-in is the members' app. In the app's words, people "sign in", never "log in".
 
 ## Documentation
 
@@ -27,10 +27,15 @@ Each entry names the work that calls for reading the doc.
 - [`config-dns.md`](docs/config-dns.md): lumenetwork.org's DNS records, email authentication (SPF, DKIM, DMARC), or the move to Cloudflare and its follow-up checks.
 - [`config-github.md`](docs/config-github.md): GitHub settings, branch protection, CI, Dependabot.
 - [`config-postmark.md`](docs/config-postmark.md): the Postmark account that sends sign-in email, its plan and limits, or its sending domain.
-- [`config-supabase.md`](docs/config-supabase.md): the Supabase organization and project, its members and region, or the Free plan's limits.
+- [`config-supabase.md`](docs/config-supabase.md): the Supabase organization and project, its members and region, the Free plan's limits, applying migrations to the hosted database, or changing its password.
 - [`process-commit.md`](docs/process-commit.md): making a commit.
+- [`process-deploy.md`](docs/process-deploy.md): how a push to `main` goes live, what must exist before the first deploy, a failed deploy or rollback, or deploying by hand.
 - [`reference-iswebapp.md`](docs/reference-iswebapp.md): borrowing conventions, patterns or tooling from the IS Web App (`is-app`).
 - [`reference-limiconapp.md`](docs/reference-limiconapp.md): borrowing stack setup, patterns or tooling from limicon-app, which runs on the same Cloudflare and Supabase stack.
+- [`Lume Transformation Architecture.pdf`](docs/Lume%20Transformation%20Architecture.pdf): visual map of the platform's roles, modules, and flows.
+- [`strategy-design-system.md`](docs/strategy-design-system.md): styling any page or component, and which pages use the design system and which keep lumenetwork.org's look; the brand's colour tokens, type, CSS components and wording rules.
+- [`strategy-dev-plan.md`](docs/strategy-dev-plan.md): module-by-module build order, sibling file port map, migrations, and parallel agent workflow.
+- [`strategy-prd.md`](docs/strategy-prd.md): product mission, feature specifications, component sourcing from sibling platforms, and delivery phases.
 - [`strategy-security.md`](docs/strategy-security.md): adding a table, route, secret, webhook, upload or third-party grant; where secrets live; what's public; how dependency updates and security fixes arrive.
 - [`strategy-testing.md`](docs/strategy-testing.md): deciding what kind of test to write, or how much of each.
 
