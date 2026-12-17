@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-17 | James (with Opus 5.5) | Any Admin can grant or remove Admin
+
+`/admin/dashboard` lists the Admins and grants Admin to any active member. Any Admin can now remove it from any other, with a reason in `role_audit_log`; only the last active Admin is protected (`checkRoleChange`, PRD Admin row). Before, Admins could remove it only from themselves.
+
 ## 2026-12-17 | James (with Opus 5.5) | Admins approve applications at /admin/applications
 
 The header's Admin tag links to `/admin/dashboard`. `/admin/applications` approves or declines sign-up applications: approving activates the member as `admin_approved` with a complimentary year and emails them to sign in; declining keeps them pending and `/pending` says so. Admin pages 404 for non-admins.

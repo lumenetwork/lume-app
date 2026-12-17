@@ -34,12 +34,18 @@ export function connectTestDb() {
   const sql = postgres(url, { max: 1, fetch_types: false, onnotice: () => {} });
   afterAll(() => sql.end());
 
-  /** Runs `work` in a transaction that always rolls back, so tests leave no rows behind. */
+  /**
+   * Runs `work` in a transaction that always rolls back, so tests leave no rows behind. Code under
+   * test that opens its own transaction gets a savepoint, as inside the app's per-request
+   * transaction (`asActor`).
+   */
   async function inRolledBackTransaction(work: (tx: Db) => Promise<void>) {
     const rollback = new Error("rollback");
     await expect(
       sql.begin(async (tx) => {
-        await work(tx as unknown as Db);
+        const savepoint = (...args: unknown[]) => tx.savepoint(args.at(-1) as (sql: typeof tx) => unknown);
+        const db = new Proxy(tx, { get: (target, key) => (key === "begin" ? savepoint : Reflect.get(target, key)) });
+        await work(db as unknown as Db);
         throw rollback;
       }),
     ).rejects.toBe(rollback);

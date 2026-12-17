@@ -19,6 +19,51 @@ export async function getUserRoles(sql: Db, profileId: string): Promise<string[]
   return rows.map((r) => r.role_key);
 }
 
+export type MemberAdminStatus = {
+  id: string;
+  displayName: string;
+  email: string;
+  isAdmin: boolean;
+};
+
+/** Active members, Admins first, for granting and removing Admin. */
+export async function listActiveMembersAdminStatus(sql: Db): Promise<MemberAdminStatus[]> {
+  return sql<MemberAdminStatus[]>`
+    select p.id,
+           coalesce(nullif(p.display_name, ''), p.email) as "displayName",
+           p.email,
+           exists (
+             select 1 from public.user_roles ur
+             where ur.profile_id = p.id and ur.role_key = ${ADMIN_ROLE}
+           ) as "isAdmin"
+    from public.profiles p
+    where p.status = 'active'
+    order by "isAdmin" desc, lower(coalesce(nullif(p.display_name, ''), p.email))
+  `;
+}
+
+/**
+ * Grants or removes Admin, keeping the member's other roles. Only active members can be granted
+ * it; `setUserRoles` enforces the rest (a reason to remove it, and never the last active Admin).
+ */
+export async function setAdminRole(
+  sql: Db,
+  { profileId, admin, by, reason }: { profileId: string; admin: boolean; by: string; reason?: string },
+): Promise<{ ok: true } | { ok: false; problem: string }> {
+  const [profile] = await sql<{ status: string }[]>`
+    select status from public.profiles where id = ${profileId}
+  `;
+  if (!profile) return { ok: false, problem: "Member profile not found." };
+  if (admin && profile.status !== "active") {
+    return { ok: false, problem: "Only active members can be made Admin." };
+  }
+  const current = await getUserRoles(sql, profileId);
+  const roleKeys = admin
+    ? [...new Set([...current, ADMIN_ROLE])]
+    : current.filter((k) => k !== ADMIN_ROLE);
+  return setUserRoles(sql, { profileId, roleKeys, by, reason });
+}
+
 /**
  * Updates a member's sociocratic roles (`user_roles`) and appends `granted` / `removed`
  * entries to `role_audit_log` inside a single transaction.

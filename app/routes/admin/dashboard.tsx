@@ -1,7 +1,9 @@
-import { Link } from "react-router";
+import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import { servicesContext } from "~/context";
 import { getAdminCounts } from "~/lib/applications.server";
+import { parseAdminRoleForm, REMOVAL_REASON_MAX } from "~/lib/roles";
+import { listActiveMembersAdminStatus, setAdminRole } from "~/lib/roles.server";
 import { requireAdmin } from "~/middleware/services.server";
 import type { Route } from "./+types/dashboard";
 
@@ -13,11 +15,34 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ context }: Route.LoaderArgs) {
   const services = context.get(servicesContext);
-  return { counts: await getAdminCounts(services.db()) };
+  const sql = services.db();
+  const [counts, members] = await Promise.all([getAdminCounts(sql), listActiveMembersAdminStatus(sql)]);
+  return { counts, members, viewerId: services.viewer!.userId };
 }
 
-export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
-  const { counts } = loaderData;
+export async function action({ request, context }: Route.ActionArgs) {
+  const services = context.get(servicesContext);
+  const viewerId = services.viewer!.userId;
+  const parsed = parseAdminRoleForm(await request.formData());
+  if (!parsed.ok) return data({ error: parsed.error }, { status: 400 });
+
+  const { profileId, admin, reason } = parsed.value;
+  const result = await setAdminRole(services.db(), { profileId, admin, by: viewerId, reason });
+  if (!result.ok) return data({ error: result.problem }, { status: 409 });
+
+  // Without Admin, this page would 404.
+  if (!admin && profileId === viewerId) throw redirect("/dashboard");
+  return data({ status: admin ? "Admin granted." : "Admin removed." });
+}
+
+export default function AdminDashboard({ loaderData, actionData }: Route.ComponentProps) {
+  const { counts, members, viewerId } = loaderData;
+  const busy = useNavigation().state === "submitting";
+  const admins = members.filter((m) => m.isAdmin);
+  const others = members.filter((m) => !m.isAdmin);
+  const status = actionData && "status" in actionData ? actionData.status : null;
+  const error = actionData && "error" in actionData ? actionData.error : null;
+
   return (
     <div className="space-y-8">
       <section className="bg-surface-alt p-8">
@@ -44,6 +69,84 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
           <p className="mt-2 text-heading-1">{counts.joinedLast30Days}</p>
         </section>
       </div>
+
+      <section className="bg-surface-alt p-6">
+        <h2 className="text-heading-3">Admins</h2>
+        <p className="mt-2 text-sm text-ink">
+          Admins can review applications and grant or remove Admin. Lume always keeps at least one.
+        </p>
+        {status && (
+          <p role="status" className="mt-4 border border-accent/40 p-4 text-sm text-ink">
+            {status}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="mt-4 field-error">
+            {error}
+          </p>
+        )}
+
+        <ul className="mt-4 divide-y divide-border-subtle">
+          {admins.map((m) => (
+            <li key={m.id} className="flex flex-wrap items-end justify-between gap-4 py-4">
+              <div>
+                <p className="font-medium text-ink">
+                  {m.displayName}
+                  {m.id === viewerId ? " (you)" : ""}
+                </p>
+                {m.displayName !== m.email && <p className="text-sm text-ink-muted">{m.email}</p>}
+              </div>
+              {admins.length > 1 ? (
+                <Form method="post" className="flex flex-wrap items-end gap-3">
+                  <input type="hidden" name="intent" value="remove_admin" />
+                  <input type="hidden" name="profileId" value={m.id} />
+                  <div>
+                    <label htmlFor={`reason-${m.id}`} className="field-label">
+                      Reason for removing
+                    </label>
+                    <input
+                      id={`reason-${m.id}`}
+                      name="reason"
+                      required
+                      maxLength={REMOVAL_REASON_MAX}
+                      className="field py-1.5 text-[14px]"
+                    />
+                  </div>
+                  <button type="submit" disabled={busy} className="btn btn-secondary btn-sm">
+                    {m.id === viewerId ? "Step down as Admin" : "Remove Admin"}
+                  </button>
+                </Form>
+              ) : (
+                <p className="text-sm text-ink-muted">Lume's only Admin</p>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        {others.length > 0 ? (
+          <Form method="post" className="mt-6 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="intent" value="grant_admin" />
+            <div>
+              <label htmlFor="grant-admin" className="field-label">
+                Make an active member an Admin
+              </label>
+              <select id="grant-admin" name="profileId" required className="field py-1.5 text-[14px]">
+                <option value="">Choose a member</option>
+                {others.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.displayName === m.email ? m.email : `${m.displayName} (${m.email})`}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" disabled={busy} className="btn btn-sm">
+              Make Admin
+            </button>
+          </Form>
+        ) : (
+          <p className="mt-6 text-sm text-ink-muted">Every active member is already an Admin.</p>
+        )}
+      </section>
     </div>
   );
 }

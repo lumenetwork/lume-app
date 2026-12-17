@@ -7,15 +7,7 @@ import { connectTestDb, testDbReachable } from "./test-db";
 const describeDb = (await testDbReachable()) ? describe : describe.skip;
 
 describeDb("reviewing applications against Postgres", () => {
-  const { inRolledBackTransaction: inTransaction } = connectTestDb();
-  // reviewApplication opens its own transaction; inside the rolled-back one its `begin` becomes a
-  // savepoint, as it does inside the app's per-request transaction (`asActor`).
-  const inRolledBackTransaction = (work: (tx: Db) => Promise<void>) =>
-    inTransaction((tx) => {
-      const t = tx as unknown as { savepoint: (cb: unknown) => unknown };
-      const savepoint = (...args: unknown[]) => t.savepoint(args.at(-1));
-      return work(new Proxy(tx, { get: (target, key) => (key === "begin" ? savepoint : Reflect.get(target, key)) }));
-    });
+  const { inRolledBackTransaction } = connectTestDb();
 
   async function seed(tx: Db) {
     const [reviewer] = await tx<{ id: string }[]>`

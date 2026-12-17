@@ -1,0 +1,72 @@
+import { describe, expect, test } from "vitest";
+
+import type { Db } from "./db.server";
+import { listActiveMembersAdminStatus, setAdminRole } from "./roles.server";
+import { connectTestDb, testDbReachable } from "./test-db";
+
+const describeDb = (await testDbReachable()) ? describe : describe.skip;
+
+describeDb("granting and removing Admin against Postgres", () => {
+  const { inRolledBackTransaction } = connectTestDb();
+
+  async function member(tx: Db, email: string, status: "active" | "pending" = "active") {
+    const [user] = await tx<{ id: string }[]>`
+      insert into auth.users (id, email, aud, role)
+      values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated')
+      returning id
+    `;
+    await tx`
+      insert into public.profiles (id, email, display_name, status)
+      values (${user!.id}, ${email}, ${email.split("@")[0]!}, ${status})
+    `;
+    return user!.id;
+  }
+
+  // Other admins may exist in the local database; these tests count only their own members.
+  const adminsAmong = async (tx: Db, ids: string[]) =>
+    (await listActiveMembersAdminStatus(tx)).filter((m) => ids.includes(m.id) && m.isAdmin).map((m) => m.id);
+
+  test("an Admin grants Admin, then removes it from another Admin with a reason", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await tx`delete from public.user_roles where role_key = 'admin'`;
+      const ada = await member(tx, "ada-roles@example.org");
+      const bo = await member(tx, "bo-roles@example.org");
+      await tx`insert into public.user_roles (profile_id, role_key) values (${ada}, 'admin')`;
+
+      expect(await setAdminRole(tx, { profileId: bo, admin: true, by: ada })).toEqual({ ok: true });
+      expect(await adminsAmong(tx, [ada, bo])).toEqual(expect.arrayContaining([ada, bo]));
+
+      expect(await setAdminRole(tx, { profileId: ada, admin: false, by: bo, reason: "" })).toEqual({
+        ok: false,
+        problem: "Say why you're removing this role.",
+      });
+      expect(await setAdminRole(tx, { profileId: ada, admin: false, by: bo, reason: "Rotating off" })).toEqual({
+        ok: true,
+      });
+      expect(await adminsAmong(tx, [ada, bo])).toEqual([bo]);
+
+      const log = await tx`
+        select action, actor_id, reason from public.role_audit_log
+        where profile_id = ${ada} and role_key = 'admin'
+      `;
+      expect(log).toEqual([{ action: "removed", actor_id: bo, reason: "Rotating off" }]);
+    });
+  });
+
+  test("the last active Admin can't be removed, and a pending account can't be granted it", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await tx`delete from public.user_roles where role_key = 'admin'`;
+      const ada = await member(tx, "ada-roles@example.org");
+      const pending = await member(tx, "pending-roles@example.org", "pending");
+      await tx`insert into public.user_roles (profile_id, role_key) values (${ada}, 'admin')`;
+
+      expect(await setAdminRole(tx, { profileId: ada, admin: false, by: ada, reason: "Done" })).toMatchObject({
+        ok: false,
+      });
+      expect(await setAdminRole(tx, { profileId: pending, admin: true, by: ada })).toEqual({
+        ok: false,
+        problem: "Only active members can be made Admin.",
+      });
+    });
+  });
+});

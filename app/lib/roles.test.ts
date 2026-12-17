@@ -1,9 +1,37 @@
 import { describe, expect, test } from "vitest";
 
-import { ADMIN_ROLE, checkRoleChange, CIRCLE_LEAD_ROLE, REMOVAL_REASON_MAX } from "./roles";
+import { ADMIN_ROLE, checkRoleChange, CIRCLE_LEAD_ROLE, parseAdminRoleForm, REMOVAL_REASON_MAX } from "./roles";
+
+describe("parseAdminRoleForm", () => {
+  const ID = "5b1f2d3e-8c4a-4f6b-9d2e-1a3b5c7d9e0f";
+  const form = (fields: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(fields)) f.set(k, v);
+    return f;
+  };
+
+  test("reads grant and remove, with the reason trimmed", () => {
+    expect(parseAdminRoleForm(form({ intent: "grant_admin", profileId: ID }))).toEqual({
+      ok: true,
+      value: { profileId: ID, admin: true, reason: "" },
+    });
+    expect(parseAdminRoleForm(form({ intent: "remove_admin", profileId: ID, reason: " Term ended " }))).toEqual({
+      ok: true,
+      value: { profileId: ID, admin: false, reason: "Term ended" },
+    });
+  });
+
+  test("rejects an unknown action or a missing member", () => {
+    expect(parseAdminRoleForm(form({ intent: "delete", profileId: ID }))).toEqual({ ok: false, error: "Unknown action." });
+    expect(parseAdminRoleForm(form({ intent: "grant_admin", profileId: "" }))).toEqual({
+      ok: false,
+      error: "Choose a member.",
+    });
+  });
+});
 
 describe("checkRoleChange", () => {
-  test("prevents stripping Admin from another user or the sole active Admin", () => {
+  test("lets an Admin remove Admin from another Admin, but never from the sole active Admin", () => {
     expect(
       checkRoleChange({
         current: [ADMIN_ROLE],
@@ -12,7 +40,17 @@ describe("checkRoleChange", () => {
         otherAdmins: 2,
         reason: "Rotating off",
       }),
-    ).toEqual({ ok: false, problem: "Admins can't remove Admin status from someone else." });
+    ).toEqual({ ok: true });
+
+    expect(
+      checkRoleChange({
+        current: [ADMIN_ROLE],
+        next: [],
+        isSelf: false,
+        otherAdmins: 0,
+        reason: "Rotating off",
+      }),
+    ).toEqual({ ok: false, problem: "This is the only active Admin, so Lume would have none." });
 
     expect(
       checkRoleChange({
