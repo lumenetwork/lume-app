@@ -19,7 +19,7 @@ npm run test:unit  # pure unit tests only
 npm run test:db    # Supabase RLS backstop tests (requires `npm run db:start`)
 npm run test:e2e   # build and run Playwright tests against workerd
 npm run preview    # production build, served locally by the Workers runtime
-npm run deploy     # build and deploy to Cloudflare; needs `npx wrangler login`
+npm run deploy     # deploy by hand, when CI can't; a push to main normally deploys (docs/process-deploy.md)
 npm run migrate:legacy-sql -- --sql path/to/dump.sql      # dry-run summary (pass --execute with DATABASE_URL to write)
 npm run migrate:sumapp -- --members m.csv --edges e.csv   # dry-run summary (pass --execute with DATABASE_URL to write)
 ```

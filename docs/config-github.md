@@ -2,12 +2,12 @@
 
 How lume-app is set up on GitHub, and what's still to decide. Org `lumenetwork` on GitHub, public repo `lume-app`, default branch `main`.
 
-Status: current as of 2026-12-08. Candidates follow limicon-app's `docs/config-github.md` ([`reference-limiconapp.md`](reference-limiconapp.md)).
+Status: current as of 2026-12-17. Candidates follow limicon-app's `docs/config-github.md` ([`reference-limiconapp.md`](reference-limiconapp.md)).
 
-## Decisions open
+## Decisions
 
-1. **Commit straight to `main`, or go through pull requests?** Pull requests let tests run, and someone review, before a change reaches `main`. Committing straight to `main` is quicker, but a broken change lands first and gets fixed after. This decides how much of the next section applies.
-2. **Track work in GitHub Issues, or somewhere else?** Issues and Projects are on. If work is tracked elsewhere, turning them off avoids a second to-do list nobody reads.
+1. **Commit straight to `main`, or go through pull requests?** Decided for now: commits go straight to `main`, and the team will move to pull requests later. A push to `main` deploys to the live app within minutes once CI passes ([`process-deploy.md`](process-deploy.md)), so CI is the only check before a change goes live. Pull requests would let tests run, and someone review, before a change reaches `main`; committing straight to `main` is quicker, but a broken change lands first and gets fixed after. This decides how much of the next section applies.
+2. **Track work in GitHub Issues, or somewhere else?** Still open. Issues and Projects are on. If work is tracked elsewhere, turning them off avoids a second to-do list nobody reads.
 
 ## Branch protection and pull requests
 
@@ -63,9 +63,9 @@ Settings → Actions → General. These are set on the org and inherited by the 
 |---|---|---|
 | Dependency graph, Dependabot alerts | on | Alerts on known-vulnerable dependencies. |
 | Dependabot security updates | off | They skip Dependabot's `cooldown`, so they'd propose releases hours old ([`strategy-security.md`](strategy-security.md) → Dependencies). |
-| Secret scanning and push protection | on, with validity checks, extended metadata and non-provider patterns | Push protection blocks a commit containing a recognized secret before it reaches GitHub. |
+| Secret scanning and push protection | on | Push protection blocks a commit containing a recognized secret before it reaches GitHub. The org configuration also enables validity checks and non-provider patterns, but the repo reports both as disabled. |
 | Private vulnerability reporting | on | Gives outside reporters a private channel on the Security tab. |
-| Code scanning | CodeQL default setup | Default setup needs no workflow file. It has no languages to scan until the repo has code or workflow files. |
+| Code scanning | CodeQL default setup, for JavaScript/TypeScript and GitHub Actions | Default setup needs no workflow file. On a pull request, its **CodeQL** check fails while the change adds an open alert; a false positive is dismissed on the alert (Security → Code scanning), which turns the check green. |
 
 ### Critical fast lane
 

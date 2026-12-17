@@ -6,29 +6,21 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
-## 2026-12-17 | James (with Opus 5.5) | Server errors are logged with their causes
+## 2026-12-17 | James (with Opus 5.5) | Live on workers.dev: a push to main migrates and deploys
 
-As in limicon-app, `handleError` logs each server error to Workers Logs as one event with method, path and cause chain (`describeError`), without query text or parameters. A database failure now says why it failed. Nothing alerts anyone yet (`config-cloudflare.md` → The Worker).
+`M0`–`M7` are live at https://lume-app.lumenetwork.workers.dev. Commits go straight to `main` for now; once CI passes, each push applies new migrations, which are then fixed, and deploys (`process-deploy.md`). Errors and failed sends land in Workers Logs with their causes. No backups yet.
 
 ## 2026-12-17 | James (with Opus 5.5) | Sign-in links work in any browser and survive link scanners
 
-As in is-app, the sign-in email links to `/auth/callback` with a token hash verified by `verifyOtp`, behind a self-submitting page that email scanners don't trigger. Invites ride in the link. The hosted project needs the template and redirect URLs (`config-supabase.md` → Sign-in email).
+As in is-app, the sign-in email links to `/auth/callback` with a token hash verified by `verifyOtp`, behind a self-submitting page that email scanners don't trigger. Invites ride in the link. The hosted project has the same template and wildcard redirect URLs; after editing `sign-in.html`, paste it there too (`config-supabase.md` → Sign-in email).
 
 ## 2026-12-17 | James (with Opus 5.5) | Sample data for local development
 
 `npm run db:seed` fills local Supabase with an Admin (`ada@example.org`), members, a pending applicant, an unclaimed archive record, an invite, desires and events. It refuses any database but this computer's and can run again safely. README → Running the whole app locally.
 
-## 2026-12-17 | James (with Opus 5.5) | A push to main migrates and deploys
-
-CI's `deploy` job, as in limicon-app, applies new migrations with `supabase db push` and then runs `wrangler deploy` after a push to `main` passes the tests. An applied migration is fixed: change the schema with a new one. It needs the `production` environment's secrets first (`process-deploy.md`).
-
 ## 2026-12-17 | James (with Opus 5.5) | Deleting an account keeps what others share
 
 Deleting a member's sign-in account sets their events' host, desires' author, sent invites and role audit entries to null, so others' RSVPs, votes, comments and history survive. Photo keys must name a `media_objects` row. `supabase/tests/account-deletion.test.ts` checks both; run `npm run db:reset` locally.
-
-## 2026-12-16 | James (with Opus 5.5) | Hyperdrive connects the Worker to Supabase, on Workers Free
-
-`lume-db` reaches Supabase's session pooler (pool size 30) with at most 20 connections and caching off, as limicon-app does. Workers Free includes Hyperdrive, with 100,000 queries a day; upgrade only near that limit (`config-cloudflare.md`).
 
 ## 2026-12-16 | James (with Opus 5.5) | Postmark streams: outbound, notifications-stream, broadcast
 

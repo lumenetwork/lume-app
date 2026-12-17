@@ -2,7 +2,7 @@
 
 How an agent turns working-tree changes into a commit. A human reviews each commit before it's pushed.
 
-Commits go straight to `main` until the team decides on pull requests ([`config-github.md`](config-github.md) → Decisions open).
+Commits go straight to `main` for now; the team will move to pull requests later ([`config-github.md`](config-github.md) → Decisions). A push to `main` deploys to the live app once CI passes ([`process-deploy.md`](process-deploy.md)), so pushing is shipping.
 
 Write to the human in plain language; they may not know git. Include your recommendation when sensible.
 

@@ -1,6 +1,6 @@
 # Supabase
 
-The hosted Supabase project behind lume-app's database and sign-in. limicon-app's `docs/config-supabase.md` covers the settings lume-app will add as it's built, such as sign-in URLs ([`reference-limiconapp.md`](reference-limiconapp.md)).
+The hosted Supabase project behind lume-app's database and sign-in.
 
 ## Where things live
 
@@ -8,9 +8,9 @@ The hosted Supabase project behind lume-app's database and sign-in. limicon-app'
 |---|---|---|
 | Organization | **Lume Network** | Owned by James's own Supabase login. |
 | Members | Naryan, as Developer | |
-| Project | `lume-app` (`qeqgrbrmwoumfsxzemjw`), `us-east-1` | Free plan, Nano compute. The Worker will be placed in `aws:us-east-1`, next to it. |
+| Project | `lume-app` (`qeqgrbrmwoumfsxzemjw`), `us-east-1` | Free plan, Nano compute. The Worker is placed in `aws:us-east-1`, next to it. |
 | Data API | Off | Only server code reaches the tables, through Hyperdrive ([`strategy-security.md`](strategy-security.md) → How access works). |
-| Automatic row-level security | On, through the event trigger `ensure_rls` | Supabase's documented trigger ([Event Triggers](https://supabase.com/docs/guides/database/postgres/event-triggers)), run in the SQL Editor. It enables RLS on each new table in `public`; tables in other schemas, and possibly tables an extension creates, need it by hand. The repo's first migration should create the same trigger, so local Supabase matches. |
+| Automatic row-level security | On, through the event trigger `ensure_rls` | Supabase's documented trigger ([Event Triggers](https://supabase.com/docs/guides/database/postgres/event-triggers)), run in the SQL Editor. It enables RLS on each new table in `public`; tables in other schemas, and possibly tables an extension creates, need it by hand. The repo's first migration (`20261215000000_foundation_rls.sql`) creates the same trigger when it's missing, so local Supabase matches. |
 
 The database password is in James's password manager and in Hyperdrive's `lume-db` configuration ([`config-cloudflare.md`](config-cloudflare.md)). It also goes into `SUPABASE_DB_URL`, the secret CI migrates with ([Changing the database password](#changing-the-database-password)); [`strategy-security.md`](strategy-security.md) → Secrets lists where it lives.
 
@@ -67,5 +67,5 @@ notify pgrst;
 ## Free plan limits
 
 - **Pausing.** Supabase pauses a Free project after about a week of little database activity.
-- **No automatic backups.** Before real member data goes in, move to Pro (daily backups kept 7 days) or run scheduled `pg_dump` backups.
+- **No automatic backups.** Real member data went in on 2026-12-17 with none in place: move to Pro (daily backups kept 7 days) or run scheduled `pg_dump` backups ([`strategy-security.md`](strategy-security.md) → Known gaps).
 - **Sign-in email.** The built-in sender reaches only members of the Supabase organization, about two emails an hour. Members' sign-in email goes through Postmark as Supabase's SMTP sender, from `admin@lumenetwork.org` (Authentication → Emails → SMTP Settings; [`config-postmark.md`](config-postmark.md)). The email rate limit, under Authentication → Rate Limits, is 150 an hour.

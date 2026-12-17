@@ -2,15 +2,16 @@
 
 How lume-app keeps data and accounts safe, in one place: what guards each kind of request, where every secret lives, what's reachable without signing in, and the known gaps. Check a new feature against [When adding something](#when-adding-something).
 
-Status: foundation security, Postmark webhook auth, and `M2` identity/access plumbing are in code—`ensure_rls` + `rls-backstop.test.ts`, `servicesMiddleware` (CSP nonces + security headers + `@supabase/ssr` session verification), `requireActiveMember`/`requireOnboardedMember`/`requireAdmin`, `HttpOnly` `SameSite=Lax` invite cookies, `user_archive` isolation, Turnstile verification, and `/media/:key` magic-byte & scope checks.
-
 ## How access works
 
 - **The database.** Only server code reaches Postgres, through Hyperdrive. Row-level security is on for every table with no policies, and Supabase's Data API is off, so nothing else can read the tables. A test fails if a table lacks row-level security or gains a policy.
 - **Who's asking.** Middleware verifies the Supabase session on every request. Route middleware then gates each area, such as the members' app and the admin pages.
 - **Each object.** Loaders and actions check the viewer may see or change the specific row, not just the area.
 - **Other sites' forms.** The session cookie is `SameSite=Lax`, so a form another site posts here arrives signed out.
-- **What browsers may do.** Every response carries security headers, including a CSP that runs only the app's own scripts.
+- **What browsers may do.** Every response carries security headers, including a CSP that runs only the app's own scripts, plus Turnstile's.
+- **Bots and floods.** Sign-in, sign-up, join and Contact need a Turnstile token, which must have been earned on the hostname the form was posted to, and are rate-limited per network ([`config-cloudflare.md`](config-cloudflare.md) → Bot check).
+- **Uploads.** Uploads are checked by their bytes, not their names, and `/media/<key>` serves a file only to whoever may see it.
+- **Sign-in links.** They're single-use and expire in an hour; the token is spent only by a form the opened page submits, so email scanners can't use it up ([`config-supabase.md`](config-supabase.md) → Sign-in email).
 
 ## Secrets
 
@@ -51,7 +52,13 @@ Every way a dependency version changes keeps a 3-day quarantine on new releases,
 
 ## Known gaps
 
-None recorded yet.
+- **No database backups.** The Supabase Free plan has none, and real member data is in it ([`config-supabase.md`](config-supabase.md) → Free plan limits).
+- **No alerts.** Errors and failed email sends are logged to Workers Logs for 7 days, but nothing tells anyone ([`config-cloudflare.md`](config-cloudflare.md) → Logs).
+- **Personal data kept indefinitely.** Expired sign-up drafts (`application_drafts`) and Contact form messages (`contact_submissions`) are never deleted.
+- **Changes aren't audited.** Members' writes set `app.actor` (`app/lib/db.server.ts`), but nothing records it; only role changes are logged, in `role_audit_log`.
+- **Unused uploads stay in R2.** A replaced or never-saved photo keeps its file and `media_objects` row.
+- **Imported legacy text is untrusted.** Old forum posts and bios keep their original HTML in `raw_html`; render them escaped, or sanitized, never as raw HTML.
+- **workers.dev is public.** Anyone can reach the app at https://lume-app.lumenetwork.workers.dev, by choice, and it stays reachable there after lumenetwork.org moves to it; it's kept out of search engines.
 
 ## When adding something
 

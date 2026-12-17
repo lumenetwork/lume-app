@@ -23,7 +23,7 @@ lume-app is Lume Network's public website (lumenetwork.org) and its members' app
 Each entry names the work that calls for reading the doc.
 
 - [`devjournal.md`](docs/devjournal.md): catching up on significant code changes and architectural decisions, or adding an entry.
-- [`config-cloudflare.md`](docs/config-cloudflare.md): the Cloudflare account, its members and plan, or the workers.dev address.
+- [`config-cloudflare.md`](docs/config-cloudflare.md): the Cloudflare account, its members and plan, the workers.dev address, Hyperdrive, R2, Turnstile, reading the Worker's logs, or the CI deploy token.
 - [`config-dns.md`](docs/config-dns.md): lumenetwork.org's DNS records, email authentication (SPF, DKIM, DMARC), or the move to Cloudflare and its follow-up checks.
 - [`config-github.md`](docs/config-github.md): GitHub settings, branch protection, CI, Dependabot.
 - [`config-postmark.md`](docs/config-postmark.md): the Postmark account that sends sign-in email, its plan and limits, or its sending domain.
