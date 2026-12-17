@@ -42,7 +42,11 @@ export default function MembersLayout({ loaderData }: Route.ComponentProps) {
           </Link>
 
           <div className="flex items-center gap-4 text-sm">
-            {loaderData.isAdmin && <span className="tag">Admin</span>}
+            {loaderData.isAdmin && (
+              <Link to="/admin/dashboard" className="tag no-underline">
+                Admin
+              </Link>
+            )}
             <Link to="/" className="font-medium text-ink no-underline hover:text-accent">
               Public website
             </Link>

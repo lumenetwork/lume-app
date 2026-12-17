@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-17 | James (with Opus 5.5) | Admins approve applications at /admin/applications
+
+The header's Admin tag links to `/admin/dashboard`. `/admin/applications` approves or declines sign-up applications: approving activates the member as `admin_approved` with a complimentary year and emails them to sign in; declining keeps them pending and `/pending` says so. Admin pages 404 for non-admins.
+
 ## 2026-12-17 | James (with Opus 5.5) | Live on workers.dev: a push to main migrates and deploys
 
 `M0`–`M7` are live at https://lume-app.lumenetwork.workers.dev. Commits go straight to `main` for now; once CI passes, each push applies new migrations, which are then fixed, and deploys (`process-deploy.md`). Errors and failed sends land in Workers Logs with their causes. No backups yet.

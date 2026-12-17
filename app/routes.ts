@@ -25,6 +25,9 @@ export default [
     route("invites", "routes/members/invites.tsx"),
     route("settings/profile", "routes/members/settings-profile.tsx"),
     route("settings/account", "routes/members/settings-account.tsx"),
+    // Admin pages 404 for everyone else (`requireAdmin`).
+    route("admin/dashboard", "routes/admin/dashboard.tsx"),
+    route("admin/applications", "routes/admin/applications.tsx"),
   ]),
 
   // The public website, with its header and footer.

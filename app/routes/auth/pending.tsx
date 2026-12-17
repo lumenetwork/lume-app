@@ -1,6 +1,7 @@
 import { Form, Link, redirect } from "react-router";
 
 import { servicesContext } from "~/context";
+import { getOwnApplicationStatus } from "~/lib/applications.server";
 import type { Route } from "./+types/pending";
 
 export function meta({}: Route.MetaArgs) {
@@ -15,18 +16,36 @@ export async function loader({ context }: Route.LoaderArgs) {
   if (access.status === "active") throw redirect(access.nextWelcomePath);
   if (access.status === "deactivated") throw redirect("/deactivated");
 
-  return { email: services.viewer.email };
+  const applicationStatus = await getOwnApplicationStatus(services.db(), services.viewer.userId);
+  return {
+    email: services.viewer.email,
+    declined: applicationStatus === "declined",
+    contactEmail: services.settings.contactEmail,
+  };
 }
 
 export default function PendingApplication({ loaderData }: Route.ComponentProps) {
   return (
     <div className="container-narrow py-12">
-      <h1 className="text-heading-1 font-medium text-brand-dark">Application under review</h1>
-      <p className="mt-4 text-ink">
-        Thank you for applying to join Lume Network{loaderData.email ? ` (${loaderData.email})` : ""}.
-        Our stewards review applications regularly and will email you as soon as your account is
-        activated.
-      </p>
+      {loaderData.declined ? (
+        <>
+          <h1 className="text-heading-1 font-medium text-brand-dark">Application not approved</h1>
+          <p className="mt-4 text-ink">
+            Thank you for applying to join Lume Network{loaderData.email ? ` (${loaderData.email})` : ""}.
+            Our stewards weren't able to approve your application. If you have questions, write to{" "}
+            <a href={`mailto:${loaderData.contactEmail}`}>{loaderData.contactEmail}</a>.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 className="text-heading-1 font-medium text-brand-dark">Application under review</h1>
+          <p className="mt-4 text-ink">
+            Thank you for applying to join Lume Network{loaderData.email ? ` (${loaderData.email})` : ""}.
+            Our stewards review applications regularly and will email you as soon as your account is
+            activated.
+          </p>
+        </>
+      )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
         <Link to="/" className="btn no-underline">
           Back to home
