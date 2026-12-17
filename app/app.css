@@ -214,6 +214,17 @@
         color var(--duration-fast) var(--ease-out),
         border-color var(--duration-fast) var(--ease-out),
         transform var(--duration-fast) var(--ease-out);
+      position: relative;
+
+      /* Pressing shrinks the button from its hover size, which would pull its edge out from under
+         a pointer pressed near it, so the release lands outside and the browser sends no click.
+         This invisible margin keeps the pressed button's hit area at least as big as the hovered
+         button's. */
+      &::before {
+        content: "";
+        position: absolute;
+        inset: calc((var(--hover-scale) / var(--press-scale) - 1) * -50% - 1px);
+      }
 
       &:hover {
         transform: scale(var(--hover-scale));
