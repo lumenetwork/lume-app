@@ -29,7 +29,7 @@ Each entry names the work that calls for reading the doc.
 - [`config-postmark.md`](docs/config-postmark.md): the Postmark account that sends sign-in email, its plan and limits, or its sending domain.
 - [`config-supabase.md`](docs/config-supabase.md): the Supabase organization and project, its members and region, the Free plan's limits, applying migrations to the hosted database, or changing its password.
 - [`process-commit.md`](docs/process-commit.md): making a commit.
-- [`process-deploy.md`](docs/process-deploy.md): how a push to `main` goes live, what must exist before the first deploy, a failed deploy or rollback, or deploying by hand.
+- [`process-deploy.md`](docs/process-deploy.md): how a push to `main` goes live, the secrets and settings deploys need, a failed deploy or rollback, or deploying by hand.
 - [`reference-iswebapp.md`](docs/reference-iswebapp.md): borrowing conventions, patterns or tooling from the IS Web App (`is-app`).
 - [`reference-limiconapp.md`](docs/reference-limiconapp.md): borrowing stack setup, patterns or tooling from limicon-app, which runs on the same Cloudflare and Supabase stack.
 - [`Lume Transformation Architecture.pdf`](docs/Lume%20Transformation%20Architecture.pdf): visual map of the platform's roles, modules, and flows.
