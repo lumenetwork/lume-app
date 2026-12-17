@@ -45,7 +45,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.2",
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@playwright/test": "^1.66.0",
     "@react-router/dev": "^8.5.4",
     "@tailwindcss/vite": "^4.3.5",
