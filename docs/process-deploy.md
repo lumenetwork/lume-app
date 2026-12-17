@@ -10,7 +10,9 @@ CI runs for `main` go one at a time, in push order. A newer push replaces a run 
 
 ### Before the first deploy
 
-The job uses GitHub's `production` environment, with `CLOUDFLARE_API_TOKEN` and `SUPABASE_DB_URL` ([`config-github.md`](config-github.md) → Environments); both are set. The Worker also needs its secrets, set once with `npx wrangler secret put`, and the public settings in `wrangler.jsonc` `vars`, or it goes live half-configured. In place: `TURNSTILE_SECRET_KEY`, `TURNSTILE_SITE_KEY` and `SUPABASE_PUBLISHABLE_KEY`. Still missing: `POSTMARK_SERVER_TOKEN` and `POSTMARK_WEBHOOK_AUTH`.
+The job uses GitHub's `production` environment, with `CLOUDFLARE_API_TOKEN` and `SUPABASE_DB_URL` ([`config-github.md`](config-github.md) → Environments); both are set. The Worker also needs its secrets, set once with `npx wrangler secret put`, and the public settings in `wrangler.jsonc` `vars`, or it goes live half-configured. All are in place: `TURNSTILE_SECRET_KEY`, `POSTMARK_SERVER_TOKEN` and `POSTMARK_WEBHOOK_AUTH` as Worker secrets, and `TURNSTILE_SITE_KEY` and `SUPABASE_PUBLISHABLE_KEY` in `vars`.
+
+After the first deploy: add Postmark's suppression webhook, which Postmark won't save until the route answers ([`config-postmark.md`](config-postmark.md)), and make the first Admin.
 
 ### Migration dates
 

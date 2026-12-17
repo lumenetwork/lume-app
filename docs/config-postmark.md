@@ -16,10 +16,11 @@ The app names streams by their IDs ([`app/lib/email-choices.ts`](../app/lib/emai
 
 Notifications have their own stream because they're the email members are likeliest to mark as spam, and a spam complaint can't be lifted through Postmark's API. Postmark's Suppressions API is organised by stream, so a complaint there should leave that member's sign-in email alone, but its docs don't say so outright.
 
-The app sends through the API with a Server API token, which reaches every stream on the server. It isn't set up yet:
+The app sends through the API with the server's Server API token, which reaches every stream on the server:
 
 - **`POSTMARK_SERVER_TOKEN`**, a Worker secret. Without it, a deployed Worker fails every send; only local development and tests record email in an in-memory outbox instead.
-- **The SubscriptionChange webhook,** on each stream, pointing at `/webhooks/postmark/suppressions` with Basic auth credentials that match the `POSTMARK_WEBHOOK_AUTH` Worker secret. A suppression on `notifications-stream` or `broadcast` turns off the member's matching email choices.
+- **`POSTMARK_WEBHOOK_AUTH`**, a Worker secret: the `username:password` the suppression webhook must send.
+- **The SubscriptionChange webhook,** on each of the three streams, pointing at `https://lume-app.lumenetwork.workers.dev/webhooks/postmark/suppressions` (lumenetwork.org once the domain moves) with Postmark's basic auth fields set to that username and password. Postmark tests the URL when the webhook is saved, so it can be added only once a deploy serves that route; it isn't added yet. A suppression on `notifications-stream` or `broadcast` turns off the member's matching email choices.
 
 ## Account
 
