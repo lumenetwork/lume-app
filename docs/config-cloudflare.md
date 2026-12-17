@@ -18,6 +18,8 @@ Where lume-app runs on Cloudflare, and who can manage it.
 
 The app is one Worker, `lume-app`, configured in [`wrangler.jsonc`](../wrangler.jsonc), which pins the account ID, targets `aws:us-east-1` next to Supabase, and binds `HYPERDRIVE` (Supabase session pooler), `MEDIA` (R2 bucket `lume-media`), `FORM_LIMITER`, and `AUTH_LIMITER` with Workers Logs and Traces enabled. CI deploys it on each push to `main` ([`process-deploy.md`](process-deploy.md)); `npm run deploy` deploys by hand with your own `npx wrangler login`, whose sign-in must include the Lume Network account.
 
+Errors show up in Workers Logs (the Worker's **Logs** tab), and in the dev server's terminal locally. `handleError` in [`app/entry.server.tsx`](../app/entry.server.tsx) logs each server error as one event with its method, path and cause chain, through `describeError` ([`app/lib/log-error.ts`](../app/lib/log-error.ts)), which leaves out query text and parameters so members' data stays out of the logs. Error responses such as 404 and 405 are logged as warnings, and requests the visitor abandoned aren't logged. Nothing alerts anyone: someone has to look.
+
 ## Deploy token
 
 CI deploys with `CLOUDFLARE_API_TOKEN`, a secret in GitHub's `production` environment ([`config-github.md`](config-github.md) → Environments). It's to be an account-owned API token, `lume-app GitHub deploy` (**Manage Account → Account API Tokens**), from the **Edit Cloudflare Workers** template plus **Hyperdrive Read**, with no expiry and no IP filter. That's limicon-app's deploy token, whose template permissions cover Workers scripts and routes, KV, R2, Workers logs and account settings. Not created yet.

@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-17 | James (with Opus 5.5) | Server errors are logged with their causes
+
+As in limicon-app, `handleError` logs each server error to Workers Logs as one event with method, path and cause chain (`describeError`), without query text or parameters. A database failure now says why it failed. Nothing alerts anyone yet (`config-cloudflare.md` → The Worker).
+
 ## 2026-12-17 | James (with Opus 5.5) | Sign-in links work in any browser and survive link scanners
 
 As in is-app, the sign-in email links to `/auth/callback` with a token hash verified by `verifyOtp`, behind a self-submitting page that email scanners don't trigger. Invites ride in the link. The hosted project needs the template and redirect URLs (`config-supabase.md` → Sign-in email).

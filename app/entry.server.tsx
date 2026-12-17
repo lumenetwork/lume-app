@@ -2,12 +2,13 @@
  * React Router's server entry for Cloudflare Workers, injecting the per-response CSP nonce
  * (`app/lib/security-headers.ts`) onto inline scripts emitted during SSR.
  */
-import type { EntryContext, RouterContextProvider } from "react-router";
-import { ServerRouter } from "react-router";
+import type { EntryContext, HandleErrorFunction, RouterContextProvider } from "react-router";
+import { isRouteErrorResponse, ServerRouter } from "react-router";
 import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
 
 import { type RequestServices, servicesContext } from "~/context";
+import { describeError } from "~/lib/log-error";
 import { applySecurityHeaders, createNonce } from "~/lib/security-headers";
 
 function servicesOf(loadContext: RouterContextProvider): RequestServices | null {
@@ -17,6 +18,21 @@ function servicesOf(loadContext: RouterContextProvider): RequestServices | null 
     return null;
   }
 }
+
+/**
+ * Logs each error React Router catches on the server, with its causes, as one event in Workers
+ * Logs (and the dev server's terminal locally).
+ */
+export const handleError: HandleErrorFunction = (error, { request }) => {
+  // React Router aborts requests the visitor left, such as a navigation they clicked away from.
+  if (request.signal.aborted) return;
+  const { pathname } = new URL(request.url);
+  if (isRouteErrorResponse(error)) {
+    console.warn({ status: error.status, method: request.method, path: pathname });
+    return;
+  }
+  console.error({ method: request.method, path: pathname, error: describeError(error) });
+};
 
 export const streamTimeout = 5_000;
 
@@ -50,8 +66,9 @@ export default async function handleRequest(
       signal: AbortSignal.timeout(streamTimeout + 1000),
       onError(error: unknown) {
         responseStatusCode = 500;
+        // Errors while the shell renders reject and reach handleError; these come later.
         if (shellRendered) {
-          console.error(error);
+          console.error({ path: new URL(request.url).pathname, error: describeError(error) });
         }
       },
     },
