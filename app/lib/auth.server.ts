@@ -2,6 +2,7 @@ import { data, redirect } from "react-router";
 
 import type { Viewer, ViewerAccess } from "~/context";
 import type { Db } from "~/lib/db.server";
+import { authErrorDetail, type RecordAuthEvent } from "~/lib/auth-events.server";
 import { EMAIL_LINK_TYPE } from "~/lib/email-link";
 import { readInviteCookie } from "~/lib/invites.server";
 import { transferArchiveOwnership } from "~/lib/legacy-import.server";
@@ -84,12 +85,15 @@ export async function getViewerAccess(sql: Db, viewer: Viewer): Promise<ViewerAc
 
 /**
  * Starts Magic Link, 6-digit OTP verification, or Google OAuth sign-in. Where the member goes
- * afterwards isn't passed along: `resolvePostSignIn` works it out from who they are.
+ * afterwards isn't passed along: `resolvePostSignIn` works it out from who they are. Records each
+ * sign-in email sent or refused and each 6-digit code tried in `auth_events`; Google's outcome is
+ * recorded where it lands, at `/auth/callback`.
  */
 export async function startSignInOrOtp(
   request: Request,
   form: FormData,
   supabase: SupabaseClient | null,
+  record: RecordAuthEvent,
 ) {
   if (!supabase) {
     return data(
@@ -124,6 +128,7 @@ export async function startSignInOrOtp(
   if (intent === "verify_otp") {
     const token = String(form.get("token") ?? "").trim();
     if (!/^\d{6}$/.test(token)) {
+      await record({ kind: "sign_in", method: "email_code", outcome: "failed", email, detail: "malformed_code" });
       return data(
         { error: "Enter the 6-digit code from your email.", sentTo: email },
         { status: 400 },
@@ -135,11 +140,19 @@ export async function startSignInOrOtp(
       type: "email",
     });
     if (error || !verified.user) {
+      await record({
+        kind: "sign_in",
+        method: "email_code",
+        outcome: "failed",
+        email,
+        detail: authErrorDetail(error) ?? "no_user",
+      });
       return data(
         { error: "That code didn't match or expired. Request a new link and try again.", sentTo: email },
         { status: 400 },
       );
     }
+    await record({ kind: "sign_in", method: "email_code", outcome: "succeeded", email, userId: verified.user.id });
     return { verifiedUser: verified.user };
   }
 
@@ -153,6 +166,12 @@ export async function startSignInOrOtp(
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: emailRedirect.toString() },
+  });
+  await record({
+    kind: "link_requested",
+    outcome: error ? "failed" : "succeeded",
+    email,
+    detail: authErrorDetail(error),
   });
   if (error) {
     return data(

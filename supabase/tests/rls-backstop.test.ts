@@ -173,6 +173,10 @@ describeDb("row-level security backstop", () => {
         insert into public.contact_submissions (first_name, last_name, email, message)
         values ('Ada', 'Lovelace', 'ada@example.org', 'Hello from the test suite.')
       `;
+      await tx`
+        insert into public.auth_events (kind, method, outcome, email, user_id)
+        values ('sign_in', 'email_link', 'succeeded', 'rls-test@example.org', ${user!.id})
+      `;
       const [desire, relatedDesire] = await tx<{ id: string }[]>`
         insert into public.desires (author_id, title)
         values (${user!.id}, 'Probe desire'), (${other!.id}, 'Related probe desire')

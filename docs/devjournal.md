@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-17 | James (with Opus 5.5) | Sign-in and claim attempts are kept in auth_events
+
+Each sign-in email sent or refused, each link, code or Google sign-in verified or failed, and each claim, with email, outcome and Supabase's error code, goes in `auth_events`. Record new sign-in paths with `services.recordAuthEvent`. Nothing deletes old rows yet.
+
 ## 2026-12-17 | James (with Opus 5.5) | Any Admin can grant or remove Admin
 
 `/admin/dashboard` lists the Admins and grants Admin to any active member. Any Admin can now remove it from any other, with a reason in `role_audit_log`; only the last active Admin is protected (`checkRoleChange`, PRD Admin row). Before, Admins could remove it only from themselves.

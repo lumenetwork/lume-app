@@ -2,6 +2,7 @@ import { env, waitUntil } from "cloudflare:workers";
 import { redirect, type MiddlewareFunction } from "react-router";
 
 import { servicesContext, type Viewer, type ViewerAccess } from "~/context";
+import { authEventRecorder } from "~/lib/auth-events.server";
 import { getViewerAccess, VISITOR_ACCESS } from "~/lib/auth.server";
 import { asActor, createDb, type Db } from "~/lib/db.server";
 import { describeSendFailure, type PostmarkMessage, sendPostmarkEmail } from "~/lib/postmark.server";
@@ -101,6 +102,7 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
     access,
     media: env.MEDIA,
     verifyTurnstile,
+    recordAuthEvent: authEventRecorder(db),
     sendEmail,
     settings: {
       googleSignInEnabled: optionalEnv("GOOGLE_SIGN_IN_ENABLED") === "true",

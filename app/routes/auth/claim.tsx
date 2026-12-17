@@ -59,6 +59,13 @@ export async function action({ request, context }: Route.ActionArgs) {
     { userId: services.viewer.userId, email: services.viewer.email ?? "" },
     parsed.value,
   );
+  await services.recordAuthEvent({
+    kind: "claim",
+    outcome: result.ok ? "succeeded" : "failed",
+    email: services.viewer.email,
+    userId: services.viewer.userId,
+    detail: result.ok ? null : result.error,
+  });
   if (!result.ok) {
     return data({ claimError: result.error }, { status: 400 });
   }

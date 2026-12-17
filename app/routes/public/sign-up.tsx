@@ -40,7 +40,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const intent = String(form.get("intent") ?? "apply");
 
   if (intent === "verify_otp") {
-    const outcome = await startSignInOrOtp(request, form, services.supabase);
+    const outcome = await startSignInOrOtp(request, form, services.supabase, services.recordAuthEvent);
     if ("verifiedUser" in outcome) {
       const nextPath = await resolvePostSignIn(services.db(), outcome.verifiedUser, {
         notifyAdminOnApplication: async (name, email) => {
@@ -76,7 +76,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const otpForm = new FormData();
     otpForm.set("intent", "email");
     otpForm.set("email", email);
-    await startSignInOrOtp(request, otpForm, services.supabase);
+    await startSignInOrOtp(request, otpForm, services.supabase, services.recordAuthEvent);
     return data({ recognizedArchiveEmail: email, sentTo: email });
   }
 
@@ -120,7 +120,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const otpForm = new FormData();
   otpForm.set("intent", "email");
   otpForm.set("email", email);
-  const sent = await startSignInOrOtp(request, otpForm, services.supabase);
+  const sent = await startSignInOrOtp(request, otpForm, services.supabase, services.recordAuthEvent);
   if (!("verifiedUser" in sent) && sent.data.error) return sent;
   return data({ sentTo: email });
 }

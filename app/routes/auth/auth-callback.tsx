@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { redirect } from "react-router";
 
 import { servicesContext } from "~/context";
+import { authErrorDetail } from "~/lib/auth-events.server";
 import { readEmailLink } from "~/lib/email-link";
 import { normalizeInviteCode } from "~/lib/invites";
 import { readInviteCookie } from "~/lib/invites.server";
@@ -27,7 +28,23 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const services = context.get(servicesContext);
     if (!services.supabase) throw redirect("/sign-in?error=link");
     const { data, error } = await services.supabase.auth.exchangeCodeForSession(code);
-    if (error || !data.user) throw redirect("/sign-in?error=link");
+    if (error || !data.user) {
+      await services.recordAuthEvent({
+        kind: "sign_in",
+        method: "pkce",
+        outcome: "failed",
+        detail: authErrorDetail(error) ?? "no_user",
+      });
+      throw redirect("/sign-in?error=link");
+    }
+    await services.recordAuthEvent({
+      kind: "sign_in",
+      // Google, or an email link from before the token-hash template.
+      method: data.user.app_metadata?.provider === "google" ? "google" : "email_link",
+      outcome: "succeeded",
+      email: data.user.email,
+      userId: data.user.id,
+    });
     return completeSignIn(request, services, data.user, readInviteCookie(request));
   }
 
@@ -47,7 +64,22 @@ export async function action({ request, context }: Route.ActionArgs) {
     token_hash: link.tokenHash,
     type: link.type,
   });
-  if (error || !data.user) throw redirect("/sign-in?error=link", 303);
+  if (error || !data.user) {
+    await services.recordAuthEvent({
+      kind: "sign_in",
+      method: "email_link",
+      outcome: "failed",
+      detail: authErrorDetail(error) ?? "no_user",
+    });
+    throw redirect("/sign-in?error=link", 303);
+  }
+  await services.recordAuthEvent({
+    kind: "sign_in",
+    method: "email_link",
+    outcome: "succeeded",
+    email: data.user.email,
+    userId: data.user.id,
+  });
 
   const invite = normalizeInviteCode(form.get("invite")) ?? readInviteCookie(request);
   return completeSignIn(request, services, data.user, invite, 303);

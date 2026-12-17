@@ -1,5 +1,6 @@
 import { createContext } from "react-router";
 
+import type { RecordAuthEvent } from "~/lib/auth-events.server";
 import type { Db } from "~/lib/db.server";
 import type { MediaAccessPrincipal } from "~/lib/media";
 import type { PostmarkMessage, SendEmailResult } from "~/lib/postmark.server";
@@ -25,6 +26,8 @@ export type RequestServices = {
   media: R2Bucket;
   /** Verifies Turnstile and rate limits for public form or auth POSTs. */
   verifyTurnstile: (token: unknown, bucket?: ProtectBucket) => Promise<TurnstileCheckResult>;
+  /** Records a sign-in or claim attempt in `auth_events`. Never throws. */
+  recordAuthEvent: RecordAuthEvent;
   /** Sends an email via Postmark on an explicit stream (or local outbox when unkeyed). */
   sendEmail: (message: Omit<PostmarkMessage, "from"> & { from?: string }) => Promise<SendEmailResult>;
   settings: {

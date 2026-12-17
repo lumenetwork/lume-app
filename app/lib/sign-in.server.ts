@@ -38,7 +38,7 @@ export async function signInFormAction(request: Request, services: RequestServic
     }
   }
 
-  const outcome = await startSignInOrOtp(request, form, services.supabase);
+  const outcome = await startSignInOrOtp(request, form, services.supabase, services.recordAuthEvent);
   if ("verifiedUser" in outcome) {
     return completeSignIn(request, services, outcome.verifiedUser, readInviteCookie(request));
   }
