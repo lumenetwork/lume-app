@@ -135,7 +135,7 @@ Provision these external resources before deploying the corresponding phase to p
 
 #### M1: Postmark Multi-Stream Client & Public Website Wiring (`PUB-1..4`, `EML-1..2`)
 
-- **PRD scope:** Multi-stream Postmark sending, suppression webhook sync, Turnstile-protected Contact form, session-aware Login/Members entry point.
+- **PRD scope:** Multi-stream Postmark sending, suppression webhook sync, Turnstile-protected Contact form, session-aware Sign in/Dashboard entry point.
 - **Prerequisites:** `M0`.
 - **Sibling port sources:**
   - `../limicon-app/docs/config-postmark.md`
@@ -147,7 +147,7 @@ Provision these external resources before deploying the corresponding phase to p
   1. Implement `postmark.server.ts` requiring an explicit `MessageStream` (`outbound`, `notifications-stream`, `broadcast`) on every send, validating addresses pre-flight, and capturing emails to an in-memory dev log when unkeyed in local development and tests only.
   2. Build `/webhooks/postmark-suppressions` with Basic Auth verification and idempotent upsert into `email_suppressions`.
   3. Wire `app/routes/public/contact.tsx` POST action with Turnstile verification, rate limit, DB persistence, and Postmark relay.
-  4. Update `site-header.tsx` so signed-out visitors see `Login` (`/sign-in`) and signed-in members see `Dashboard` (`/dashboard`).
+  4. Update `site-header.tsx` so signed-out visitors see `Sign in` (`/sign-in`) and signed-in members see `Dashboard` (`/dashboard`).
 - **Tests & exit check:** Unit tests verify stream enforcement, address validation, and webhook idempotency; e2e smoke submits `/contact` with test Turnstile token and verifies local outbox capture.
 
 #### M2: Identity, Sociocratic Roles, Invites, Account Claiming & Onboarding (`AUTH-1..6`, `ONB-1..2`, `PAY-1..2`)
@@ -207,7 +207,7 @@ Provision these external resources before deploying the corresponding phase to p
   1. Port CHSF's `survey-schema` and `"Other - Describe below"` conditional reveal into `SurveyForm` shared across `/welcome` and `/settings/profile`.
   2. Add inline Admin Question Builder (`?editSurvey=1`) supporting label/help edits, ordering, soft-hide, adding options/questions, and safe option-rename remapping.
   3. Port avatar zoom/crop uploader (`photo-cropper.tsx` → R2 `/media/*`) and searchable organization affiliations + inline Org Create dialog.
-  4. Build `/members/:id` tabbed view (*About*, *Circles & Activity*, *Desires*) hiding empty sections and excluding `private_member_addresses` + login emails.
+  4. Build `/members/:id` tabbed view (*About*, *Circles & Activity*, *Desires*) hiding empty sections and excluding `private_member_addresses` + sign-in emails.
 - **Tests & exit check:** Unit tests verify survey validation and option-rename remapping; integration test confirms peer profile queries never return `private_member_addresses`; e2e updates profile, uploads avatar, and toggles preferences.
 
 #### M5: Friendly Directory, Force-Directed Network Map & Member Matching (`DIR-1..4`, `NET-1..6`, `MAT-1`)

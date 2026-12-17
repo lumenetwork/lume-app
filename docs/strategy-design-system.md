@@ -41,7 +41,7 @@ Inter, from `@fontsource-variable/inter`, at weight 500 for headings and 400 for
 
 ## Words
 
-Sentence case for headings, buttons and navigation ("Meet the board", "Log in"), with proper nouns kept: Lume Network, Converse, Share, Gather. Buttons are two or three words, verb first. Write the strapline as "Curiosity Loves Company". Write currency as US$72. No emoji.
+Sentence case for headings, buttons and navigation ("Meet the board", "Sign in"), with proper nouns kept: Lume Network, Converse, Share, Gather. Buttons are two or three words, verb first. Say "sign in" and "sign-in", never "log in" or "login". Write the strapline as "Curiosity Loves Company". Write currency as US$72. No emoji.
 
 ## Interaction and motion
 

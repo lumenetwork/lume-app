@@ -116,7 +116,7 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 - **PUB-1 Public pages:** Serves `Home`, `About`, `Board Members` (with individual bio routes), `Join Us`, and `Contact` inside the shared public header/footer layout, expanding in Phase 3 to showcase public Salon recordings and the Public Podcast directory.
 - **PUB-2 Search-engine gating:** Sends `X-Robots-Tag: noindex, nofollow` on every hostname except `lumenetwork.org` and `www.lumenetwork.org` (`app/lib/search-indexing.ts`) so staging and `workers.dev` deployments never appear in search results.
 - **PUB-3 Contact form:** Protected by Cloudflare Turnstile and per-IP Worker rate limiting (`checkSubmission` pattern), delivering inquiries via Postmark to Lume's official contact address and logging into the Admin Shared Inbox once enabled.
-- **PUB-4 Entry routing:** The header `Login` / `Members` action routes signed-out visitors to sign-in / claim-account and signed-in active members directly to `/dashboard`.
+- **PUB-4 Entry routing:** The header `Sign in` / `Dashboard` action routes signed-out visitors to sign-in / claim-account and signed-in active members directly to `/dashboard`.
 - **PUB-5 Admin site editing:** Admins edit public page copy and board bios in-place using the shared BlockNote section editor with version snapshots, eliminating code deploys for routine copy updates.
 
 ### 4.2 Authentication, Account Claiming & Onboarding (`AUTH`, `ONB`)
@@ -176,7 +176,7 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 
 - **DIR-1 Active-member Directory:** Grid of active, claimed, non-hidden member cards showing avatar, name, location, short bio, Circles, and key lineage/practice tags. Unclaimed `user_archive` rows are excluded.
 - **DIR-2 Search, filters & Organization toggle:** Instant search across name, bio, location (with `region-aliases.ts` smart regional expansion), Circle membership, and survey tags, plus a filter toggle to browse affiliated **Organizations** and their linked members.
-- **DIR-3 Detail drawer & quick actions:** Clicking any card opens a detail modal/drawer (login email never shown unless listed in "How to reach me") with 1-click **Send Message** and **Log / Update Connection**.
+- **DIR-3 Detail drawer & quick actions:** Clicking any card opens a detail modal/drawer (sign-in email never shown unless listed in "How to reach me") with 1-click **Send Message** and **Log / Update Connection**.
 - **DIR-4 Graceful fallbacks:** Empty bio/survey fields are omitted cleanly; missing avatars fall back to styled initials.
 - **NET-1 Force-directed SVG Network Map (`CHSF` port):**
   - Inline SVG graph powered by `d3-force` (`network-map-layout.ts` & `network-map-config.ts`): golden-angle spiral initial layout, radial fan-out for degree-1 leaves, outer "asteroid belt" for isolated nodes, top-K (`K=4`) backbone edge filtering, high-degree hub exclusion during physics with post-settle neighbor-centroid placement, Louvain community clustering, weighted spring physics across strengths 1–4, and deterministic sinusoidal ambient float.

@@ -33,7 +33,7 @@ function AccountLink({
       ? "Dashboard"
       : accountState === "signed_in"
         ? "Account"
-        : "Login";
+        : "Sign in";
 
   return (
     <Link to={to} onClick={onClick} className={`btn no-underline ${className}`}>

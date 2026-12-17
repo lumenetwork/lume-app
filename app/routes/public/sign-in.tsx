@@ -28,7 +28,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 
   return (
     <div className="container-narrow py-12">
-      <h1 className="text-heading-1 font-medium text-brand-dark">Sign in to Lume Network</h1>
+      <h1 className="text-heading-1 font-medium text-brand-dark">Sign in to the members&rsquo; area</h1>
       <p className="mt-3 text-ink">
         Enter your email and we'll send you a one-time sign-in link and code
         {loaderData.googleEnabled ? ", or continue with Google" : ""}. Returning Lume members are

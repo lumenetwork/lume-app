@@ -108,11 +108,11 @@ otp_expiry = 3600
 # it. The hosted project needs the same template (docs/config-supabase.md → Sign-in email).
 # Restart local Supabase (`npm run db:stop`, `npm run db:start`) after editing it.
 [auth.email.template.magic_link]
-subject = "Sign in to Lume Network"
+subject = "Lume Network sign-in"
 content_path = "./supabase/templates/sign-in.html"
 
 [auth.email.template.confirmation]
-subject = "Sign in to Lume Network"
+subject = "Lume Network sign-in"
 content_path = "./supabase/templates/sign-in.html"
 
 [auth.sms]

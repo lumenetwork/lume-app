@@ -46,7 +46,7 @@ test.describe("M2 auth, claiming, invites, and onboarding gates in workerd", () 
     page,
   }) => {
     await page.goto("/sign-in");
-    await expect(page.getByRole("heading", { name: "Sign in to Lume Network" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to the members’ area" })).toBeVisible();
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
 
     await page.goto("/claim");
