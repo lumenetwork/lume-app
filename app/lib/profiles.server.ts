@@ -414,7 +414,6 @@ export async function saveOwnProfileEditorData(
     }
 
     const displayName = `${profileInput.firstName} ${profileInput.lastName}`.trim();
-    const linksJson = JSON.stringify(profileInput.contactLinks);
 
     await tx`
       update public.profiles
@@ -428,7 +427,9 @@ export async function saveOwnProfileEditorData(
           introduction = ${profileInput.introduction},
           avatar_r2_key = ${verifiedAvatarKey},
           show_email = ${profileInput.showEmail},
-          contact_links = ${linksJson}::jsonb,
+          -- tx.json encodes the array once; a JSON.stringify'd string would be encoded again, as a
+          -- JSON string, which the column's array check rejects.
+          contact_links = ${tx.json(profileInput.contactLinks)},
           profile_completed_at = coalesce(profile_completed_at, now()),
           updated_at = now()
       where id = ${userId}
