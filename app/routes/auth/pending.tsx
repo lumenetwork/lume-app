@@ -47,7 +47,7 @@ export default function PendingApplication({ loaderData }: Route.ComponentProps)
         </>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-4">
-        <Link to="/" className="btn no-underline">
+        <Link to="/" draggable={false} className="btn no-underline">
           Back to home
         </Link>
         <Form method="post" action="/sign-out">

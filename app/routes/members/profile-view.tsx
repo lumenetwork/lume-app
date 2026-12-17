@@ -100,12 +100,13 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
 
           <div className="flex flex-wrap items-center gap-2">
             {isSelf ? (
-              <Link to="/settings/profile" className="btn">
+              <Link to="/settings/profile" draggable={false} className="btn">
                 Edit profile
               </Link>
             ) : (
               <Link
                 to={`/directory?selected=${encodeURIComponent(member.id)}`}
+                draggable={false}
                 className="btn btn-secondary btn-sm"
               >
                 Open in Directory

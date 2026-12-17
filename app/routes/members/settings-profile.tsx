@@ -165,12 +165,14 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           <span className="bg-accent px-3 py-1.5 text-white">Profile &amp; Survey</span>
           <Link
             to="/settings/account"
+            draggable={false}
             className="btn btn-secondary btn-sm"
           >
             Privacy &amp; Account
           </Link>
           <Link
             to={`/members/${profile.id}`}
+            draggable={false}
             className="btn btn-secondary btn-sm"
           >
             View My Public Profile

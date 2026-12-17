@@ -80,7 +80,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
             discover peers exploring similar questions.
           </p>
           <p className="mt-4">
-            <Link to="/directory" className="btn">
+            <Link to="/directory" draggable={false} className="btn">
               Browse directory
             </Link>
           </p>
@@ -93,7 +93,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
             overlay historical Alumni or affiliated organizations.
           </p>
           <p className="mt-4">
-            <Link to="/network" className="btn">
+            <Link to="/network" draggable={false} className="btn">
               Open Network Map
             </Link>
           </p>
@@ -106,7 +106,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
             away without waiting in the review queue.
           </p>
           <p className="mt-4">
-            <Link to="/invites" className="btn">
+            <Link to="/invites" draggable={false} className="btn">
               Manage invites
             </Link>
           </p>
@@ -119,11 +119,12 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
             Postmark email notification preferences.
           </p>
           <p className="mt-4 flex flex-wrap gap-3">
-            <Link to="/settings/profile" className="btn">
+            <Link to="/settings/profile" draggable={false} className="btn">
               Edit profile
             </Link>
             <Link
               to="/settings/account"
+              draggable={false}
               className="btn btn-secondary btn-sm"
             >
               Account settings

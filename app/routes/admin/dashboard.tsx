@@ -59,7 +59,7 @@ export default function AdminDashboard({ loaderData, actionData }: Route.Compone
           <h2 className="text-heading-3">Applications waiting</h2>
           <p className="mt-2 text-heading-1">{counts.pendingApplications}</p>
           <p className="mt-4">
-            <Link to="/admin/applications" className="btn">
+            <Link to="/admin/applications" draggable={false} className="btn">
               Review applications
             </Link>
           </p>

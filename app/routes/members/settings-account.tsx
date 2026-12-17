@@ -103,6 +103,7 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
       <div className="flex flex-wrap items-center gap-3 border-b border-border-subtle pb-4 text-sm font-medium">
         <Link
           to="/settings/profile"
+          draggable={false}
           className="btn btn-secondary btn-sm"
         >
           Profile &amp; Survey

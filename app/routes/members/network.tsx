@@ -329,7 +329,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
 
               {selectedNode.nodeKind === "member" && (
                 <div className="flex flex-wrap gap-2">
-                  <Link to={`/members/${selectedNode.id}`} className="btn">
+                  <Link to={`/members/${selectedNode.id}`} draggable={false} className="btn">
                     View full profile
                   </Link>
                   {selectedNode.id !== viewerId && (

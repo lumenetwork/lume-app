@@ -20,7 +20,7 @@ export function JoinCta() {
             New members are welcome! The standard annual contribution is US$72 for member access to all
             calls, forums, and gatherings.
           </p>
-          <Link to="/sign-up" className="btn">
+          <Link to="/sign-up" draggable={false} className="btn">
             Join Us
           </Link>
         </div>

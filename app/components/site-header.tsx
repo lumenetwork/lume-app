@@ -36,7 +36,7 @@ function AccountLink({
         : "Sign in";
 
   return (
-    <Link to={to} onClick={onClick} className={`btn no-underline ${className}`}>
+    <Link to={to} onClick={onClick} draggable={false} className={`btn no-underline ${className}`}>
       {label}
     </Link>
   );

@@ -84,10 +84,10 @@ export default function JoinByInvite({ loaderData, actionData }: Route.Component
             : "Open the unique invitation URL shared by a Lume member, or apply directly below."}
         </p>
         <div className="mt-6 flex flex-wrap gap-4">
-          <Link to="/sign-up" className="btn no-underline">
+          <Link to="/sign-up" draggable={false} className="btn no-underline">
             Apply to join
           </Link>
-          <Link to="/sign-in" className="btn no-underline">
+          <Link to="/sign-in" draggable={false} className="btn no-underline">
             Sign in
           </Link>
         </div>

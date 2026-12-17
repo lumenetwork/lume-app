@@ -502,7 +502,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
             )}
 
             <div className="flex flex-wrap gap-2 border-t border-border-subtle pt-4">
-              <Link to={`/members/${selectedMember.id}`} className="btn">
+              <Link to={`/members/${selectedMember.id}`} draggable={false} className="btn">
                 View full profile
               </Link>
               {selectedMember.id !== viewerId && (

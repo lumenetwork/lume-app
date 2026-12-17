@@ -33,7 +33,7 @@ export default function ApplyToJoin() {
         </p>
         <p>Sound like you?</p>
         <p>
-          <Link to="/sign-up" className="btn">
+          <Link to="/sign-up" draggable={false} className="btn">
             Join Lume Network
           </Link>
         </p>

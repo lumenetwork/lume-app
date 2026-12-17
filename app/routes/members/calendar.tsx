@@ -100,7 +100,7 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
             {zoneSource !== "profile" && <Link to="/settings/profile">Set your time zone</Link>}
           </p>
         </div>
-        <Link to="/events/new" className="btn">
+        <Link to="/events/new" draggable={false} className="btn">
           Host an event
         </Link>
       </div>
