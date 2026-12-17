@@ -110,8 +110,8 @@ export function curvedArrowPath(from: { x: number; y: number }, to: { x: number;
   return `M ${r(from.x)} ${r(from.y)} Q ${r(cx)} ${r(cy)} ${r(to.x)} ${r(to.y)}`;
 }
 
-/** Who may move, edit or archive a note: its author or an Admin. */
-export function canManageDesire(desire: { authorId: string }, viewer: { id: string; isAdmin: boolean }): boolean {
+/** Who may move, edit or archive a note: its author or an Admin. Only Admins once the author's account is deleted. */
+export function canManageDesire(desire: { authorId: string | null }, viewer: { id: string; isAdmin: boolean }): boolean {
   return viewer.isAdmin || desire.authorId === viewer.id;
 }
 

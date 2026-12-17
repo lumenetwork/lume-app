@@ -191,7 +191,7 @@ describeDb("row-level security backstop", () => {
         values (${desire!.id}, ${other!.id}, 'Probe comment')
       `;
       const [event] = await tx<{ id: string }[]>`
-        insert into public.events (title, starts_at, duration_minutes, timezone, host_id)
+        insert into public.events (title, starts_at, duration_minutes, time_zone, host_id)
         values ('Probe salon', now() + interval '7 days', 60, 'America/New_York', ${user!.id})
         returning id
       `;

@@ -41,7 +41,8 @@ export type LegacyForumThreadRecord = {
   authorLegacyId: string | null;
   isPinned: boolean;
   isLocked: boolean;
-  legacyCreatedAt: Date;
+  /** Null when the legacy record has no date. */
+  legacyCreatedAt: Date | null;
   legacyUpdatedAt: Date | null;
 };
 
@@ -53,7 +54,8 @@ export type LegacyForumPostRecord = {
   authorLegacyId: string | null;
   bodyMarkdown: string;
   rawHtml: string | null;
-  legacyCreatedAt: Date;
+  /** Null when the legacy record has no date. */
+  legacyCreatedAt: Date | null;
   legacyUpdatedAt: Date | null;
 };
 
@@ -825,7 +827,7 @@ export function normalizeLegacyLumeDataset(
     const title = stripHtmlToText(cleanString(pickField(row, ["title", "subject", "name"]))) || `Thread ${legacyId}`;
     const slug = cleanString(pickField(row, ["slug"])) || slugify(title, `thread-${legacyId}`);
     const authorLegacyId = resolveMemberId(pickField(row, ["author_id", "user_id", "member_id", "created_by"]));
-    const legacyCreatedAt = parseDateValue(pickField(row, ["created_at", "legacy_created_at"])) ?? new Date(0);
+    const legacyCreatedAt = parseDateValue(pickField(row, ["created_at", "legacy_created_at"]));
     const legacyUpdatedAt = parseDateValue(pickField(row, ["updated_at", "legacy_updated_at"]));
 
     threadsMap.set(legacyId, {
@@ -864,7 +866,7 @@ export function normalizeLegacyLumeDataset(
       authorLegacyId: resolveMemberId(pickField(row, ["author_id", "user_id", "member_id"])),
       bodyMarkdown,
       rawHtml: rawHtml && rawHtml !== bodyMarkdown ? rawHtml : null,
-      legacyCreatedAt: parseDateValue(pickField(row, ["created_at", "legacy_created_at"])) ?? new Date(0),
+      legacyCreatedAt: parseDateValue(pickField(row, ["created_at", "legacy_created_at"])),
       legacyUpdatedAt: parseDateValue(pickField(row, ["updated_at", "legacy_updated_at"])),
     });
   }

@@ -19,7 +19,8 @@ export type CalendarEvent = {
   locationKind: string;
   isExternalCrosspost: boolean;
   status: EventStatus;
-  hostId: string;
+  /** Null once the host's account is deleted. */
+  hostId: string | null;
   hostName: string;
   rsvpCount: number;
   viewerRsvp: boolean;
@@ -44,7 +45,7 @@ export async function listCalendarEvents(
     select e.id, e.title, e.category,
            e.starts_at as "startsAt",
            e.duration_minutes as "durationMinutes",
-           e.timezone,
+           e.time_zone as timezone,
            e.location_kind as "locationKind",
            e.is_external_crosspost as "isExternalCrosspost",
            e.status,
@@ -52,10 +53,11 @@ export async function listCalendarEvents(
            coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as "hostName",
            (select count(*)::int from public.event_rsvps r where r.event_id = e.id) as "rsvpCount",
            exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${viewerId}) as "viewerRsvp",
-           (e.host_id = ${viewerId}
+           (e.host_id is not distinct from ${viewerId}::uuid
              or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${viewerId})) as "viewerHosts"
     from public.events e
-    join public.profiles p on p.id = e.host_id
+    -- A left join keeps events whose host's account was deleted.
+    left join public.profiles p on p.id = e.host_id
     where e.starts_at + make_interval(mins => e.duration_minutes) > ${options.from}
       and (${options.to}::timestamptz is null or e.starts_at < ${options.to}::timestamptz)
       and (${crosspost}::boolean is null or e.is_external_crosspost = ${crosspost}::boolean)
@@ -85,7 +87,8 @@ export type EventRecord = {
   isExternalCrosspost: boolean;
   externalUrl: string | null;
   circleId: string | null;
-  hostId: string;
+  /** Null once the host's account is deleted. */
+  hostId: string | null;
   status: EventStatus;
   originDesireIds: string[];
   createdAt: Date;
@@ -97,7 +100,7 @@ export async function getEventRecord(sql: Db, eventId: string): Promise<(EventRe
     select e.id, e.title, e.description, e.category,
            e.starts_at as "startsAt",
            e.duration_minutes as "durationMinutes",
-           e.timezone,
+           e.time_zone as timezone,
            e.location_kind as "locationKind",
            e.meeting_url as "meetingUrl",
            e.venue_text as "venueText",
@@ -176,7 +179,7 @@ export async function getEventForViewer(sql: Db, eventId: string, viewer: { id: 
 export async function createEvent(sql: Db, hostId: string, input: EventInput): Promise<string> {
   const [row] = await sql<{ id: string }[]>`
     insert into public.events (
-      title, description, category, starts_at, duration_minutes, timezone, location_kind,
+      title, description, category, starts_at, duration_minutes, time_zone, location_kind,
       meeting_url, venue_text, is_external_crosspost, external_url, host_id, origin_desire_ids
     ) values (
       ${input.title}, ${input.description}, ${input.category}, ${input.startsAt}, ${input.durationMinutes},
@@ -193,7 +196,7 @@ export async function updateEvent(sql: Db, eventId: string, input: EventInput) {
   await sql`
     update public.events set
       title = ${input.title}, description = ${input.description}, category = ${input.category},
-      starts_at = ${input.startsAt}, duration_minutes = ${input.durationMinutes}, timezone = ${input.timezone},
+      starts_at = ${input.startsAt}, duration_minutes = ${input.durationMinutes}, time_zone = ${input.timezone},
       location_kind = ${input.locationKind}, meeting_url = ${input.meetingUrl}, venue_text = ${input.venueText},
       is_external_crosspost = ${input.isExternalCrosspost}, external_url = ${input.externalUrl},
       updated_at = now()

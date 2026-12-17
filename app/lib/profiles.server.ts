@@ -498,7 +498,18 @@ export async function createOrganization(
   if (input.websiteUrl && !safeWebsite) {
     return { ok: false, error: "Organization website must be a valid public http(s) URL." };
   }
-  const logoR2Key = input.logoR2Key && IMAGE_KEY.test(input.logoR2Key) ? input.logoR2Key : null;
+  // Like avatars: only an image this member uploaded, or one shared with all members.
+  let logoR2Key: string | null = null;
+  if (input.logoR2Key && IMAGE_KEY.test(input.logoR2Key)) {
+    const [media] = await sql<{ r2Key: string }[]>`
+      select r2_key as "r2Key"
+      from public.media_objects
+      where r2_key = ${input.logoR2Key}
+        and (uploader_id = ${userId} or scope = 'members')
+      limit 1
+    `;
+    logoR2Key = media?.r2Key ?? null;
+  }
   const description = input.description.trim().slice(0, 500);
 
   const [existing] = await sql<OrgOption[]>`

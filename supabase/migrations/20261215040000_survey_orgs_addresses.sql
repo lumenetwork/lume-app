@@ -26,7 +26,7 @@ create table public.organizations (
   slug text not null unique,
   name text not null,
   website_url text,
-  logo_r2_key text,
+  logo_r2_key text references public.media_objects (r2_key) on delete set null,
   description text not null default '',
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),

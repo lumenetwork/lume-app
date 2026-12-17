@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-17 | James (with Opus 5.5) | Deleting an account keeps what others share
+
+Deleting a member's sign-in account sets their events' host, desires' author, sent invites and role audit entries to null, so others' RSVPs, votes, comments and history survive. Photo keys must name a `media_objects` row. `supabase/tests/account-deletion.test.ts` checks both; run `npm run db:reset` locally.
+
 ## 2026-12-16 | James (with Opus 5.5) | Hyperdrive connects the Worker to Supabase, on Workers Free
 
 `lume-db` reaches Supabase's session pooler (pool size 30) with at most 20 connections and caching off, as limicon-app does. Workers Free includes Hyperdrive, with 100,000 queries a day; upgrade only near that limit (`config-cloudflare.md`).

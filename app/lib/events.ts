@@ -191,7 +191,8 @@ export function eventToFormFields(event: {
 export type EventAccess = {
   viewerId: string | null;
   isAdmin: boolean;
-  hostId: string;
+  /** Null once the host's account is deleted. */
+  hostId: string | null;
   cohostIds: readonly string[];
   hasRsvp: boolean;
   status: EventStatus;

@@ -7,7 +7,8 @@ create table public.desires (
   id uuid primary key default gen_random_uuid(),
   scope text not null default 'global' check (scope in ('global', 'circle', 'topic')),
   scope_ref_id uuid,
-  author_id uuid not null references public.profiles (id) on delete cascade,
+  -- Null once the author's account is deleted, so other members' votes, comments and links stay.
+  author_id uuid references public.profiles (id) on delete set null,
   title text not null check (length(btrim(title)) between 1 and 120),
   body text not null default '' check (length(body) <= 4000),
   category text not null default 'general'

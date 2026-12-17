@@ -10,7 +10,7 @@ create table public.events (
     check (category in ('salon', 'workshop', 'circle_meeting', 'governance', 'social', 'other')),
   starts_at timestamptz not null,
   duration_minutes integer not null check (duration_minutes between 5 and 1440),
-  timezone text not null,
+  time_zone text not null,
   location_kind text not null default 'online' check (location_kind in ('online', 'in_person', 'hybrid')),
   -- Shown only to the hosts, Admins and members who RSVP (app/lib/events.ts → canSeeMeetingUrl).
   meeting_url text,
@@ -18,7 +18,9 @@ create table public.events (
   is_external_crosspost boolean not null default false,
   external_url text,
   circle_id uuid,
-  host_id uuid not null references public.profiles (id) on delete cascade,
+  -- Null once the host's account is deleted, so the event and its RSVPs stay; Admins and cohosts
+  -- can still edit it.
+  host_id uuid references public.profiles (id) on delete set null,
   status text not null default 'scheduled' check (status in ('scheduled', 'cancelled')),
   origin_desire_ids uuid[] not null default '{}',
   cancelled_at timestamptz,

@@ -47,7 +47,8 @@ $$;
 create table public.media_objects (
   id uuid primary key default gen_random_uuid(),
   r2_key text not null unique,
-  uploader_id uuid references auth.users (id) on delete set null,
+  -- References public.profiles, added once that table exists (20261215020000).
+  uploader_id uuid,
   scope text not null check (scope in ('public', 'members', 'circle', 'admin')),
   scope_ref_id uuid,
   filename text not null,

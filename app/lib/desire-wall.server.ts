@@ -133,7 +133,7 @@ export async function loadPromotableDesires(sql: Db, ids: readonly string[]) {
  */
 export async function promoteDesiresToEvent(sql: Db, desireIds: readonly string[], eventId: string) {
   if (!desireIds.length) return { desireIds: [] as string[], titles: [] as string[], memberIds: [] as string[] };
-  const updated = await sql<{ id: string; title: string; authorId: string }[]>`
+  const updated = await sql<{ id: string; title: string; authorId: string | null }[]>`
     update public.desires
     set status = 'scheduled', promoted_event_id = ${eventId}, updated_at = now()
     where id = any(${[...desireIds]}::uuid[]) and scope = 'global' and status in ('open', 'scheduled')
@@ -147,11 +147,17 @@ export async function promoteDesiresToEvent(sql: Db, desireIds: readonly string[
   return {
     desireIds: ids,
     titles: updated.map((d) => d.title),
-    memberIds: [...new Set([...updated.map((d) => d.authorId), ...voters.map((v) => v.profileId)])],
+    memberIds: [
+      ...new Set([
+        ...updated.flatMap((d) => (d.authorId ? [d.authorId] : [])),
+        ...voters.map((v) => v.profileId),
+      ]),
+    ],
   };
 }
 
-type WallRow = { id: string; authorId: string; scope: string; status: DesireStatus };
+/** `authorId` is null once the author's account is deleted. */
+type WallRow = { id: string; authorId: string | null; scope: string; status: DesireStatus };
 
 async function findDesire(sql: Db, desireId: string): Promise<WallRow | null> {
   const [row] = await sql<WallRow[]>`
@@ -250,7 +256,7 @@ export async function applyDesireWallMutation(
       return { ok: true, message: "Notes linked.", desireId: from.id };
     }
     case "unlink": {
-      const [link] = await sql<{ id: string; createdBy: string | null; fromAuthor: string; toAuthor: string }[]>`
+      const [link] = await sql<{ id: string; createdBy: string | null; fromAuthor: string | null; toAuthor: string | null }[]>`
         select l.id, l.created_by as "createdBy", f.author_id as "fromAuthor", t.author_id as "toAuthor"
         from public.desire_links l
         join public.desires f on f.id = l.from_desire_id

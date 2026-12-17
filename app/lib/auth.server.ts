@@ -261,6 +261,7 @@ export async function resolvePostSignIn(
         select id, created_by as "createdBy", inviter_strength as "inviterStrength"
         from public.invites
         where code = ${options.inviteCode!}
+          and created_by is not null
           and redeemed_at is null
           and revoked_at is null
           and expires_at > now()

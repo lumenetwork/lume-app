@@ -1,4 +1,8 @@
 -- Identity, legacy user_archive, sociocratic roles, invites, onboarding, and membership terms.
+--
+-- Deleting a member's sign-in account deletes their profile and what's only theirs (preferences,
+-- roles, membership terms). Records other people share or rely on, such as invites they sent and
+-- the role audit log, keep their rows with the reference set to null.
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -6,7 +10,7 @@ create table public.profiles (
   first_name text not null default '',
   last_name text not null default '',
   display_name text not null default '',
-  avatar_r2_key text,
+  avatar_r2_key text references public.media_objects (r2_key) on delete set null,
   short_bio text,
   introduction text,
   location text,
@@ -30,6 +34,10 @@ create index profiles_status_idx on public.profiles (status);
 
 alter table public.profiles enable row level security;
 
+alter table public.media_objects
+  add constraint media_objects_uploader_id_fkey
+  foreign key (uploader_id) references public.profiles (id) on delete set null;
+
 create table public.user_archive (
   id uuid primary key default gen_random_uuid(),
   legacy_source text not null default 'lume_sql',
@@ -38,7 +46,7 @@ create table public.user_archive (
   first_name text,
   last_name text,
   display_name text not null,
-  avatar_r2_key text,
+  avatar_r2_key text references public.media_objects (r2_key) on delete set null,
   legacy_avatar_url text,
   bio text,
   location text,
@@ -97,7 +105,7 @@ alter table public.user_roles enable row level security;
 
 create table public.role_audit_log (
   id uuid primary key default gen_random_uuid(),
-  profile_id uuid not null references public.profiles (id) on delete cascade,
+  profile_id uuid references public.profiles (id) on delete set null,
   role_key text not null,
   role_name text not null,
   action text not null check (action in ('granted', 'removed')),
@@ -150,7 +158,8 @@ alter table public.applications enable row level security;
 create table public.invites (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
-  created_by uuid not null references public.profiles (id) on delete cascade,
+  -- Null once the inviter's account is deleted; their unredeemed invites stop working.
+  created_by uuid references public.profiles (id) on delete set null,
   note text not null default '',
   inviter_strength integer check (inviter_strength is null or (inviter_strength between 1 and 4)),
   expires_at timestamptz not null,

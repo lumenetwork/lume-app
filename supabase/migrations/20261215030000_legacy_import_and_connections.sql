@@ -85,7 +85,8 @@ create table public.legacy_forum_threads (
   author_profile_id uuid references public.profiles (id) on delete set null,
   is_pinned boolean not null default false,
   is_locked boolean not null default false,
-  legacy_created_at timestamptz not null default now(),
+  -- Null when the legacy record has no date.
+  legacy_created_at timestamptz,
   legacy_updated_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -114,7 +115,8 @@ create table public.legacy_forum_posts (
   author_profile_id uuid references public.profiles (id) on delete set null,
   body_markdown text not null,
   raw_html text,
-  legacy_created_at timestamptz not null default now(),
+  -- Null when the legacy record has no date.
+  legacy_created_at timestamptz,
   legacy_updated_at timestamptz,
   created_at timestamptz not null default now()
 );
