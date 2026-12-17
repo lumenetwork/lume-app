@@ -3,15 +3,11 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { SignInForm } from "~/components/sign-in-form";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
-import {
-  claimArchiveAccount,
-  getUnclaimedArchiveByEmail,
-  resolvePostSignIn,
-  startSignInOrOtp,
-} from "~/lib/auth.server";
+import { claimArchiveAccount, getUnclaimedArchiveByEmail } from "~/lib/auth.server";
 import { getArchiveClaimPreview } from "~/lib/legacy-import.server";
 import { mediaUrl } from "~/lib/media";
 import { parseClaimForm } from "~/lib/onboarding";
+import { signInFormAction, signInFormSettings } from "~/lib/sign-in.server";
 import type { Route } from "./+types/claim";
 
 export function meta({}: Route.MetaArgs) {
@@ -23,13 +19,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const prefillEmail = url.searchParams.get("email") ?? "";
 
+  // Signed out, this is a welcome page for returning members around the same sign-in form as
+  // /sign-in. Any sign-in whose email matches an unclaimed archive record comes back here.
   if (!services.viewer) {
-    return {
-      mode: "signed_out" as const,
-      googleEnabled: services.settings.googleSignInEnabled,
-      turnstileSiteKey: services.settings.turnstileSiteKey,
-      prefillEmail,
-    };
+    return { mode: "signed_out" as const, ...signInFormSettings(request, services), prefillEmail };
   }
 
   const access = await services.access();
@@ -53,26 +46,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export async function action({ request, context }: Route.ActionArgs) {
   const services = context.get(servicesContext);
+  if (!services.viewer) return signInFormAction(request, services);
+
   const form = await request.formData();
-
-  if (!services.viewer) {
-    const intent = String(form.get("intent") ?? "email");
-    if (intent === "email") {
-      const turnstile = await services.verifyTurnstile(form.get("cf-turnstile-response"), "auth");
-      if (!turnstile.ok) {
-        return data({ error: turnstile.error, sentTo: null }, { status: turnstile.status });
-      }
-    }
-    const outcome = await startSignInOrOtp(request, form, services.supabase, {
-      nextPath: "/claim",
-    });
-    if ("verifiedUser" in outcome) {
-      const nextPath = await resolvePostSignIn(services.db(), outcome.verifiedUser);
-      throw redirect(nextPath);
-    }
-    return outcome;
-  }
-
   const parsed = parseClaimForm(form);
   if (!parsed.ok) {
     return data({ claimErrors: parsed.errors, fields: parsed.fields }, { status: 400 });
@@ -101,15 +77,15 @@ export default function ClaimAccount({ loaderData, actionData }: Route.Component
         <h1 className="text-heading-1 font-medium text-brand-dark">Claim your Lume account</h1>
         <p className="mt-3 text-ink">
           If you have been part of Lume Network in the past, sign in with the email address from
-          your earlier membership (or Google). Once verified, we will pull up your archived profile
-          so you can review and activate it right away.
+          your earlier membership{loaderData.googleEnabled ? " (or Google)" : ""}. Once verified,
+          we will pull up your archived profile so you can review and activate it right away.
         </p>
 
         <div className="mt-8 rounded-md border border-[#e3e3e3] bg-white p-6">
           <SignInForm
             googleEnabled={loaderData.googleEnabled}
             turnstileSiteKey={loaderData.turnstileSiteKey}
-            error={actionError}
+            error={actionError ?? loaderData.linkError}
             sentTo={sentTo}
             defaultEmail={loaderData.prefillEmail}
             submitLabel="Send verification link"

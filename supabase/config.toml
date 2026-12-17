@@ -74,7 +74,8 @@ max_indexes = 5
 [auth]
 enabled = true
 site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173/auth/callback", "http://localhost:4173/auth/callback"]
+# `**` admits the callback's query string (`?type=email&invite=…`), which sign-in emails need.
+additional_redirect_urls = ["http://localhost:5173/auth/callback**", "http://localhost:4173/auth/callback**"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
@@ -101,6 +102,18 @@ secure_password_change = false
 max_frequency = "1s"
 otp_length = 6
 otp_expiry = 3600
+
+# The sign-in email, which links to /auth/callback with a token hash so it works in any browser,
+# and includes the 6-digit code. New addresses may get the confirmation email instead, so both use
+# it. The hosted project needs the same template (docs/config-supabase.md → Sign-in email).
+# Restart local Supabase (`npm run db:stop`, `npm run db:start`) after editing it.
+[auth.email.template.magic_link]
+subject = "Sign in to Lume Network"
+content_path = "./supabase/templates/sign-in.html"
+
+[auth.email.template.confirmation]
+subject = "Sign in to Lume Network"
+content_path = "./supabase/templates/sign-in.html"
 
 [auth.sms]
 enabled = false

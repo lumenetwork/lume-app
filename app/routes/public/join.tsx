@@ -2,13 +2,14 @@ import { data, Link, redirect } from "react-router";
 
 import { SignInForm } from "~/components/sign-in-form";
 import { servicesContext } from "~/context";
-import { resolvePostSignIn, startSignInOrOtp } from "~/lib/auth.server";
+import { resolvePostSignIn } from "~/lib/auth.server";
 import {
   clearInviteCookie,
   getValidInviteByCode,
   readInviteCookie,
   serializeInviteCookie,
 } from "~/lib/invites.server";
+import { signInFormAction } from "~/lib/sign-in.server";
 import type { Route } from "./+types/join";
 
 export function meta({}: Route.MetaArgs) {
@@ -62,31 +63,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   );
 }
 
+// The invite cookie the loader set travels with the sign-in, by link or by code.
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const form = await request.formData();
-  const intent = String(form.get("intent") ?? "email");
-
-  if (intent === "email") {
-    const turnstile = await services.verifyTurnstile(form.get("cf-turnstile-response"), "auth");
-    if (!turnstile.ok) {
-      return data({ error: turnstile.error, sentTo: null }, { status: turnstile.status });
-    }
-  }
-
-  const inviteCode = readInviteCookie(request);
-  const outcome = await startSignInOrOtp(request, form, services.supabase, {
-    nextPath: "/welcome/agreements",
-  });
-  if ("verifiedUser" in outcome) {
-    const nextPath = await resolvePostSignIn(services.db(), outcome.verifiedUser, {
-      inviteCode,
-    });
-    throw redirect(nextPath, {
-      headers: { "Set-Cookie": clearInviteCookie(request.url) },
-    });
-  }
-  return outcome;
+  return signInFormAction(request, context.get(servicesContext));
 }
 
 export default function JoinByInvite({ loaderData, actionData }: Route.ComponentProps) {

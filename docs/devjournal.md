@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-17 | James (with Opus 5.5) | Sign-in links work in any browser and survive link scanners
+
+As in is-app, the sign-in email links to `/auth/callback` with a token hash verified by `verifyOtp`, behind a self-submitting page that email scanners don't trigger. Invites ride in the link. The hosted project needs the template and redirect URLs (`config-supabase.md` → Sign-in email).
+
 ## 2026-12-17 | James (with Opus 5.5) | Sample data for local development
 
 `npm run db:seed` fills local Supabase with an Admin (`ada@example.org`), members, a pending applicant, an unclaimed archive record, an invite, desires and events. It refuses any database but this computer's and can run again safely. README → Running the whole app locally.

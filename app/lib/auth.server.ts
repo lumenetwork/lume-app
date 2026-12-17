@@ -2,6 +2,8 @@ import { data, redirect } from "react-router";
 
 import type { Viewer, ViewerAccess } from "~/context";
 import type { Db } from "~/lib/db.server";
+import { EMAIL_LINK_TYPE } from "~/lib/email-link";
+import { readInviteCookie } from "~/lib/invites.server";
 import { transferArchiveOwnership } from "~/lib/legacy-import.server";
 import { nextOnboardingPath } from "~/lib/onboarding";
 import { ADMIN_ROLE } from "~/lib/roles";
@@ -81,13 +83,13 @@ export async function getViewerAccess(sql: Db, viewer: Viewer): Promise<ViewerAc
 }
 
 /**
- * Starts Magic Link, 6-digit OTP verification, or Google OAuth sign-in.
+ * Starts Magic Link, 6-digit OTP verification, or Google OAuth sign-in. Where the member goes
+ * afterwards isn't passed along: `resolvePostSignIn` works it out from who they are.
  */
 export async function startSignInOrOtp(
   request: Request,
   form: FormData,
   supabase: SupabaseClient | null,
-  options: { nextPath?: string } = {},
 ) {
   if (!supabase) {
     return data(
@@ -97,7 +99,6 @@ export async function startSignInOrOtp(
   }
 
   const callbackUrl = new URL("/auth/callback", request.url);
-  if (options.nextPath) callbackUrl.searchParams.set("next", options.nextPath);
 
   const intent = String(form.get("intent") ?? "email");
 
@@ -142,9 +143,16 @@ export async function startSignInOrOtp(
     return { verifiedUser: verified.user };
   }
 
+  // The email template appends `&token_hash=…` to this URL, so it always carries a query string
+  // (supabase/templates/sign-in.html). A pending invite rides in the link too, so it's redeemed
+  // in whichever browser opens it, not only the one holding the invite cookie.
+  const emailRedirect = new URL(callbackUrl);
+  emailRedirect.searchParams.set("type", EMAIL_LINK_TYPE);
+  const inviteCode = readInviteCookie(request);
+  if (inviteCode) emailRedirect.searchParams.set("invite", inviteCode);
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: callbackUrl.toString() },
+    options: { emailRedirectTo: emailRedirect.toString() },
   });
   if (error) {
     return data(

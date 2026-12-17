@@ -37,6 +37,14 @@ The session pooler's pool size is 30, set on the Database Settings page under **
 
 The pooler's clients are Hyperdrive, which may open 20 connections and briefly more, plus migrations and any scripts. Keep the pool size about 10 above Hyperdrive's limit, and change the two together. The rest of the Nano compute's 60 connections serve Supabase's own Auth, Storage and Realtime.
 
+## Sign-in email
+
+The sign-in email's link goes to `/auth/callback` with a one-time token hash, and also gives the 6-digit code ([`supabase/templates/sign-in.html`](../supabase/templates/sign-in.html)). The link works in any browser: the server verifies the token with `verifyOtp`, where Supabase's default link relies on a cookie in the browser that asked for it. Opening the link shows a "Signing you in…" page that submits itself; only that submission uses the token, so email scanners that check links, such as Microsoft Defender Safe Links, can't spend it before the member clicks ([`app/routes/auth/auth-callback.tsx`](../app/routes/auth/auth-callback.tsx)). An invite in progress travels in the link, so it's redeemed in whichever browser opens it.
+
+Whoever holds an unused link or code can sign in with it, as with any emailed sign-in; it expires after an hour or one use.
+
+`supabase/config.toml` sets the template for local Supabase. The hosted project needs the same, under Authentication → Emails → Templates: paste `sign-in.html` into both **Magic Link** and **Confirm signup**, with the subject "Sign in to Lume Network". Until then it sends Supabase's default email, whose link works only in the browser that asked for it. Its redirect URLs (Authentication → URL Configuration) must admit the callback's query string, as `https://lumenetwork.org/auth/callback**`, `https://www.lumenetwork.org/auth/callback**` and `https://lume-app.lumenetwork.workers.dev/auth/callback**`. Neither is set up yet.
+
 ## Data API
 
 The Data API is off, but PostgREST still runs, and logs `schema "pg_pgrst_no_exposed_schemas" does not exist` for its missing placeholder schema. The hosted database points it at an empty schema instead, set in the SQL Editor ([Supabase's guide](https://supabase.com/docs/guides/troubleshooting/schema-pg_pgrst_no_exposed_schemas-does-not-exist)):

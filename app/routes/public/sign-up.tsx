@@ -76,7 +76,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const otpForm = new FormData();
     otpForm.set("intent", "email");
     otpForm.set("email", email);
-    await startSignInOrOtp(request, otpForm, services.supabase, { nextPath: "/claim" });
+    await startSignInOrOtp(request, otpForm, services.supabase);
     return data({ recognizedArchiveEmail: email, sentTo: email });
   }
 
