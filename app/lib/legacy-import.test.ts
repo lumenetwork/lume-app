@@ -9,6 +9,7 @@ import {
   normalizeSumAppExport,
   parseCsvRows,
   parseSqlInsertStatements,
+  stripHtmlToText,
   summarizeLegacyImportPlan,
   summarizeSumAppImportPlan,
   toPublicAlumniMapNode,
@@ -131,6 +132,26 @@ describe("normalizeLegacyLumeDataset", () => {
 
   test("converts HTML formatting cleanly", () => {
     expect(htmlToCleanMarkdown("<ul><li>One</li><li><em>Two</em></li></ul>")).toBe("- One\n- *Two*");
+  });
+
+  test("decodes entities once, so an escaped entity stays text", () => {
+    expect(htmlToCleanMarkdown("<p>Write &amp;lt;b&amp;gt; for bold &amp; more</p>")).toBe(
+      "Write &lt;b&gt; for bold & more",
+    );
+    expect(stripHtmlToText("Caf&#233; &#x2014; &nbsp;open")).toBe("Café — open");
+  });
+
+  test("removes markup split to survive a single pass", () => {
+    const tricky = "<p>Hi</p><scr<script>x</script>ipt>alert(1)</script><<b>i</b>>";
+    expect(htmlToCleanMarkdown(tricky)).not.toMatch(/<\s*script/i);
+    expect(stripHtmlToText(tricky)).not.toMatch(/<\s*script/i);
+  });
+
+  test("keeps a link's address only if it's a safe public http(s) URL", () => {
+    expect(htmlToCleanMarkdown('<a href="javascript:alert(1)">Click me</a>')).toBe("Click me");
+    expect(htmlToCleanMarkdown('<a href="https://lumenetwork.org/about">About Lume</a>')).toBe(
+      "[About Lume](https://lumenetwork.org/about)",
+    );
   });
 });
 

@@ -187,25 +187,52 @@ function slugify(value: string, fallback = "item"): string {
   return slug || fallback;
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: " ",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+/** Decodes HTML entities in a single pass, so `&amp;lt;` becomes the text `&lt;`, not `<`. */
 function decodeHtmlEntities(input: string): string {
-  return input
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&#(\d+);/g, (_, num) => {
-      const code = Number(num);
-      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : "";
-    });
+  return input.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (entity, decimal, hex, name) => {
+    if (decimal || hex) {
+      const code = decimal ? Number(decimal) : Number.parseInt(hex, 16);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
+    }
+    return NAMED_ENTITIES[String(name).toLowerCase()] ?? entity;
+  });
 }
 
-/** Converts legacy HTML fragments to clean Markdown paragraphs and links. */
+/**
+ * Applies a replacement until nothing more matches, so markup split to survive one pass, such as
+ * `<scr<script>ipt>`, is removed too.
+ */
+function replaceUntilStable(input: string, pattern: RegExp, replacement: string): string {
+  let out = input;
+  let previous: string;
+  do {
+    previous = out;
+    out = out.replace(pattern, replacement);
+  } while (out !== previous);
+  return out;
+}
+
+const SCRIPT_OR_STYLE = /<\s*(script|style)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi;
+const ANY_TAG = /<[^>]+>/g;
+
+/**
+ * Converts legacy HTML fragments to clean Markdown paragraphs and links. The result is text, which
+ * can still contain `<` where the original said `&lt;`: render it escaped, as React does, never as
+ * HTML. Links keep their address only if it's a safe public http(s) URL; otherwise only their text.
+ */
 export function htmlToCleanMarkdown(html: string): string {
   if (!html) return "";
   let out = html.replace(/\r\n?/g, "\n");
-  out = out.replace(/<\s*(script|style)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, "");
+  out = replaceUntilStable(out, SCRIPT_OR_STYLE, "");
   out = out.replace(/<\s*br\s*\/?>/gi, "\n");
   out = out.replace(/<\/\s*(p|div|h[1-6]|blockquote)\s*>/gi, "\n\n");
   out = out.replace(/<\s*li\b[^>]*>/gi, "- ");
@@ -215,12 +242,13 @@ export function htmlToCleanMarkdown(html: string): string {
   out = out.replace(
     /<\s*a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/\s*a\s*>/gi,
     (_, href: string, label: string) => {
-      const cleanLabel = decodeHtmlEntities(label.replace(/<[^>]+>/g, "")).trim();
-      const safeHref = isSafePublicHttpUrl(href) ?? href.trim();
+      const cleanLabel = decodeHtmlEntities(replaceUntilStable(label, ANY_TAG, "")).trim();
+      const safeHref = isSafePublicHttpUrl(decodeHtmlEntities(href));
+      if (!safeHref) return cleanLabel;
       return cleanLabel ? `[${cleanLabel}](${safeHref})` : safeHref;
     },
   );
-  out = out.replace(/<[^>]+>/g, "");
+  out = replaceUntilStable(out, ANY_TAG, "");
   out = decodeHtmlEntities(out);
   return out
     .split("\n")
@@ -230,15 +258,16 @@ export function htmlToCleanMarkdown(html: string): string {
     .trim();
 }
 
-/** Strips HTML formatting into single-space plain text summaries/bios. */
+/**
+ * Strips HTML formatting into single-space plain text summaries and bios. Like
+ * `htmlToCleanMarkdown`'s, the result is text to render escaped, never as HTML.
+ */
 export function stripHtmlToText(html: string): string {
   if (!html) return "";
-  const noBlocks = html
-    .replace(/<\s*(script|style)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, " ")
-    .replace(/<\s*br\s*\/?>/gi, " ")
-    .replace(/<\/\s*(p|div|li|h[1-6]|blockquote)\s*>/gi, " ")
-    .replace(/<[^>]+>/g, "");
-  return decodeHtmlEntities(noBlocks).replace(/\s+/g, " ").trim();
+  let text = replaceUntilStable(html, SCRIPT_OR_STYLE, " ");
+  text = text.replace(/<\s*br\s*\/?>/gi, " ").replace(/<\/\s*(p|div|li|h[1-6]|blockquote)\s*>/gi, " ");
+  text = replaceUntilStable(text, ANY_TAG, "");
+  return decodeHtmlEntities(text).replace(/\s+/g, " ").trim();
 }
 
 function isBlockedHostname(hostname: string): boolean {

@@ -32,6 +32,8 @@ export function PhotoCropper({
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
+  // The object URL as we created it, for the preview's src, rather than read back from the image.
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [crop, setCrop] = useState<Crop | null>(null);
   const [saving, setSaving] = useState(false);
@@ -46,6 +48,7 @@ export function PhotoCropper({
       .decode()
       .then(() => {
         setImage(img);
+        setImageUrl(url);
         setCrop(initialCrop({ width: img.naturalWidth, height: img.naturalHeight }));
       })
       .catch(() => setProblem("This browser can't open that image. Try a JPEG or PNG."));
@@ -163,9 +166,9 @@ export function PhotoCropper({
                 style={{ inset: `${INSET * 100}%`, background: FIT_BACKGROUND }}
               />
             )}
-            {image && place ? (
+            {imageUrl && place ? (
               <img
-                src={image.src}
+                src={imageUrl}
                 alt=""
                 draggable={false}
                 className="pointer-events-none absolute max-w-none"
