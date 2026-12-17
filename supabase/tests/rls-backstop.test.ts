@@ -173,6 +173,40 @@ describeDb("row-level security backstop", () => {
         insert into public.contact_submissions (first_name, last_name, email, message)
         values ('Ada', 'Lovelace', 'ada@example.org', 'Hello from the test suite.')
       `;
+      const [desire, relatedDesire] = await tx<{ id: string }[]>`
+        insert into public.desires (author_id, title)
+        values (${user!.id}, 'Probe desire'), (${other!.id}, 'Related probe desire')
+        returning id
+      `;
+      await tx`
+        insert into public.desire_votes (desire_id, profile_id)
+        values (${desire!.id}, ${other!.id})
+      `;
+      await tx`
+        insert into public.desire_links (from_desire_id, to_desire_id, created_by)
+        values (${desire!.id}, ${relatedDesire!.id}, ${user!.id})
+      `;
+      await tx`
+        insert into public.desire_comments (desire_id, author_id, body)
+        values (${desire!.id}, ${other!.id}, 'Probe comment')
+      `;
+      const [event] = await tx<{ id: string }[]>`
+        insert into public.events (title, starts_at, duration_minutes, timezone, host_id)
+        values ('Probe salon', now() + interval '7 days', 60, 'America/New_York', ${user!.id})
+        returning id
+      `;
+      await tx`
+        insert into public.event_cohosts (event_id, profile_id)
+        values (${event!.id}, ${other!.id})
+      `;
+      await tx`
+        insert into public.event_rsvps (event_id, profile_id)
+        values (${event!.id}, ${other!.id})
+      `;
+      await tx`
+        insert into public.member_calendar_tokens (profile_id, token_hash)
+        values (${user!.id}, 'probe-token-hash')
+      `;
 
       const tables = await tx<{ tablename: string }[]>`
         select tablename from pg_tables where schemaname = 'public'
