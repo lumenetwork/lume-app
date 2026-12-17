@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { Db } from "./db.server";
-import { listActiveMembersAdminStatus, setAdminRole } from "./roles.server";
+import { listActiveMembersAdminStatus, listRecentRoleChanges, setAdminRole } from "./roles.server";
 import { connectTestDb, testDbReachable } from "./test-db";
 
 const describeDb = (await testDbReachable()) ? describe : describe.skip;
@@ -50,6 +50,16 @@ describeDb("granting and removing Admin against Postgres", () => {
         where profile_id = ${ada} and role_key = 'admin'
       `;
       expect(log).toEqual([{ action: "removed", actor_id: bo, reason: "Rotating off" }]);
+
+      // Both changes share the transaction's timestamp, so compare them as a set.
+      const recent = (await listRecentRoleChanges(tx)).filter((c) => ["ada-roles", "bo-roles"].includes(c.memberName!));
+      expect(recent).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ memberName: "bo-roles", roleName: "Admin", action: "granted", actorName: "ada-roles" }),
+          expect.objectContaining({ memberName: "ada-roles", roleName: "Admin", action: "removed", actorName: "bo-roles", reason: "Rotating off" }),
+        ]),
+      );
+      expect(recent).toHaveLength(2);
     });
   });
 

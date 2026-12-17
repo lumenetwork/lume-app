@@ -42,6 +42,36 @@ export async function listActiveMembersAdminStatus(sql: Db): Promise<MemberAdmin
   `;
 }
 
+export type RoleChange = {
+  id: string;
+  /** Null once the member's account is deleted. */
+  memberName: string | null;
+  roleName: string;
+  action: "granted" | "removed";
+  actorName: string | null;
+  reason: string;
+  date: string;
+};
+
+/** The newest entries in `role_audit_log`, for the admin dashboard. */
+export async function listRecentRoleChanges(sql: Db, limit = 20): Promise<RoleChange[]> {
+  const rows = await sql<(Omit<RoleChange, "date"> & { createdAt: Date })[]>`
+    select l.id,
+           coalesce(nullif(m.display_name, ''), m.email) as "memberName",
+           l.role_name as "roleName",
+           l.action,
+           coalesce(nullif(a.display_name, ''), a.email) as "actorName",
+           l.reason,
+           l.created_at as "createdAt"
+    from public.role_audit_log l
+    left join public.profiles m on m.id = l.profile_id
+    left join public.profiles a on a.id = l.actor_id
+    order by l.created_at desc, l.id
+    limit ${limit}
+  `;
+  return rows.map(({ createdAt, ...r }) => ({ ...r, date: new Date(createdAt).toISOString().slice(0, 10) }));
+}
+
 /**
  * Grants or removes Admin, keeping the member's other roles. Only active members can be granted
  * it; `setUserRoles` enforces the rest (a reason to remove it, and never the last active Admin).

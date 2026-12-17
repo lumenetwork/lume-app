@@ -3,7 +3,7 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicesContext } from "~/context";
 import { getAdminCounts } from "~/lib/applications.server";
 import { parseAdminRoleForm, REMOVAL_REASON_MAX } from "~/lib/roles";
-import { listActiveMembersAdminStatus, setAdminRole } from "~/lib/roles.server";
+import { listActiveMembersAdminStatus, listRecentRoleChanges, setAdminRole } from "~/lib/roles.server";
 import { requireAdmin } from "~/middleware/services.server";
 import type { Route } from "./+types/dashboard";
 
@@ -16,8 +16,12 @@ export function meta({}: Route.MetaArgs) {
 export async function loader({ context }: Route.LoaderArgs) {
   const services = context.get(servicesContext);
   const sql = services.db();
-  const [counts, members] = await Promise.all([getAdminCounts(sql), listActiveMembersAdminStatus(sql)]);
-  return { counts, members, viewerId: services.viewer!.userId };
+  const [counts, members, roleChanges] = await Promise.all([
+    getAdminCounts(sql),
+    listActiveMembersAdminStatus(sql),
+    listRecentRoleChanges(sql),
+  ]);
+  return { counts, members, roleChanges, viewerId: services.viewer!.userId };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -36,7 +40,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function AdminDashboard({ loaderData, actionData }: Route.ComponentProps) {
-  const { counts, members, viewerId } = loaderData;
+  const { counts, members, roleChanges, viewerId } = loaderData;
   const busy = useNavigation().state === "submitting";
   const admins = members.filter((m) => m.isAdmin);
   const others = members.filter((m) => !m.isAdmin);
@@ -145,6 +149,27 @@ export default function AdminDashboard({ loaderData, actionData }: Route.Compone
           </Form>
         ) : (
           <p className="mt-6 text-sm text-ink-muted">Every active member is already an Admin.</p>
+        )}
+      </section>
+
+      <section className="bg-surface-alt p-6">
+        <h2 className="text-heading-3">Recent role changes</h2>
+        {roleChanges.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted">No roles have been granted or removed yet.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-border-subtle">
+            {roleChanges.map((c) => (
+              <li key={c.id} className="py-3 text-sm">
+                <p className="text-ink">
+                  <span className="font-medium">{c.memberName ?? "A deleted account"}</span>{" "}
+                  {c.action === "granted" ? "was granted" : "had"} {c.roleName}
+                  {c.action === "removed" ? " removed" : ""}
+                  {c.actorName ? ` by ${c.actorName}` : ""} on {c.date}
+                </p>
+                {c.reason && <p className="mt-1 text-ink-muted">{c.reason}</p>}
+              </li>
+            ))}
+          </ul>
         )}
       </section>
     </div>
