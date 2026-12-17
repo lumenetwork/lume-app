@@ -12,6 +12,7 @@ Where lume-app runs on Cloudflare, and who can manage it. limicon-app's `docs/co
 | Plan | Workers Free | Workers Paid ($5 a month) comes later, under Workers & Pages → Plans. Free allows 100,000 requests a day and 10 ms of CPU per request, and Hyperdrive 100,000 database queries a day (cached or not) and about 20 connections to the database per configuration. Past a daily limit, requests or queries fail until 00:00 UTC. |
 | workers.dev subdomain | `lumenetwork` | Workers & Pages → **Your subdomain**. The app is at https://lume-app.lumenetwork.workers.dev. |
 | Database connection | Hyperdrive configuration `lume-db`, ID `39adcfef0f744de0a4957970259655cc` | Reaches Supabase through its session pooler (`aws-2-us-east-1.pooler.supabase.com:5432`, user `postgres.qeqgrbrmwoumfsxzemjw`), since Hyperdrive can't reach the IPv6-only direct connection. Opens at most 20 connections, which must stay below the pooler's pool size of 30 ([`config-supabase.md`](config-supabase.md) → Connection pooling). Caching is off (the config's **Settings → Caching**), so every page sees current data, including a member's own change the moment after they make it. Holds the database password. |
+| File storage | R2 bucket `lume-media`, Eastern North America, bound as `MEDIA` | Members' uploaded photos and files. Private: its r2.dev URL is off and it has no custom domain, so files reach visitors only through the app's `/media/<key>` route, which checks who may see each one. Local development uses a simulated bucket on disk. |
 
 ## The Worker
 
