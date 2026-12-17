@@ -31,11 +31,6 @@ export type ParsedSuppressionEvent = {
   changedAt: Date;
 };
 
-export function mapPostmarkStream(raw: string): PostmarkStream | null {
-  if (raw === "outbound") return "sign-in";
-  return isPostmarkStream(raw) ? raw : null;
-}
-
 export function parseSubscriptionChangePayload(
   payload: unknown,
 ): { ok: true; event: ParsedSuppressionEvent } | { ok: false; error: string } {
@@ -46,8 +41,8 @@ export function parseSubscriptionChangePayload(
   const email = normalizeEmail(parsed.data.Recipient);
   if (!email) return { ok: false, error: "Invalid recipient email." };
 
-  const stream = mapPostmarkStream(parsed.data.MessageStream);
-  if (!stream) return { ok: false, error: "Unknown MessageStream." };
+  const stream = parsed.data.MessageStream;
+  if (!isPostmarkStream(stream)) return { ok: false, error: "Unknown MessageStream." };
 
   const parsedDate = parsed.data.ChangedAt ? new Date(parsed.data.ChangedAt) : new Date();
   const changedAt = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
@@ -77,7 +72,7 @@ export async function applySuppressionEvent(sql: Db, event: ParsedSuppressionEve
     `;
 
     // Sync opt-out to matching member preferences for opt-in streams.
-    if (event.stream === "notifications" || event.stream === "broadcasts") {
+    if (event.stream === "notifications-stream" || event.stream === "broadcast") {
       const removed = EMAIL_CHOICES.filter((c) => c.stream === event.stream).map((c) => c.key);
       const [pref] = await sql<{ profile_id: string; email_choices: string[] }[]>`
         select mp.profile_id, mp.email_choices

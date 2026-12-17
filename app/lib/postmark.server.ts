@@ -1,7 +1,8 @@
 /**
  * Postmark multi-stream transactional and broadcast email client.
- * Every send requires an explicit `MessageStream`. When `POSTMARK_SERVER_TOKEN` is unset
- * locally or in tests, messages record in a bounded in-memory outbox instead of hitting Postmark.
+ * Every send requires an explicit `MessageStream`. Without a server token, local development and
+ * tests record messages in a bounded in-memory outbox instead of sending them; a deployed Worker
+ * without one fails each send, so a missing secret can't look like delivered email.
  */
 import type { PostmarkStream } from "~/lib/email-choices";
 import { normalizeEmail } from "~/lib/validation";
@@ -19,6 +20,14 @@ export type PostmarkMessage = {
 
 export type PostmarkConfig = {
   serverToken: string | null;
+  /** Record messages in the dev outbox when there's no server token. Never true when deployed. */
+  allowDevOutbox: boolean;
+};
+
+const MISSING_TOKEN: SendEmailResult = {
+  ok: false,
+  status: 503,
+  error: "Email isn't configured: POSTMARK_SERVER_TOKEN is not set.",
 };
 
 export type SendEmailResult =
@@ -89,7 +98,7 @@ export async function sendPostmarkEmail(
   if (validationError) return { ok: false, status: 400, error: validationError };
 
   if (!config.serverToken) {
-    return recordDevEmail(message);
+    return config.allowDevOutbox ? recordDevEmail(message) : MISSING_TOKEN;
   }
 
   const res = await fetchFn("https://api.postmarkapp.com/email", {
@@ -123,7 +132,7 @@ export async function sendPostmarkBatch(
   }
 
   if (!config.serverToken) {
-    return messages.map((msg) => recordDevEmail(msg));
+    return messages.map((msg) => (config.allowDevOutbox ? recordDevEmail(msg) : MISSING_TOKEN));
   }
 
   const results: SendEmailResult[] = [];

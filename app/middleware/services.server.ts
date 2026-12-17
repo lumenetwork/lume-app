@@ -85,7 +85,7 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
   const sendEmail = (message: Omit<PostmarkMessage, "from"> & { from?: string }) =>
     sendPostmarkEmail(
       { ...message, from: message.from ?? emailFrom },
-      { serverToken: postmarkServerToken },
+      { serverToken: postmarkServerToken, allowDevOutbox: import.meta.env.DEV },
     );
 
   context.set(servicesContext, {

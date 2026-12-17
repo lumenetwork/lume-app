@@ -20,15 +20,31 @@ describe("sendPostmarkEmail / sendPostmarkBatch", () => {
         to: "member@example.org",
         subject: "Welcome",
         textBody: "Hello!",
-        stream: "account-events",
+        stream: "outbound",
       },
-      { serverToken: null },
+      { serverToken: null, allowDevOutbox: true },
     );
 
     expect(res.ok).toBe(true);
     if (res.ok) expect(res.simulated).toBe(true);
     expect(getDevOutbox()).toHaveLength(1);
-    expect(getDevOutbox()[0]?.stream).toBe("account-events");
+    expect(getDevOutbox()[0]?.stream).toBe("outbound");
+  });
+
+  test("fails each send without a serverToken when the dev outbox isn't allowed", async () => {
+    const message = {
+      from: "Lume Network <admin@lumenetwork.org>",
+      to: "member@example.org",
+      subject: "Welcome",
+      textBody: "Hello!",
+      stream: "outbound" as const,
+    };
+    const config = { serverToken: null, allowDevOutbox: false };
+    const missing = { ok: false, status: 503, error: "Email isn't configured: POSTMARK_SERVER_TOKEN is not set." };
+
+    expect(await sendPostmarkEmail(message, config)).toEqual(missing);
+    expect(await sendPostmarkBatch([message, message], config)).toEqual([missing, missing]);
+    expect(getDevOutbox()).toHaveLength(0);
   });
 
   test("rejects invalid recipient addresses before calling Postmark", async () => {
@@ -39,9 +55,9 @@ describe("sendPostmarkEmail / sendPostmarkBatch", () => {
         to: "bad-address",
         subject: "Test",
         textBody: "Hi",
-        stream: "broadcasts",
+        stream: "broadcast",
       },
-      { serverToken: "pm-live-token" },
+      { serverToken: "pm-live-token", allowDevOutbox: false },
       fetchMock as unknown as typeof fetch,
     );
     expect(res).toEqual({ ok: false, status: 400, error: "Invalid recipient email address." });
@@ -59,9 +75,9 @@ describe("sendPostmarkEmail / sendPostmarkBatch", () => {
         replyTo: "visitor@example.org",
         subject: "Contact inquiry",
         textBody: "Question",
-        stream: "account-events",
+        stream: "outbound",
       },
-      { serverToken: "pm-live-token" },
+      { serverToken: "pm-live-token", allowDevOutbox: false },
       fetchMock as unknown as typeof fetch,
     );
 
@@ -70,7 +86,7 @@ describe("sendPostmarkEmail / sendPostmarkBatch", () => {
     const [, init] = fetchMock.mock.calls[0]!;
     expect((init?.headers as Record<string, string>)["X-Postmark-Server-Token"]).toBe("pm-live-token");
     const payload = JSON.parse(String(init?.body));
-    expect(payload.MessageStream).toBe("account-events");
+    expect(payload.MessageStream).toBe("outbound");
     expect(payload.ReplyTo).toBe("visitor@example.org");
   });
 
@@ -87,10 +103,10 @@ describe("sendPostmarkEmail / sendPostmarkBatch", () => {
 
     const results = await sendPostmarkBatch(
       [
-        { from: "admin@lumenetwork.org", to: "a@example.org", subject: "Hi", textBody: "A", stream: "broadcasts" },
-        { from: "admin@lumenetwork.org", to: "b@example.org", subject: "Hi", textBody: "B", stream: "broadcasts" },
+        { from: "admin@lumenetwork.org", to: "a@example.org", subject: "Hi", textBody: "A", stream: "broadcast" },
+        { from: "admin@lumenetwork.org", to: "b@example.org", subject: "Hi", textBody: "B", stream: "broadcast" },
       ],
-      { serverToken: "pm-live-token" },
+      { serverToken: "pm-live-token", allowDevOutbox: false },
       fetchMock as unknown as typeof fetch,
     );
 

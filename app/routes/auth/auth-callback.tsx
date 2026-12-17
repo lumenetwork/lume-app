@@ -28,7 +28,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         to: services.settings.contactEmail,
         subject: `New Lume membership application: ${name}`,
         textBody: `${name} (${applicantEmail}) submitted a membership application and is waiting for admin review.`,
-        stream: "account-events",
+        stream: "outbound",
         tag: "application-received",
       });
     },

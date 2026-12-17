@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-16 | James (with Opus 5.5) | Postmark streams: outbound, notifications-stream, broadcast
+
+Code names Postmark streams by their IDs. Sign-in and account email share `outbound`; activity email has its own `notifications-stream`, so spam complaints there can't block sign-in; newsletters use `broadcast`. A deployed Worker without `POSTMARK_SERVER_TOKEN` fails sends instead of pretending (`config-postmark.md`).
+
 ## 2026-12-16 | James (with Opus 5.5) | The design system styles only the members' app
 
 The public website, with its sign-in and onboarding pages, keeps lumenetwork.org's look and content until it's redesigned. The design system applies inside the members' layout's `design-system` class, which swaps in its type and components; outside it, `.btn`, `.field` and the headings are lumenetwork.org's (`strategy-design-system.md`).
@@ -20,7 +24,7 @@ The members' app uses the design system's tokens and components: the official lo
 
 ## 2026-12-16 | Naryan (with Opus 5.5) | Calendar, member-hosted events and live ICS feeds
 
-`M7` adds `/calendar` (List, 3 Day, Monthly in the viewer's zone; Cross-posted filter; My Schedule), member-hosted `/events/new`, RSVPs that unlock meeting links, change/cancel emails on `account-events`, and tokenized ICS feeds without meeting links. Events grown from desires mark them scheduled and email supporters.
+`M7` adds `/calendar` (List, 3 Day, Monthly in the viewer's zone; Cross-posted filter; My Schedule), member-hosted `/events/new`, RSVPs that unlock meeting links, change/cancel emails on `outbound`, and tokenized ICS feeds without meeting links. Events grown from desires mark them scheduled and email supporters.
 
 ## 2026-12-16 | Naryan (with Opus 5.5) | Spatial Desire Wall
 

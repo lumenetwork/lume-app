@@ -167,7 +167,7 @@ describeDb("row-level security backstop", () => {
       `;
       await tx`
         insert into public.email_suppressions (email, stream, reason, origin)
-        values ('suppressed@example.org', 'broadcasts', 'ManualSuppression', 'Recipient')
+        values ('suppressed@example.org', 'broadcast', 'ManualSuppression', 'Recipient')
       `;
       await tx`
         insert into public.contact_submissions (first_name, last_name, email, message)

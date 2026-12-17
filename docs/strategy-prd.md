@@ -284,12 +284,11 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 - **ADM-2 People & `user_archive` manager:** Search across active members and all ~900 `user_archive` rows, send or batch-trigger account-claim invitations, edit sociocratic roles (with audit log), deactivate/reactivate accounts, and export CSVs.
 - **ADM-3 Schema & content controls:** Links into the inline Profile Survey builder, public/Circle page version histories, lock takeover controls, and Code of Conduct moderation reports.
 - **ADM-4 Platform analytics:** Tracks archive claim conversion, active monthly members, Circle engagement, event RSVPs, Desire Wall momentum, and Learning Commons / video views.
-- **EML-1 Postmark multi-stream setup (`limicon-app` port):** Single Postmark server on verified `lumenetwork.org` (DKIM + Return-Path CNAME in Cloudflare DNS alongside Google Workspace MX records from [`config-dns.md`](config-dns.md)), isolated across four streams:
-  1. `sign-in` (Transactional default — Supabase Auth SMTP only)
-  2. `account-events` (Transactional — claim links, approvals, event updates/cancellations)
-  3. `notifications` (Transactional opt-in — offline DMs, `@mentions`, desire-to-salon alerts, decision reviews)
-  4. `broadcasts` (Broadcast — newsletters, announcements, re-engagement blasts replacing Mailchimp)
-- **EML-2 Suppression & unsubscribe sync:** Postmark Subscription Change webhook (Basic Auth verified, idempotent) updates member email preferences on opt-out/complaint/bounce and alerts Admins if a member's `sign-in` stream suppresses.
+- **EML-1 Postmark multi-stream setup (`limicon-app` port):** Single Postmark server on verified `lumenetwork.org` (DKIM + Return-Path CNAME in Cloudflare DNS alongside Google Workspace MX records from [`config-dns.md`](config-dns.md)), isolated across three streams:
+  1. `outbound` (Transactional default — Supabase Auth SMTP sign-in email, plus claim links, approvals, event updates/cancellations and the Contact form)
+  2. `notifications-stream` (Transactional opt-in — offline DMs, `@mentions`, desire-to-salon alerts, decision reviews)
+  3. `broadcast` (Broadcast — newsletters, announcements, re-engagement blasts replacing Mailchimp)
+- **EML-2 Suppression & unsubscribe sync:** Postmark Subscription Change webhook (Basic Auth verified, idempotent) updates member email preferences on opt-out/complaint/bounce and alerts Admins if a member's `outbound` stream suppresses.
 - **EML-3 Segment campaign composer (`WEAll` port):** `/admin/email/campaigns` composes Mustachio/rich-text newsletters and blasts targeted by filter (*All active members*, *Circle X members*, *Unclaimed `user_archive` cohort*, *Memberships expiring within 14 days*), with test send, HTML preview, recipient-count confirmation (*"Are you sure you want to email N people?"*), batch throttling for older archive contacts, and delivery/bounce metrics.
 - **EML-4 Admin-only Shared Email Inbox (Lower Priority, Phase 4):** Because Lume already operates active human mailboxes on Google Workspace, in-app email reading/replying is lower priority and strictly **Admin-only**. When enabled, forwarding `contact@lumenetwork.org` to a Postmark Inbound subdomain webhook threads conversations inside `/admin/email/inbox` and tracks which Admin replied.
 

@@ -2,7 +2,8 @@
 
 create table public.email_suppressions (
   email text not null check (email = lower(email)),
-  stream text not null check (stream in ('sign-in', 'account-events', 'notifications', 'broadcasts')),
+  -- The IDs of the Postmark server's streams (app/lib/email-choices.ts).
+  stream text not null check (stream in ('outbound', 'notifications-stream', 'broadcast')),
   reason text not null,
   origin text,
   suppressed_at timestamptz not null default now(),

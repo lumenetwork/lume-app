@@ -87,7 +87,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     if (scheduleChanged(before, input)) {
       const link = new URL(`/events/${before.id}`, request.url).toString();
       const recipients = (await rsvpMemberIds(sql, before.id)).filter((id) => id !== viewerId);
-      await emailMembers(sql, services.sendEmail, recipients, { stream: "account-events", tag: "event-rescheduled" }, () =>
+      await emailMembers(sql, services.sendEmail, recipients, { stream: "outbound", tag: "event-rescheduled" }, () =>
         eventChangeEmail("rescheduled", { ...input, title: input.title }, link),
       );
     }
@@ -105,7 +105,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       sql,
       services.sendEmail,
       promoted.memberIds.filter((id) => id !== viewerId),
-      { stream: "notifications", choice: "desire_promoted", tag: "desire-promoted" },
+      { stream: "notifications-stream", choice: "desire_promoted", tag: "desire-promoted" },
       () => ({
         subject: `A desire you shared is happening: ${input.title}`,
         textBody: `A Lume member is hosting "${input.title}" (${when}), growing out of a desire you posted or +1'd: ${promoted.titles.map((t) => `"${t}"`).join(", ")}.\n\nRSVP here:\n${link}\n\nYou can turn these emails off in your account settings.\n`,

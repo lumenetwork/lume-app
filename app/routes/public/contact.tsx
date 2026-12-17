@@ -75,7 +75,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     ]
       .filter((line) => line !== null)
       .join("\n"),
-    stream: "account-events",
+    stream: "outbound",
     tag: "contact-form",
   });
 

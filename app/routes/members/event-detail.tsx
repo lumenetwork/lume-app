@@ -63,7 +63,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     if (await cancelEvent(sql, record.id)) {
       const link = new URL(`/events/${record.id}`, request.url).toString();
       const recipients = (await rsvpMemberIds(sql, record.id)).filter((id) => id !== viewerId);
-      await emailMembers(sql, services.sendEmail, recipients, { stream: "account-events", tag: "event-cancelled" }, () =>
+      await emailMembers(sql, services.sendEmail, recipients, { stream: "outbound", tag: "event-cancelled" }, () =>
         eventChangeEmail("cancelled", record, link),
       );
     }

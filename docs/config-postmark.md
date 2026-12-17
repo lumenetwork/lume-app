@@ -1,8 +1,25 @@
 # Postmark
 
-Postmark sends members' sign-in email, as Supabase Auth's SMTP sender ([`config-supabase.md`](config-supabase.md)). The email comes from **Lume Network** `<admin@lumenetwork.org>`, the address the community already knows, so members' replies reach the admin inbox.
+Postmark sends members' sign-in email, as Supabase Auth's SMTP sender ([`config-supabase.md`](config-supabase.md)), and the app's own email through its API. The email comes from **Lume Network** `<admin@lumenetwork.org>`, the address the community already knows, so members' replies reach the admin inbox.
 
 Supabase logs in to `smtp.postmarkapp.com` on port 587 with an SMTP token for the server's Default Transactional Stream: its Access Key as the username, its Secret Key as the password. The token can only send through that stream. Postmark shows the Secret Key once; a lost one means generating a new token and updating Supabase.
+
+## Message streams
+
+The app names streams by their IDs ([`app/lib/email-choices.ts`](../app/lib/email-choices.ts)), and `email_suppressions` stores them. A stream's ID is set when it's created and can't be changed, so a new stream's ID must match the code.
+
+| Stream ID | Name in Postmark | Type | Carries |
+|---|---|---|---|
+| `outbound` | supabase-outbound-stream | Default transactional | Sign-in email from Supabase, and the app's account email: application replies, event changes and cancellations, the Contact form |
+| `notifications-stream` | notifications-stream | Transactional | Activity email members can turn off: mentions, replies, desires turning into events |
+| `broadcast` | broadcast-stream | Default broadcast | Newsletters and Circle updates |
+
+Notifications have their own stream because they're the email members are likeliest to mark as spam, and a spam complaint can't be lifted through Postmark's API. Postmark's Suppressions API is organised by stream, so a complaint there should leave that member's sign-in email alone, but its docs don't say so outright.
+
+The app sends through the API with a Server API token, which reaches every stream on the server. It isn't set up yet:
+
+- **`POSTMARK_SERVER_TOKEN`**, a Worker secret. Without it, a deployed Worker fails every send; only local development and tests record email in an in-memory outbox instead.
+- **The SubscriptionChange webhook,** on each stream, pointing at `/webhooks/postmark/suppressions` with Basic auth credentials that match the `POSTMARK_WEBHOOK_AUTH` Worker secret. A suppression on `notifications-stream` or `broadcast` turns off the member's matching email choices.
 
 ## Account
 

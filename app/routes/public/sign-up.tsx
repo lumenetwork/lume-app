@@ -48,7 +48,7 @@ export async function action({ request, context }: Route.ActionArgs) {
             to: services.settings.contactEmail,
             subject: `New Lume membership application: ${name}`,
             textBody: `${name} (${email}) submitted a membership application and is waiting for admin review.`,
-            stream: "account-events",
+            stream: "outbound",
             tag: "application-received",
           });
         },
@@ -108,7 +108,7 @@ export async function action({ request, context }: Route.ActionArgs) {
             to: services.settings.contactEmail,
             subject: `New Lume membership application: ${name}`,
             textBody: `${name} (${applicantEmail}) submitted a membership application and is waiting for admin review.`,
-            stream: "account-events",
+            stream: "outbound",
             tag: "application-received",
           });
         },

@@ -95,8 +95,8 @@ Provision these external resources before deploying the corresponding phase to p
 | Phase | Platform | Provisioning & Configuration Checklist | Worker / GitHub Secrets |
 |---|---|---|---|
 | **Before Phase 1 (`M0`–`M2`, `M8`)** | **Cloudflare** | Upgrade to **Workers Paid** (\$5/month, required for Hyperdrive); create Hyperdrive config (`HYPERDRIVE`) pointing to Supabase `us-east-1` session pooler; create R2 bucket (`MEDIA_BUCKET`); create Turnstile widget; pin `placement: { mode: "smart" }` or `aws:us-east-1`. | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, GitHub `CLOUDFLARE_API_TOKEN` |
-| **Before Phase 1** | **Supabase** | Enable Pro plan (daily backups) or scheduled `pg_dump` before real member data lands; configure Google OAuth client & callback URLs; wire **Authentication → SMTP** to Postmark's `sign-in` stream SMTP credentials; raise auth email rate limit before bulk claim blasts. | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (migrations/scripts only), GitHub `SUPABASE_DB_PASSWORD` |
-| **Before Phase 1** | **Postmark** | Create server on verified `lumenetwork.org` (add DKIM TXT + Return-Path CNAME in Cloudflare DNS alongside Google Workspace MX from [`config-dns.md`](config-dns.md)); request account & broadcast approval; create streams `sign-in` (default), `account-events`, `notifications`, `broadcasts`. | `POSTMARK_SERVER_TOKEN`, `POSTMARK_WEBHOOK_AUTH` |
+| **Before Phase 1** | **Supabase** | Enable Pro plan (daily backups) or scheduled `pg_dump` before real member data lands; configure Google OAuth client & callback URLs; wire **Authentication → SMTP** to Postmark's `outbound` stream SMTP credentials; raise auth email rate limit before bulk claim blasts. | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (migrations/scripts only), GitHub `SUPABASE_DB_PASSWORD` |
+| **Before Phase 1** | **Postmark** | Create server on verified `lumenetwork.org` (add DKIM TXT + Return-Path CNAME in Cloudflare DNS alongside Google Workspace MX from [`config-dns.md`](config-dns.md)); request account & broadcast approval; streams `outbound` (default transactional), `notifications-stream` and `broadcast` (default broadcast) ([`config-postmark.md`](config-postmark.md)). | `POSTMARK_SERVER_TOKEN`, `POSTMARK_WEBHOOK_AUTH` |
 | **Before Phase 1 Go-Live** | **DNS Cutover** | Finish Dynadot registrar transfer and switch nameservers to Cloudflare per [`config-dns.md`](config-dns.md), then attach Worker custom domains for `lumenetwork.org` and `www.lumenetwork.org`. | — |
 | **Before Phase 3 (`M14`–`M15`)** | **Bunny Stream** | Create Bunny Stream library; enable Embed Token Auth + CDN Token Auth; disable MP4 fallback; enable built-in **Auto-Transcription**; register encode/caption webhook URL; add Bunny player origin to CSP `frame-src`. | `BUNNY_LIBRARY_ID`, `BUNNY_API_KEY`, `BUNNY_TOKEN_KEY`, `BUNNY_WEBHOOK_SECRET` |
 | **Before Phase 4 (`M16A`–`M16C`)** | **AI / Email / Pay** | Create Anthropic API key (for `M16A`); add Google Workspace forwarder `contact@lumenetwork.org` → Postmark Inbound receiving subdomain (for `M16B`); select and configure payment provider account (for `M16C`). | `ANTHROPIC_API_KEY`, `POSTMARK_INBOUND_AUTH`, payment provider keys |
@@ -144,7 +144,7 @@ Provision these external resources before deploying the corresponding phase to p
   - `0002_email_suppressions_and_contact.sql`: `email_suppressions` (`email`, `stream`, `reason`, `suppressed_at`, `created_at`), `contact_submissions` (`id`, `name`, `email`, `message`, `ip_hash`, `created_at`).
 - **Target `lume-app` files:** `app/lib/postmark.server.ts`, `app/lib/email-choices.ts`, `app/routes/webhooks/postmark-suppressions.ts`, `app/routes/public/contact.tsx`, `app/components/site-header.tsx`.
 - **Implementation steps:**
-  1. Implement `postmark.server.ts` requiring an explicit `MessageStream` (`sign-in`, `account-events`, `notifications`, `broadcasts`) on every send, validating addresses pre-flight, and capturing emails to an in-memory/local dev log when unkeyed.
+  1. Implement `postmark.server.ts` requiring an explicit `MessageStream` (`outbound`, `notifications-stream`, `broadcast`) on every send, validating addresses pre-flight, and capturing emails to an in-memory dev log when unkeyed in local development and tests only.
   2. Build `/webhooks/postmark-suppressions` with Basic Auth verification and idempotent upsert into `email_suppressions`.
   3. Wire `app/routes/public/contact.tsx` POST action with Turnstile verification, rate limit, DB persistence, and Postmark relay.
   4. Update `site-header.tsx` so signed-out visitors see `Login` (`/sign-in`) and signed-in members see `Dashboard` (`/dashboard`).
@@ -241,7 +241,7 @@ Provision these external resources before deploying the corresponding phase to p
 - **Implementation steps:**
   1. Build `desire-wall.ts` defining sticky scale factors from vote counts, link validation (no self-loops/duplicates), and coordinate bounds.
   2. Build reusable `<DesireWallCanvas />` supporting pan/zoom, dragging sticky position (debounced persist), 1-click `+1` toggle, SVG curved arrows between linked notes, and a side detail drawer with supporters + comments.
-  3. Wire **"Schedule a Salon / Event"** (deep-linking to `/events/new?desires=<ids>`) and **"Start a Circle"** (Phase 2 hook), notifying `+1` supporters via Postmark `notifications`.
+  3. Wire **"Schedule a Salon / Event"** (deep-linking to `/events/new?desires=<ids>`) and **"Start a Circle"** (Phase 2 hook), notifying `+1` supporters via Postmark `notifications-stream`.
 - **Tests & exit check:** Unit tests verify scaling math and link validation; integration tests cover `+1` idempotency and status promotion; e2e posts a sticky note, `+1`s it, links two notes, and adds a comment.
 
 #### M7: Timezone-Aware Calendar, Salons, Events & ICS Feeds (`CAL-1..7`)
@@ -264,7 +264,7 @@ Provision these external resources before deploying the corresponding phase to p
   1. Port `zoned-time.ts` and `calendar.ts` for UTC-to-viewer-timezone rendering (including DST boundaries) across Month, 3-Day/Week, and List views.
   2. Build `/events/new` and `/events/:id/edit` open to any active member, including the **Cross-posted / External Event** checkbox rendering a distinct badge and calendar filter.
   3. Implement 1-click RSVPs, gated meeting link display (active members/RSVPs only), *My Schedule*, and tokenized live ICS feeds (`/calendar.ics`, `/calendar/my/:token.ics`).
-  4. Send `account-events` Postmark emails to RSVPed members when an event's time changes or cancels, and auto-link `origin_desire_ids` (`M6`) on creation.
+  4. Send `outbound` Postmark emails to RSVPed members when an event's time changes or cancels, and auto-link `origin_desire_ids` (`M6`) on creation.
 - **Tests & exit check:** Unit tests verify DST conversions and `.ics` RFC-5545 escaping; integration test ensures unauthenticated/non-RSVP requests never receive `meeting_url`; e2e creates an event, toggles Cross-Posted filter, RSVPs, and downloads `.ics`.
 
 #### M8: Admin Console v1 & Postmark Broadcast Campaigns (`ADM-1..4`, `EML-3`)
@@ -282,7 +282,7 @@ Provision these external resources before deploying the corresponding phase to p
 - **Implementation steps:**
   1. Build `requireAdmin`-gated `/admin` layout with Overview metrics (claim rate, active members, upcoming events, pending apps) and CSV export routes.
   2. Build `/admin/applications` (1-click approve/decline with Postmark notification) and `/admin/people` (search active + ~900 `user_archive` rows, send individual or batch claim-account emails, manage roles with required reason, deactivate/reactivate).
-  3. Port WEAll's Segment Campaign Builder to Postmark `/email/bulk` (`broadcasts` stream): audience filters (*All active*, *Circle X*, *Unclaimed archive batch*, *Expiring in 14 days*), suppression filtering (`email_suppressions`), HTML preview, test send, and mandatory *"Email N recipients?"* confirmation.
+  3. Port WEAll's Segment Campaign Builder to Postmark `/email/bulk` (`broadcast` stream): audience filters (*All active*, *Circle X*, *Unclaimed archive batch*, *Expiring in 14 days*), suppression filtering (`email_suppressions`), HTML preview, test send, and mandatory *"Email N recipients?"* confirmation.
 - **Tests & exit check:** Permission tests ensure non-admins get 403 on all `/admin/*` routes and actions; campaign tests verify suppressed addresses are excluded and batch pacing respects limits; e2e approves a pending applicant and previews/test-sends a campaign.
 
 ---
@@ -330,7 +330,7 @@ Provision these external resources before deploying the corresponding phase to p
 - **Target `lume-app` files:** `app/lib/{mentions,reactions}.ts`, `app/lib/{chats,forum,moderation}.server.ts`, `app/components/{chat-conversation,reaction-bar,forum-thread}.tsx`, `app/routes/members/{messages,chat-detail,forum,forum-topic}.tsx`.
 - **Implementation steps:**
   1. Port `chats.server.ts` enforcing DM opt-out preferences, unread counters, and strict participant-only queries (zero Admin read endpoints for 1:1 DMs).
-  2. Wire Circle chats respecting each Circle's `Lume-wide` vs. `Circle-only` visibility toggle, plus offline Postmark `notifications`.
+  2. Wire Circle chats respecting each Circle's `Lume-wide` vs. `Circle-only` visibility toggle, plus offline Postmark `notifications-stream`.
   3. Build `/forum` displaying seeded categories (including Member Introductions), migrated legacy Lume discussions from `M3`, and per-topic **Whiteboard Mode** reusing `<DesireWallCanvas scope="topic" />` (`M6`).
   4. Add Code of Conduct report actions feeding `/admin/reports`.
 - **Tests & exit check:** Integration tests prove Admins cannot query private 1:1 DMs and non-members cannot read private Circle chats; e2e sends a 1:1 DM, reacts in a Circle chat, and posts in `/forum`.

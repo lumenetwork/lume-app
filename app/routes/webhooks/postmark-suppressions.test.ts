@@ -1,18 +1,25 @@
 import { describe, expect, test } from "vitest";
 
-import { mapPostmarkStream, parseSubscriptionChangePayload } from "./postmark-suppressions";
+import { parseSubscriptionChangePayload } from "./postmark-suppressions";
 
 describe("postmark-suppressions webhook parser", () => {
-  test("maps outbound alias to sign-in and rejects unknown streams", () => {
-    expect(mapPostmarkStream("outbound")).toBe("sign-in");
-    expect(mapPostmarkStream("broadcasts")).toBe("broadcasts");
-    expect(mapPostmarkStream("unknown-stream")).toBeNull();
+  test("rejects streams the Postmark server doesn't have", () => {
+    const payload = {
+      RecordType: "SubscriptionChange",
+      Recipient: "member@example.org",
+      SuppressSending: true,
+    };
+    expect(parseSubscriptionChangePayload({ ...payload, MessageStream: "outbound" }).ok).toBe(true);
+    expect(parseSubscriptionChangePayload({ ...payload, MessageStream: "unknown-stream" })).toEqual({
+      ok: false,
+      error: "Unknown MessageStream.",
+    });
   });
 
   test("parses a valid SubscriptionChange payload and normalizes email", () => {
     const res = parseSubscriptionChangePayload({
       RecordType: "SubscriptionChange",
-      MessageStream: "broadcasts",
+      MessageStream: "broadcast",
       Recipient: "Member@Example.ORG ",
       SuppressSending: true,
       SuppressionReason: "HardBounce",
@@ -23,7 +30,7 @@ describe("postmark-suppressions webhook parser", () => {
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.event.email).toBe("member@example.org");
-      expect(res.event.stream).toBe("broadcasts");
+      expect(res.event.stream).toBe("broadcast");
       expect(res.event.suppressSending).toBe(true);
       expect(res.event.reason).toBe("HardBounce");
       expect(res.event.origin).toBe("Recipient");
@@ -34,7 +41,7 @@ describe("postmark-suppressions webhook parser", () => {
     expect(
       parseSubscriptionChangePayload({
         RecordType: "Bounce",
-        MessageStream: "broadcasts",
+        MessageStream: "broadcast",
         Recipient: "a@b.com",
         SuppressSending: true,
       }).ok,
