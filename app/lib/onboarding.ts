@@ -27,62 +27,6 @@ function field(form: FormData, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
-const claimSchema = z.object({
-  firstName: z.string().trim().min(1, "Enter your first name.").max(100),
-  lastName: z.string().trim().min(1, "Enter your last name.").max(100),
-  location: z.string().trim().min(1, "Enter your city or region.").max(160),
-  countryCode: z.string().trim().length(2, "Select your country."),
-  shortBio: z.string().trim().max(200, "Keep your short bio to 200 characters."),
-  introduction: z.string().trim().min(10, "Share a brief introduction (at least 10 characters).").max(5000),
-  agreed: z.literal(true, { message: "Please agree to Lume's community ethos to continue." }),
-});
-
-export function parseClaimForm(form: FormData):
-  | {
-      ok: true;
-      value: {
-        firstName: string;
-        lastName: string;
-        location: string;
-        countryCode: string;
-        shortBio: string | null;
-        introduction: string;
-      };
-    }
-  | { ok: false; errors: Record<string, string>; fields: Record<string, string> } {
-  const fields = {
-    firstName: field(form, "firstName").trim(),
-    lastName: field(form, "lastName").trim(),
-    location: field(form, "location").trim(),
-    countryCode: field(form, "countryCode").trim().toUpperCase(),
-    shortBio: field(form, "shortBio").trim(),
-    introduction: field(form, "introduction").trim(),
-  };
-  const parsed = claimSchema.safeParse({
-    ...fields,
-    agreed: form.get("agreed") === "on",
-  });
-  if (!parsed.success) {
-    const errors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
-      const k = String(issue.path[0] ?? "form");
-      if (!errors[k]) errors[k] = issue.message;
-    }
-    return { ok: false, errors, fields };
-  }
-  return {
-    ok: true,
-    value: {
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      location: parsed.data.location,
-      countryCode: parsed.data.countryCode,
-      shortBio: parsed.data.shortBio || null,
-      introduction: parsed.data.introduction,
-    },
-  };
-}
-
 const applicationSchema = z.object({
   firstName: z.string().trim().min(1, "Enter your first name.").max(100),
   lastName: z.string().trim().min(1, "Enter your last name.").max(100),

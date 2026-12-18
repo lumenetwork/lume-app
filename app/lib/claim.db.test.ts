@@ -1,0 +1,156 @@
+import { describe, expect, test } from "vitest";
+
+import { getActivityHistory, getActivityHistorySummary } from "./activity-history.server";
+import type { AuthEvent } from "./auth-events.server";
+import { claimArchiveForUser, resolvePostSignIn } from "./auth.server";
+import type { Db } from "./db.server";
+import { connectTestDb, testDbReachable } from "./test-db";
+
+const describeDb = (await testDbReachable()) ? describe : describe.skip;
+
+describeDb("claiming an archive record at sign-in, against Postgres", () => {
+  const { inRolledBackTransaction } = connectTestDb();
+  const email = "returning-member@example.org";
+  const longBio = `Long-time practitioner. ${"x".repeat(300)}`;
+
+  async function authUser(tx: Db, address = email) {
+    const [user] = await tx<{ id: string }[]>`
+      insert into auth.users (id, email, aud, role)
+      values (gen_random_uuid(), ${address}, 'authenticated', 'authenticated')
+      returning id
+    `;
+    return user!.id;
+  }
+
+  async function archive(tx: Db) {
+    const [row] = await tx<{ id: string }[]>`
+      insert into public.user_archive (legacy_id, email, first_name, last_name, display_name, bio, location, country_code, legacy_joined_at)
+      values ('claim-test', ${email}, 'Rae', 'Morgan', 'Rae Morgan', ${longBio}, 'Lisbon', 'PT', '2015-03-01')
+      returning id
+    `;
+    return row!.id;
+  }
+
+  test("sign-in claims the record, prefills the profile, and goes on to the welcome steps", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await authUser(tx);
+      const archiveId = await archive(tx);
+      const events: AuthEvent[] = [];
+
+      const next = await resolvePostSignIn(tx, { id: userId, email }, { record: async (e) => void events.push(e) });
+      expect(next).toBe("/welcome/agreements");
+      expect(events).toEqual([{ kind: "claim", outcome: "succeeded", email, userId, detail: null }]);
+
+      const [profile] = await tx`
+        select first_name, last_name, display_name, short_bio, introduction, location, country_code,
+               status, activation_source, agreements_accepted_at
+        from public.profiles where id = ${userId}
+      `;
+      expect(profile).toMatchObject({
+        first_name: "Rae",
+        last_name: "Morgan",
+        display_name: "Rae Morgan",
+        introduction: longBio,
+        location: "Lisbon",
+        country_code: "PT",
+        status: "active",
+        activation_source: "archive_claim",
+        agreements_accepted_at: null,
+      });
+      expect([...(profile!.short_bio as string)]).toHaveLength(200);
+
+      const [claimed] = await tx`select claimed_by_user_id from public.user_archive where id = ${archiveId}`;
+      expect(claimed).toEqual({ claimed_by_user_id: userId });
+      expect(await tx`select 1 from public.member_preferences where profile_id = ${userId}`).toHaveLength(1);
+      expect(await tx`select kind from public.membership_periods where profile_id = ${userId}`).toEqual([
+        { kind: "complimentary_relaunch" },
+      ]);
+    });
+  });
+
+  test("a pending applicant keeps what they wrote, and their application is approved", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await authUser(tx);
+      await archive(tx);
+      await tx`
+        insert into public.profiles (id, email, first_name, last_name, display_name, introduction, status)
+        values (${userId}, ${email}, 'Ray', 'Morgan-Lee', 'Ray Morgan-Lee', 'My own introduction.', 'pending')
+      `;
+      await tx`
+        insert into public.applications (profile_id, introduction, location, country_code)
+        values (${userId}, 'My own introduction.', 'Porto', 'PT')
+      `;
+
+      expect(await claimArchiveForUser(tx, { userId, email })).toEqual({ claimed: true });
+
+      const [profile] = await tx`select first_name, introduction, location, status from public.profiles where id = ${userId}`;
+      expect(profile).toEqual({ first_name: "Ray", introduction: "My own introduction.", location: "Lisbon", status: "active" });
+      const [application] = await tx`select status from public.applications where profile_id = ${userId}`;
+      expect(application).toEqual({ status: "approved" });
+    });
+  });
+
+  test("nothing is claimed without a matching record or for a deactivated account", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await authUser(tx);
+      expect(await claimArchiveForUser(tx, { userId, email })).toEqual({ claimed: false });
+
+      const archiveId = await archive(tx);
+      await tx`insert into public.profiles (id, email, display_name, status) values (${userId}, ${email}, 'Gone', 'deactivated')`;
+      expect(await claimArchiveForUser(tx, { userId, email })).toEqual({ claimed: false });
+      const [row] = await tx`select claimed_by_user_id from public.user_archive where id = ${archiveId}`;
+      expect(row).toEqual({ claimed_by_user_id: null });
+    });
+  });
+
+  test("an email Lume doesn't know goes to /unrecognized-email", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await authUser(tx, "stranger@example.org");
+      expect(await resolvePostSignIn(tx, { id: userId, email: "stranger@example.org" })).toBe("/unrecognized-email");
+    });
+  });
+
+  test("the claimed member's history counts and lists what came over", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await authUser(tx);
+      const archiveId = await archive(tx);
+      const peer = await authUser(tx, "peer@example.org");
+      await tx`insert into public.profiles (id, email, display_name, status) values (${peer}, 'peer@example.org', 'Pat Peer', 'active')`;
+      const [thread] = await tx<{ id: string }[]>`
+        insert into public.legacy_forum_threads (legacy_id, title, slug, author_archive_id)
+        values ('t-claim-test', 'On growing edges', 'on-growing-edges', ${archiveId})
+        returning id
+      `;
+      await tx`
+        insert into public.legacy_forum_posts (legacy_id, thread_id, author_archive_id, body_markdown)
+        values ('p-claim-test', ${thread!.id}, ${archiveId}, ${"A thoughtful reply. ".repeat(30)})
+      `;
+      await tx`
+        insert into public.connections (source_archive_id, target_profile_id, strength, reason, origin)
+        values (${archiveId}, ${peer}, 3, 'Old friends', 'sumapp')
+      `;
+      expect(await getActivityHistorySummary(tx, userId)).toBeNull();
+
+      await claimArchiveForUser(tx, { userId, email });
+      // A connection made after the relaunch isn't history.
+      await tx`
+        insert into public.connections (source_profile_id, target_profile_id, strength, reason)
+        values (${userId}, ${peer}, 2, 'Met again')
+        on conflict do nothing
+      `;
+
+      expect(await getActivityHistorySummary(tx, userId)).toEqual({
+        firstJoined: "2015",
+        threads: 1,
+        posts: 1,
+        eventsHosted: 0,
+        resources: 0,
+        connections: 1,
+      });
+      const history = await getActivityHistory(tx, userId);
+      expect(history!.threads).toEqual([expect.objectContaining({ title: "On growing edges" })]);
+      expect(history!.posts[0]!.excerpt.endsWith("…")).toBe(true);
+      expect(history!.connections).toEqual([expect.objectContaining({ name: "Pat Peer" })]);
+    });
+  });
+});

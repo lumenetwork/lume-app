@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-17 | James (with Opus 5.5) | Signing in claims archive records; /claim only counts clicks
+
+A sign-in whose email matches an archive record claims it, then opens the welcome steps prefilled. `/claim` records each click in `auth_events` and opens `/sign-in`. An email matching no one lands on `/unrecognized-email`, offering another email or an application. The dashboard links a claimed member's `/my-activity-history`.
+
 ## 2026-12-17 | James (with Opus 5.5) | Sign-in and claim attempts are kept in auth_events
 
 Each sign-in email sent or refused, each link, code or Google sign-in verified or failed, and each claim, with email, outcome and Supabase's error code, goes in `auth_events`. Record new sign-in paths with `services.recordAuthEvent`. Nothing deletes old rows yet.

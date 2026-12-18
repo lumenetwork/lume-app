@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 
 import {
   nextOnboardingPath,
-  parseClaimForm,
   parseColdApplicationForm,
   parseWelcomeIntroForm,
   parseWelcomeProfileForm,
@@ -85,22 +84,6 @@ describe("nextOnboardingPath", () => {
 });
 
 describe("onboarding form parsers", () => {
-  test("parses claim form and requires ethos agreement", () => {
-    const form = new FormData();
-    form.set("firstName", "Ada");
-    form.set("lastName", "Lovelace");
-    form.set("location", "London");
-    form.set("countryCode", "gb");
-    form.set("shortBio", "Mathematician & writer.");
-    form.set("introduction", "Excited to reconnect with fellow practitioners.");
-    expect(parseClaimForm(form).ok).toBe(false);
-
-    form.set("agreed", "on");
-    const ok = parseClaimForm(form);
-    expect(ok.ok).toBe(true);
-    if (ok.ok) expect(ok.value.countryCode).toBe("GB");
-  });
-
   test("parses cold application form without passwords or payment fields", () => {
     const form = new FormData();
     form.set("firstName", "Grace");

@@ -1,7 +1,7 @@
 import type { Db } from "~/lib/db.server";
 
 export type AuthEvent = {
-  kind: "link_requested" | "sign_in" | "claim";
+  kind: "link_requested" | "sign_in" | "claim" | "claim_link";
   /** Set for `sign_in` only. */
   method?: "email_link" | "email_code" | "google" | "pkce";
   outcome: "succeeded" | "failed";

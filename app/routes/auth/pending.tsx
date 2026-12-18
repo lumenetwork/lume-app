@@ -17,6 +17,8 @@ export async function loader({ context }: Route.LoaderArgs) {
   if (access.status === "deactivated") throw redirect("/deactivated");
 
   const applicationStatus = await getOwnApplicationStatus(services.db(), services.viewer.userId);
+  // Without an application, there's nothing under review: the email matched no one.
+  if (!applicationStatus) throw redirect("/unrecognized-email");
   return {
     email: services.viewer.email,
     declined: applicationStatus === "declined",

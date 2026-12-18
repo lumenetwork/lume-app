@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { servicesContext } from "~/context";
+import { type ActivityHistorySummary, getActivityHistorySummary } from "~/lib/activity-history.server";
 import { getUserRoles } from "~/lib/roles.server";
 import { requireOnboardedMember } from "~/middleware/services.server";
 import type { Route } from "./+types/dashboard";
@@ -39,7 +40,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     limit 1
   `;
 
-  const roles = await getUserRoles(sql, userId);
+  const [roles, history] = await Promise.all([getUserRoles(sql, userId), getActivityHistorySummary(sql, userId)]);
 
   return {
     displayName: profile?.displayName || profile?.firstName || services.viewer?.email || "Member",
@@ -47,7 +48,13 @@ export async function loader({ context }: Route.LoaderArgs) {
     activationSource: profile?.activationSource ?? null,
     membershipEndsAt: period?.endsAt ? new Date(period.endsAt).toISOString().slice(0, 10) : null,
     roles,
+    history,
   };
+}
+
+/** "3 forum posts", or null for none. */
+function count(n: number, one: string, many: string): string | null {
+  return n > 0 ? `${n} ${n === 1 ? one : many}` : null;
 }
 
 export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
@@ -71,6 +78,8 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
           <p className="mt-2 text-sm text-ink-muted">Roles: {loaderData.roles.join(", ")}</p>
         )}
       </section>
+
+      {loaderData.history && <HistoryCard history={loaderData.history} />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className="bg-surface-alt p-6">
@@ -133,5 +142,40 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         </section>
       </div>
     </div>
+  );
+}
+
+/** For a member who claimed an archive record: what came back with it. */
+function HistoryCard({ history }: { history: ActivityHistorySummary }) {
+  const items = [
+    count(history.connections, "connection", "connections"),
+    count(history.posts, "forum post", "forum posts"),
+    count(history.threads, "discussion started", "discussions started"),
+    count(history.eventsHosted, "event hosted", "events hosted"),
+    count(history.resources, "resource shared", "resources shared"),
+  ].filter((item) => item !== null);
+  const firstJoined = history.firstJoined ? `You first joined Lume in ${history.firstJoined}. ` : "";
+
+  return (
+    <section className="bg-surface-alt p-6">
+      <h2 className="text-heading-3">Welcome back</h2>
+      {items.length > 0 ? (
+        <>
+          <p className="mt-2 text-sm text-ink">
+            {firstJoined}Your history from before the relaunch is back on your profile: {items.join(", ")}.
+          </p>
+          <p className="mt-4">
+            <Link to="/my-activity-history" draggable={false} className="btn btn-secondary btn-sm">
+              See your history
+            </Link>
+          </p>
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-ink">
+          {firstJoined}Your profile from before the relaunch is restored. We didn&rsquo;t find posts or connections
+          to bring over with it.
+        </p>
+      )}
+    </section>
   );
 }

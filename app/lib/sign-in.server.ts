@@ -6,8 +6,8 @@ import { resolvePostSignIn, startSignInOrOtp } from "~/lib/auth.server";
 import { clearInviteCookie, readInviteCookie } from "~/lib/invites.server";
 
 /**
- * The server side of the sign-in form, shared by every page that shows it (`/sign-in`, `/claim`,
- * `/join`), and the one place a sign-in finishes, whether by email link, 6-digit code or Google.
+ * The server side of the sign-in form, shared by every page that shows it (`/sign-in`, `/join`),
+ * and the one place a sign-in finishes, whether by email link, 6-digit code or Google.
  */
 
 /** What a page needs to show the sign-in form, including the message for an expired link. */
@@ -59,6 +59,7 @@ export async function completeSignIn(
 ): Promise<never> {
   const nextPath = await resolvePostSignIn(services.db(), user, {
     inviteCode,
+    record: services.recordAuthEvent,
     notifyAdminOnApplication: async (name, applicantEmail) => {
       await services.sendEmail({
         to: services.settings.contactEmail,

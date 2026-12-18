@@ -43,6 +43,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const outcome = await startSignInOrOtp(request, form, services.supabase, services.recordAuthEvent);
     if ("verifiedUser" in outcome) {
       const nextPath = await resolvePostSignIn(services.db(), outcome.verifiedUser, {
+        record: services.recordAuthEvent,
         notifyAdminOnApplication: async (name, email) => {
           await services.sendEmail({
             to: services.settings.contactEmail,
@@ -103,6 +104,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       services.db(),
       { id: services.viewer.userId, email },
       {
+        record: services.recordAuthEvent,
         notifyAdminOnApplication: async (name, applicantEmail) => {
           await services.sendEmail({
             to: services.settings.contactEmail,
@@ -153,7 +155,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
         </h1>
         <p className="mt-3 text-ink">
           {recognizedArchiveEmail
-            ? `Good news—${recognizedArchiveEmail} is already in Lume Network's archive. Click the link we sent to your inbox (or enter the 6-digit code below) to claim and activate your account right away.`
+            ? `Good news—${recognizedArchiveEmail} is in our records from before the relaunch, so there's no need to apply. Click the link we sent to your inbox (or enter the 6-digit code below) and we'll bring back your account.`
             : `We sent a verification link and 6-digit code to ${sentTo}. Once you confirm your email, your application enters the admin review queue.`}
         </p>
 
@@ -199,9 +201,10 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
     <div className="container-narrow pt-2.5 pb-12">
       <h1 className="mt-4 mb-3 text-heading-1 font-medium text-brand-dark">Join the Lume Network</h1>
       <p className="mb-8 text-ink">
-        Already have an invite link from a member, or returning from an earlier Lume membership?{" "}
-        <Link to="/claim">Claim your account</Link> instead—no review queue needed. Membership is
-        complimentary for your first year during this relaunch.
+        Were you a member before the relaunch? <Link to="/sign-in">Sign in</Link> with the email
+        you used then and we&rsquo;ll bring back your account&mdash;no application needed. Have an
+        invite link from a member? Open it to join straight away. Membership is complimentary for
+        your first year during this relaunch.
       </p>
 
       {(formError || otpError) && (

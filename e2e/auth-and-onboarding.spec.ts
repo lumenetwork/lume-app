@@ -42,15 +42,12 @@ test.describe("M2 auth, claiming, invites, and onboarding gates in workerd", () 
     }
   });
 
-  test("sign-in, claim, join, and cold application routes render without PayPal or password UI", async ({
+  test("sign-in, join, and cold application routes render without PayPal or password UI", async ({
     page,
   }) => {
     await page.goto("/sign-in");
-    await expect(page.getByRole("heading", { name: "Sign in to the members’ area" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lume member sign in" })).toBeVisible();
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
-
-    await page.goto("/claim");
-    await expect(page.getByRole("heading", { name: "Claim your Lume account" })).toBeVisible();
 
     await page.goto("/join?invite=NOTVALID00");
     await expect(page.getByRole("heading", { name: "This invitation isn't active" })).toBeVisible();

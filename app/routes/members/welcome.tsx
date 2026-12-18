@@ -44,6 +44,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     timeZone: string | null;
     shortBio: string | null;
     introduction: string | null;
+    activationSource: string | null;
   }[]>`
     select first_name as "firstName",
            last_name as "lastName",
@@ -51,7 +52,8 @@ export async function loader({ params, context }: Route.LoaderArgs) {
            country_code as "countryCode",
            time_zone as "timeZone",
            short_bio as "shortBio",
-           introduction
+           introduction,
+           activation_source as "activationSource"
     from public.profiles
     where id = ${services.viewer!.userId}
     limit 1
@@ -67,6 +69,8 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 
   return {
     step: step as "agreements" | "profile" | "introduction",
+    // A claimed archive record prefilled the profile and introduction steps.
+    returning: profile?.activationSource === "archive_claim",
     questions,
     answers,
     profile: profile ?? {
@@ -158,15 +162,20 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 
 export default function WelcomeStep({ loaderData, actionData }: Route.ComponentProps) {
   const busy = useNavigation().state !== "idle";
-  const { step, profile } = loaderData;
+  const { step, profile, returning } = loaderData;
 
   const stepIndex = step === "agreements" ? 1 : step === "profile" ? 2 : 3;
 
   return (
     <div className="mx-auto max-w-2xl bg-surface-alt p-8">
       <p className="text-subhead text-accent">
-        Welcome to Lume · Step {stepIndex} of 3
+        {returning ? "Welcome back to Lume" : "Welcome to Lume"} · Step {stepIndex} of 3
       </p>
+      {returning && step !== "agreements" && (
+        <p className="mt-2 text-sm text-ink">
+          We&rsquo;ve filled this in from your earlier membership. Update anything that&rsquo;s changed.
+        </p>
+      )}
 
       {step === "agreements" && (
         <Form method="post" className="mt-4 space-y-5">

@@ -7,7 +7,8 @@
 
 create table public.auth_events (
   id uuid primary key default gen_random_uuid(),
-  kind text not null check (kind in ('link_requested', 'sign_in', 'claim')),
+  -- `claim_link` is a visit to /claim, the link in outreach to archived members.
+  kind text not null check (kind in ('link_requested', 'sign_in', 'claim', 'claim_link')),
   -- How a sign-in was verified: an emailed link, a 6-digit code, Google, or a PKCE code exchange
   -- whose provider is unknown because it failed.
   method text check (method in ('email_link', 'email_code', 'google', 'pkce')),

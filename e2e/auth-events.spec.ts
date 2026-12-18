@@ -7,8 +7,8 @@ import postgres from "postgres";
 import { LOCAL_DATABASE_URL } from "../supabase/local";
 
 /**
- * Sign-in and claim attempts land in `auth_events`. A requested sign-in email goes to local
- * Supabase's Mailpit; the sign-in itself uses a token the admin API makes, so the test needn't
+ * Sign-in, claiming, and the /claim link, recorded in `auth_events`. A requested sign-in email
+ * goes to local Supabase's Mailpit; sign-ins use tokens the admin API makes, so the test needn't
  * read the email.
  */
 function localSupabase() {
@@ -23,36 +23,60 @@ function localSupabase() {
 
 test.describe.configure({ mode: "serial" });
 
-test.describe("auth_events records sign-in and claim attempts in workerd", () => {
+test.describe("sign-in, claiming and the /claim link in workerd", () => {
   const sql = postgres(LOCAL_DATABASE_URL, { max: 1, onnotice: () => {} });
   const admin = localSupabase();
-  const email = `e2e-auth-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.org`;
-  let userId = "";
+  const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  // An archived member, and someone Lume has never seen.
+  const email = `e2e-auth-${unique}@example.org`;
+  const strangerEmail = `e2e-stranger-${unique}@example.org`;
+  const userIds: string[] = [];
   let startedAt = new Date();
 
   test.beforeAll(async () => {
     const [{ now }] = await sql<{ now: Date }[]>`select now()`;
     startedAt = now;
-    const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
-    if (error) throw error;
-    userId = data.user.id;
+    for (const address of [email, strangerEmail]) {
+      const { data, error } = await admin.auth.admin.createUser({ email: address, email_confirm: true });
+      if (error) throw error;
+      userIds.push(data.user.id);
+    }
+    await sql`
+      insert into public.user_archive (legacy_id, email, first_name, last_name, display_name, location, country_code)
+      values (${`e2e-${unique}`}, ${email}, 'E2E', 'Returner', 'E2E Returner', 'Seattle', 'US')
+    `;
   });
 
   test.afterAll(async () => {
-    await sql`delete from public.auth_events where email = ${email} or user_id = ${userId}`;
-    await sql`delete from public.auth_events where kind = 'sign_in' and email is null and created_at >= ${startedAt}`;
+    await sql`delete from public.auth_events where email in (${email}, ${strangerEmail}) or user_id in ${sql(userIds)}`;
+    await sql`delete from public.auth_events where email is null and created_at >= ${startedAt}`;
     await sql`delete from public.user_archive where email = ${email}`;
-    await admin.auth.admin.deleteUser(userId);
+    for (const id of userIds) await admin.auth.admin.deleteUser(id);
     await sql.end();
   });
 
-  const eventsFor = (where: { email?: string; userId?: string }) => sql<
+  const eventsFor = (address: string) => sql<
     { kind: string; method: string | null; outcome: string; detail: string | null }[]
   >`
-    select kind, method, outcome, detail from public.auth_events
-    where ${where.email ? sql`email = ${where.email}` : sql`user_id = ${where.userId!}`}
-    order by created_at, id
+    select kind, method, outcome, detail from public.auth_events where email = ${address} order by created_at, id
   `;
+
+  async function signInWithLink(request: import("@playwright/test").APIRequestContext, address: string) {
+    const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: address });
+    if (error) throw error;
+    return request.post("/auth/callback", {
+      form: { token_hash: data.properties.hashed_token, type: "email" },
+      maxRedirects: 0,
+    });
+  }
+
+  test("a /claim link counts the click and opens sign-in with the email filled in", async ({ page }) => {
+    await page.goto(`/claim?email=${encodeURIComponent(email)}`);
+    await expect(page).toHaveURL(`/sign-in?email=${encodeURIComponent(email)}`);
+    await expect(page.getByRole("heading", { name: "Lume member sign in" })).toBeVisible();
+    await expect(page.getByLabel("Email address")).toHaveValue(email);
+    expect(await eventsFor(email)).toEqual([{ kind: "claim_link", method: null, outcome: "succeeded", detail: null }]);
+  });
 
   test("requesting a sign-in email is recorded", async ({ request }) => {
     const res = await request.post("/sign-in", {
@@ -61,7 +85,7 @@ test.describe("auth_events records sign-in and claim attempts in workerd", () =>
       maxRedirects: 0,
     });
     expect(res.status()).toBe(200);
-    expect(await eventsFor({ email })).toEqual([
+    expect((await eventsFor(email)).filter((e) => e.kind === "link_requested")).toEqual([
       { kind: "link_requested", method: null, outcome: "succeeded", detail: null },
     ]);
   });
@@ -72,7 +96,7 @@ test.describe("auth_events records sign-in and claim attempts in workerd", () =>
       maxRedirects: 0,
     });
     expect(res.status()).toBe(400);
-    const signIns = (await eventsFor({ email })).filter((e) => e.kind === "sign_in");
+    const signIns = (await eventsFor(email)).filter((e) => e.kind === "sign_in");
     expect(signIns).toEqual([expect.objectContaining({ method: "email_code", outcome: "failed" })]);
   });
 
@@ -91,45 +115,31 @@ test.describe("auth_events records sign-in and claim attempts in workerd", () =>
     expect(row!.detail).toBeTruthy();
   });
 
-  test("a good email link signs in, then claims fail without an archive record and succeed with one", async ({
-    request,
-  }) => {
-    const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
-    if (error) throw error;
-    const signIn = await request.post("/auth/callback", {
-      form: { token_hash: data.properties.hashed_token, type: "email" },
-      maxRedirects: 0,
-    });
-    expect(signIn.status()).toBe(303);
+  test("an archived member's sign-in claims their record and opens the welcome steps", async ({ request }) => {
+    const res = await signInWithLink(request, email);
+    expect(res.status()).toBe(303);
+    expect(res.headers()["location"]).toBe("/welcome/agreements");
 
-    const claimForm = {
-      firstName: "E2E",
-      lastName: "Claimer",
-      location: "Seattle",
-      countryCode: "US",
-      shortBio: "",
-      introduction: "Hello from the end-to-end test.",
-      agreed: "on",
-    };
-    // The action refuses the claim; the page's loader then sends a visitor without an archive
-    // record on to their next step.
-    const failedClaim = await request.post("/claim", { form: claimForm, maxRedirects: 0 });
-    expect(failedClaim.status()).toBe(302);
-    expect(failedClaim.headers()["location"]).toBe("/pending");
+    const events = (await eventsFor(email)).filter((e) => e.outcome === "succeeded" && e.kind !== "claim_link");
+    expect(events.map((e) => e.kind)).toEqual(["link_requested", "sign_in", "claim"]);
 
-    await sql`
-      insert into public.user_archive (legacy_id, email, display_name)
-      values (${`e2e-${email}`}, ${email}, 'E2E Claimer')
-    `;
-    const claimed = await request.post("/claim", { form: claimForm, maxRedirects: 0 });
-    expect(claimed.status()).toBe(302);
-    expect(claimed.headers()["location"]).toBe("/dashboard");
+    const welcome = await request.get("/welcome/profile");
+    expect(await welcome.text()).toContain("Welcome back to Lume");
+  });
 
-    const events = await eventsFor({ userId });
-    expect(events).toEqual([
-      { kind: "sign_in", method: "email_link", outcome: "succeeded", detail: null },
-      { kind: "claim", method: null, outcome: "failed", detail: "No unclaimed archive profile matches this email." },
-      { kind: "claim", method: null, outcome: "succeeded", detail: null },
-    ]);
+  test("a sign-in Lume doesn't recognize offers another email or an application", async ({ page, request }) => {
+    const res = await signInWithLink(request, strangerEmail);
+    expect(res.status()).toBe(303);
+    expect(res.headers()["location"]).toBe("/unrecognized-email");
+
+    // The page itself, with the signed-in session the request context now holds.
+    await page.context().addCookies(await request.storageState().then((s) => s.cookies));
+    await page.goto("/unrecognized-email");
+    await expect(page.getByRole("heading", { name: "We don’t recognize that email" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try another email" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Apply to join" })).toHaveAttribute(
+      "href",
+      `/sign-up?email=${encodeURIComponent(strangerEmail)}`,
+    );
   });
 });

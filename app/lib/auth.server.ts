@@ -248,11 +248,11 @@ export async function getUnclaimedArchiveByEmail(
 
 /**
  * Determines where a freshly verified Supabase auth user should be redirected:
- * 1. Unclaimed `user_archive` email match -> `/claim`
+ * 1. Unclaimed `user_archive` email match -> claim it (`claimArchiveForUser`) -> the welcome steps
  * 2. Active invite code -> atomically redeem, activate, grant 1-year complimentary term -> `/welcome/agreements`
  * 3. Pending cold application draft -> consume draft into `applications` -> `/pending`
  * 4. Existing profile -> `nextOnboardingPath`
- * 5. Brand-new visitor without invite/archive/application -> `/sign-up`
+ * 5. An email Lume doesn’t know -> `/unrecognized-email`, to try another or apply
  */
 export async function resolvePostSignIn(
   sql: Db,
@@ -260,6 +260,7 @@ export async function resolvePostSignIn(
   options: {
     inviteCode?: string | null;
     notifyAdminOnApplication?: (applicantName: string, applicantEmail: string) => Promise<void>;
+    record?: RecordAuthEvent;
   } = {},
 ): Promise<string> {
   const email = normalizeEmail(authUser.email);
@@ -269,12 +270,16 @@ export async function resolvePostSignIn(
   if (existing.status === "deactivated") return "/deactivated";
 
   if (existing.hasUnclaimedArchive) {
-    await sql`
-      insert into public.profiles (id, email, status)
-      values (${authUser.id}, ${email}, 'pending')
-      on conflict (id) do nothing
-    `;
-    return "/claim";
+    const { claimed } = await claimArchiveForUser(sql, { userId: authUser.id, email });
+    await options.record?.({
+      kind: "claim",
+      outcome: claimed ? "succeeded" : "failed",
+      email,
+      userId: authUser.id,
+      detail: claimed ? null : "not_claimable",
+    });
+    const after = await getViewerAccess(sql, { userId: authUser.id, email });
+    return after.nextWelcomePath;
   }
 
   const meta = authUser.user_metadata ?? {};
@@ -413,97 +418,116 @@ export async function resolvePostSignIn(
   const [hasProfile] = await sql<{ id: string }[]>`
     select id from public.profiles where id = ${authUser.id} limit 1
   `;
-  if (!hasProfile) {
-    return `/sign-up?email=${encodeURIComponent(email)}`;
-  }
+  if (!hasProfile) return "/unrecognized-email";
 
   return existing.nextWelcomePath;
 }
 
 /**
- * Atomically claims a matching `user_archive` row for the signed-in user, activates their
- * profile, grants a 1-year complimentary relaunch membership period, and finishes onboarding.
+ * Claims the unclaimed `user_archive` record matching a verified sign-in's email, in one
+ * transaction. The sign-in proved the member owns the email, which is all claiming ever checked.
+ *
+ * The archive's name, photo, bio and location fill the profile's empty fields, so the welcome
+ * steps open prefilled; a member who already has a profile keeps what they wrote. The profile
+ * turns active, as `archive_claim` unless it was already activated another way, and gets default
+ * preferences and, unless it has one, a 1-year complimentary relaunch term. A still-pending
+ * application is approved, since the claim activated the member. The archive's connections,
+ * posts, events and resources move to the profile.
+ *
+ * A deactivated account isn't claimed for; `claimed: false` also means no unclaimed record matched.
  */
-export async function claimArchiveAccount(
+export async function claimArchiveForUser(
   sql: Db,
-  viewer: { userId: string; email: string },
-  input: {
-    firstName: string;
-    lastName: string;
-    location: string;
-    countryCode: string;
-    shortBio: string | null;
-    introduction: string;
-  },
-): Promise<{ ok: true } | { ok: false; error: string }> {
+  viewer: { userId: string; email: string | null },
+): Promise<{ claimed: boolean }> {
   const email = normalizeEmail(viewer.email);
-  if (!email) return { ok: false, error: "Your account has no verified email address." };
-
-  const displayName = `${input.firstName} ${input.lastName}`.trim();
+  if (!email) return { claimed: false };
 
   return sql.begin(async (begun) => {
     const tx = begun as unknown as Db;
-    const [archive] = await tx<{ id: string; avatarR2Key: string | null }[]>`
-      select id, avatar_r2_key as "avatarR2Key"
+    const [archive] = await tx<{
+      id: string;
+      firstName: string | null;
+      lastName: string | null;
+      displayName: string;
+      avatarR2Key: string | null;
+      bio: string | null;
+      location: string | null;
+      countryCode: string | null;
+    }[]>`
+      select id,
+             first_name as "firstName",
+             last_name as "lastName",
+             display_name as "displayName",
+             avatar_r2_key as "avatarR2Key",
+             bio,
+             location,
+             country_code as "countryCode"
       from public.user_archive
       where email = ${email} and claimed_by_user_id is null
       for update
     `;
-    if (!archive) {
-      return { ok: false as const, error: "No unclaimed archive profile matches this email." };
-    }
+    if (!archive) return { claimed: false };
+
+    const [current] = await tx<{ status: string }[]>`
+      select status from public.profiles where id = ${viewer.userId} for update
+    `;
+    if (current?.status === "deactivated") return { claimed: false };
+
+    const parts = archive.displayName.trim().split(/\s+/);
+    const firstName = archive.firstName || parts[0] || "";
+    const lastName = archive.lastName || (parts.length > 1 ? parts.slice(1).join(" ") : "");
+    const bio = archive.bio?.trim() || null;
+    // The Directory card's short bio is 200 characters at most; the full bio becomes the
+    // introduction the member reviews in the welcome steps.
+    const shortBio = bio ? [...bio].slice(0, 200).join("") : null;
 
     await tx`
       insert into public.profiles (
-        id, email, first_name, last_name, display_name, avatar_r2_key,
-        short_bio, introduction, location, country_code,
-        status, activation_source,
-        agreements_accepted_at, profile_completed_at, introduction_completed_at, onboarding_completed_at
+        id, email, first_name, last_name, display_name, avatar_r2_key, short_bio, introduction,
+        location, country_code, status, activation_source
       )
       values (
-        ${viewer.userId}, ${email}, ${input.firstName}, ${input.lastName}, ${displayName}, ${archive.avatarR2Key},
-        ${input.shortBio}, ${input.introduction}, ${input.location}, ${input.countryCode},
-        'active', 'archive_claim',
-        now(), now(), now(), now()
+        ${viewer.userId}, ${email}, ${firstName}, ${lastName}, ${archive.displayName}, ${archive.avatarR2Key},
+        ${shortBio}, ${bio}, ${archive.location}, ${archive.countryCode}, 'active', 'archive_claim'
       )
       on conflict (id) do update
-      set first_name = excluded.first_name,
-          last_name = excluded.last_name,
-          display_name = excluded.display_name,
+      set first_name = coalesce(nullif(public.profiles.first_name, ''), excluded.first_name),
+          last_name = coalesce(nullif(public.profiles.last_name, ''), excluded.last_name),
+          display_name = coalesce(nullif(public.profiles.display_name, ''), excluded.display_name),
           avatar_r2_key = coalesce(public.profiles.avatar_r2_key, excluded.avatar_r2_key),
-          short_bio = excluded.short_bio,
-          introduction = excluded.introduction,
-          location = excluded.location,
-          country_code = excluded.country_code,
+          short_bio = coalesce(nullif(public.profiles.short_bio, ''), excluded.short_bio),
+          introduction = coalesce(nullif(public.profiles.introduction, ''), excluded.introduction),
+          location = coalesce(nullif(public.profiles.location, ''), excluded.location),
+          country_code = coalesce(public.profiles.country_code, excluded.country_code),
           status = 'active',
-          activation_source = 'archive_claim',
-          agreements_accepted_at = coalesce(public.profiles.agreements_accepted_at, now()),
-          profile_completed_at = coalesce(public.profiles.profile_completed_at, now()),
-          introduction_completed_at = coalesce(public.profiles.introduction_completed_at, now()),
-          onboarding_completed_at = coalesce(public.profiles.onboarding_completed_at, now()),
+          activation_source = coalesce(public.profiles.activation_source, 'archive_claim'),
           updated_at = now()
     `;
-
     await tx`
       insert into public.member_preferences (profile_id)
       values (${viewer.userId})
       on conflict (profile_id) do nothing
     `;
-
     await tx`
       insert into public.membership_periods (profile_id, ends_at, kind)
-      values (${viewer.userId}, ${oneYearFrom()}, 'complimentary_relaunch')
+      select ${viewer.userId}, ${oneYearFrom()}, 'complimentary_relaunch'
+      where not exists (select 1 from public.membership_periods where profile_id = ${viewer.userId})
     `;
-
+    await tx`
+      update public.applications
+      set status = 'approved',
+          reviewed_at = now(),
+          review_note = 'Approved by claiming an archive record'
+      where profile_id = ${viewer.userId} and status = 'pending'
+    `;
     await tx`
       update public.user_archive
       set claimed_by_user_id = ${viewer.userId},
           claimed_at = now()
       where id = ${archive.id}
     `;
-
     await transferArchiveOwnership(tx, archive.id, viewer.userId);
-
-    return { ok: true as const };
-  }) as Promise<{ ok: true } | { ok: false; error: string }>;
+    return { claimed: true };
+  }) as Promise<{ claimed: boolean }>;
 }
