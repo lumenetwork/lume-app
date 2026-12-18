@@ -35,13 +35,11 @@ export async function getViewerAccess(sql: Db, viewer: Viewer): Promise<ViewerAc
   const email = normalizeEmail(viewer.email);
   const [profile] = await sql<{
     status: "pending" | "active" | "deactivated";
-    agreementsAcceptedAt: Date | null;
     profileCompletedAt: Date | null;
     introductionCompletedAt: Date | null;
     isAdmin: boolean;
   }[]>`
     select p.status,
-           p.agreements_accepted_at as "agreementsAcceptedAt",
            p.profile_completed_at as "profileCompletedAt",
            p.introduction_completed_at as "introductionCompletedAt",
            exists(
@@ -69,7 +67,6 @@ export async function getViewerAccess(sql: Db, viewer: Viewer): Promise<ViewerAc
   const nextWelcomePath = nextOnboardingPath({
     status,
     hasUnclaimedArchive,
-    agreementsAcceptedAt: profile?.agreementsAcceptedAt ? new Date(profile.agreementsAcceptedAt) : null,
     profileCompletedAt: profile?.profileCompletedAt ? new Date(profile.profileCompletedAt) : null,
     introductionCompletedAt: profile?.introductionCompletedAt ? new Date(profile.introductionCompletedAt) : null,
   });
@@ -249,7 +246,7 @@ export async function getUnclaimedArchiveByEmail(
 /**
  * Determines where a freshly verified Supabase auth user should be redirected:
  * 1. Unclaimed `user_archive` email match -> claim it (`claimArchiveForUser`) -> the welcome steps
- * 2. Active invite code -> atomically redeem, activate, grant 1-year complimentary term -> `/welcome/agreements`
+ * 2. Active invite code -> atomically redeem, activate, grant 1-year complimentary term -> the welcome steps
  * 3. Pending cold application draft -> consume draft into `applications` -> `/pending`
  * 4. Existing profile -> `nextOnboardingPath`
  * 5. An email Lume doesn’t know -> `/unrecognized-email`, to try another or apply
@@ -348,7 +345,7 @@ export async function resolvePostSignIn(
       }
       return true;
     });
-    if (redeemed) return "/welcome/agreements";
+    if (redeemed) return "/welcome";
   }
 
   const submittedDraft = await sql.begin(async (begun) => {

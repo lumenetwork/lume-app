@@ -15,7 +15,6 @@ describe("nextOnboardingPath", () => {
       nextOnboardingPath({
         status: "deactivated",
         hasUnclaimedArchive: true,
-        agreementsAcceptedAt: null,
         profileCompletedAt: null,
         introductionCompletedAt: null,
       }),
@@ -25,7 +24,6 @@ describe("nextOnboardingPath", () => {
       nextOnboardingPath({
         status: "pending",
         hasUnclaimedArchive: true,
-        agreementsAcceptedAt: null,
         profileCompletedAt: null,
         introductionCompletedAt: null,
       }),
@@ -35,7 +33,6 @@ describe("nextOnboardingPath", () => {
       nextOnboardingPath({
         status: "pending",
         hasUnclaimedArchive: false,
-        agreementsAcceptedAt: null,
         profileCompletedAt: null,
         introductionCompletedAt: null,
       }),
@@ -45,17 +42,6 @@ describe("nextOnboardingPath", () => {
       nextOnboardingPath({
         status: "active",
         hasUnclaimedArchive: false,
-        agreementsAcceptedAt: null,
-        profileCompletedAt: null,
-        introductionCompletedAt: null,
-      }),
-    ).toBe("/welcome/agreements");
-
-    expect(
-      nextOnboardingPath({
-        status: "active",
-        hasUnclaimedArchive: false,
-        agreementsAcceptedAt: now,
         profileCompletedAt: null,
         introductionCompletedAt: null,
       }),
@@ -65,7 +51,6 @@ describe("nextOnboardingPath", () => {
       nextOnboardingPath({
         status: "active",
         hasUnclaimedArchive: false,
-        agreementsAcceptedAt: now,
         profileCompletedAt: now,
         introductionCompletedAt: null,
       }),
@@ -75,7 +60,6 @@ describe("nextOnboardingPath", () => {
       nextOnboardingPath({
         status: "active",
         hasUnclaimedArchive: false,
-        agreementsAcceptedAt: now,
         profileCompletedAt: now,
         introductionCompletedAt: now,
       }),

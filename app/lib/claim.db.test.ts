@@ -38,7 +38,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
       const events: AuthEvent[] = [];
 
       const next = await resolvePostSignIn(tx, { id: userId, email }, { record: async (e) => void events.push(e) });
-      expect(next).toBe("/welcome/agreements");
+      expect(next).toBe("/welcome/profile");
       expect(events).toEqual([{ kind: "claim", outcome: "succeeded", email, userId, detail: null }]);
 
       const [profile] = await tx`

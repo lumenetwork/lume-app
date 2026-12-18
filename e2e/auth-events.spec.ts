@@ -118,7 +118,7 @@ test.describe("sign-in, claiming and the /claim link in workerd", () => {
   test("an archived member's sign-in claims their record and opens the welcome steps", async ({ request }) => {
     const res = await signInWithLink(request, email);
     expect(res.status()).toBe(303);
-    expect(res.headers()["location"]).toBe("/welcome/agreements");
+    expect(res.headers()["location"]).toBe("/welcome/profile");
 
     const events = (await eventsFor(email)).filter((e) => e.outcome === "succeeded" && e.kind !== "claim_link");
     expect(events.map((e) => e.kind)).toEqual(["link_requested", "sign_in", "claim"]);

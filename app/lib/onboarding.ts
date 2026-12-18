@@ -5,7 +5,6 @@ import { normalizeEmail } from "~/lib/validation";
 export type OnboardingState = {
   status: "visitor" | "pending" | "active" | "deactivated";
   hasUnclaimedArchive: boolean;
-  agreementsAcceptedAt: Date | null;
   profileCompletedAt: Date | null;
   introductionCompletedAt: Date | null;
 };
@@ -16,7 +15,6 @@ export function nextOnboardingPath(state: OnboardingState): string {
   if (state.hasUnclaimedArchive) return "/claim";
   if (state.status === "pending") return "/pending";
   if (state.status !== "active") return "/sign-in";
-  if (!state.agreementsAcceptedAt) return "/welcome/agreements";
   if (!state.profileCompletedAt) return "/welcome/profile";
   if (!state.introductionCompletedAt) return "/welcome/introduction";
   return "/dashboard";

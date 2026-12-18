@@ -19,14 +19,15 @@ export function meta({}: Route.MetaArgs) {
   return [{ title: "Lume Network – Welcome" }];
 }
 
-const VALID_STEPS = new Set(["agreements", "profile", "introduction"]);
+const VALID_STEPS = new Set(["profile", "introduction"]);
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   const services = context.get(servicesContext);
   const access = await services.access();
   const step = params.step;
 
-  if (!step) {
+  // The agreements step is gone; its address leads on to whatever is next.
+  if (!step || step === "agreements") {
     throw redirect(access.nextWelcomePath);
   }
   if (!VALID_STEPS.has(step)) {
@@ -68,7 +69,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       : [[], {}];
 
   return {
-    step: step as "agreements" | "profile" | "introduction",
+    step: step as "profile" | "introduction",
     // A claimed archive record prefilled the profile and introduction steps.
     returning: profile?.activationSource === "archive_claim",
     questions,
@@ -90,19 +91,6 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   const userId = services.viewer!.userId;
   const step = params.step;
   const form = await request.formData();
-
-  if (step === "agreements") {
-    if (form.get("agreed") !== "on") {
-      return data({ error: "Please accept the community ethos to continue." }, { status: 400 });
-    }
-    await services.db()`
-      update public.profiles
-      set agreements_accepted_at = coalesce(agreements_accepted_at, now()),
-          updated_at = now()
-      where id = ${userId}
-    `;
-    throw redirect("/welcome/profile");
-  }
 
   if (step === "profile") {
     const sql = services.db();
@@ -164,45 +152,17 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
   const busy = useNavigation().state !== "idle";
   const { step, profile, returning } = loaderData;
 
-  const stepIndex = step === "agreements" ? 1 : step === "profile" ? 2 : 3;
+  const stepIndex = step === "profile" ? 1 : 2;
 
   return (
     <div className="mx-auto max-w-2xl bg-surface-alt p-8">
       <p className="text-subhead text-accent">
-        {returning ? "Welcome back to Lume" : "Welcome to Lume"} · Step {stepIndex} of 3
+        {returning ? "Welcome back to Lume" : "Welcome to Lume"} · Step {stepIndex} of 2
       </p>
-      {returning && step !== "agreements" && (
+      {returning && (
         <p className="mt-2 text-sm text-ink">
           We&rsquo;ve filled this in from your earlier membership. Update anything that&rsquo;s changed.
         </p>
-      )}
-
-      {step === "agreements" && (
-        <Form method="post" className="mt-4 space-y-5">
-          <h1 className="text-heading-1">Our shared inquiry ethos</h1>
-          <div className="space-y-3 text-ink">
-            <p>
-              Lume is a community of peers who hold expertise lightly, connect with open minds, and
-              support one another on our growing edges in adult development.
-            </p>
-            <p>
-              We value curiosity, inquiry, and respect, alongside a shared commitment to keeping
-              Lume a welcoming and safe environment for personal growth and practice.
-            </p>
-          </div>
-          {actionData && "error" in actionData && actionData.error && (
-            <p role="alert" className="field-error">
-              {actionData.error}
-            </p>
-          )}
-          <label className="flex items-start gap-2.5 text-sm text-ink">
-            <input type="checkbox" name="agreed" required className="mt-1" />
-            <span>I agree to uphold Lume Network’s community ethos and participation agreements.</span>
-          </label>
-          <button type="submit" disabled={busy} className="btn">
-            {busy ? "Saving..." : "Continue"}
-          </button>
-        </Form>
       )}
 
       {step === "profile" && (

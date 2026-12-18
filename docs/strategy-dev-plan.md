@@ -172,7 +172,7 @@ Provision these external resources before deploying the corresponding phase to p
   2. Implement case-insensitive `user_archive` match on sign-in: a matched returning member's record is claimed then and there, activating the account, linking `user_archive.claimed_by_user_id`, and granting a 1-year `complimentary_relaunch` `membership_periods` row; the welcome steps open prefilled with the legacy name, photo, bio and location (*"Welcome back to Lume"*), and the dashboard links their history at `/my-activity-history`. `/claim` stays as the outreach link: it counts the click in `auth_events` and opens `/sign-in`.
   3. Build member-generated expiring invite URLs (`/join?invite=<code>`) with optional note and connection-strength hint (`invite_hints`); redeeming auto-activates upon completing onboarding.
   4. Strip placeholder PayPal UI and payment copy from `app/routes/public/sign-up.tsx`; cold applicants create an account + `applications` (`status = 'pending'`) row and land on `/pending` behind Turnstile.
-  5. Implement resumable `/welcome` flow (Ethos agreements with UTC timestamp → Profile/Survey hook → Member Introduction → Tour) and `requireActiveMember` gate on `/members/*`, plus self-deactivation.
+  5. Implement resumable `/welcome` flow (Profile/Survey hook → Member Introduction → Tour) and `requireActiveMember` gate on `/members/*`, plus self-deactivation.
 - **Tests & exit check:** Integration tests cover all 3 entry paths (Archive Claim, Member Invite, Cold Application), verify `pending` users cannot access `/members/*`, verify role removal writes `role_audit_log`, and e2e tests sign-in → claim → onboarding completion.
 
 #### M3: Legacy SQL & SumApp Relationship Migration CLIs (`MIG-1..3`, `MIG-5`)

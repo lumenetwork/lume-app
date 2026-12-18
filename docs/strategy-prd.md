@@ -135,10 +135,9 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 - **AUTH-5 Account deactivation:** Members can self-deactivate (*"Deactivate my account"*, preserving historical records and anonymizing/hiding live presence); only Admins can reactivate a deactivated account.
 - **AUTH-6 Sociocratic role permissions:** Role assignments (`member`, `circle_lead`, `admin`) live in `user_roles` with an immutable `role_audit_log` recording actor, target, action, and required reason on every role removal.
 - **ONB-1 Resumable multi-step flow:**
-  1. Community ethos & participation agreements (stored with UTC acceptance timestamp).
-  2. Profile & Adult-Development Survey (pre-filled for claimed `user_archive` accounts).
-  3. Member Introduction (writes an introductory paragraph and auto-posts a thread to the **Member Introductions** forum category).
-  4. Optional lightweight welcome tour pointing to the Directory, Network Map, Desire Wall, and Circles.
+  1. Profile & Adult-Development Survey (pre-filled for claimed `user_archive` accounts).
+  2. Member Introduction (writes an introductory paragraph and auto-posts a thread to the **Member Introductions** forum category).
+  3. Optional lightweight welcome tour pointing to the Directory, Network Map, Desire Wall, and Circles.
 - **ONB-2 Zero payment friction at launch:** Onboarding contains **no** payment step, tier selector, or PayPal/Stripe messaging (the legacy PayPal placeholder on `/sign-up` is removed). Every activated member receives a complimentary 1-year active membership term.
 
 ### 4.3 Legacy Data & Media Migration (`MIG`)
