@@ -3,8 +3,10 @@ import { data, Form, redirect, useNavigation } from "react-router";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
+import { getSignUpDraft } from "~/lib/auth.server";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/profiles.server";
+import { normalizeEmail } from "~/lib/validation";
 import { requireActiveMember } from "~/middleware/services.server";
 import type { Route } from "./+types/welcome";
 
@@ -57,21 +59,27 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 
   const orgSuggestion =
     step === "profile" ? await getArchiveOrganizationSuggestion(services.db(), services.viewer!.userId) : null;
+  // A returning member who filled in /sign-up before we recognized them gets what they wrote
+  // there, which is newer than their archive record.
+  const draft = await getSignUpDraft(services.db(), services.viewer!.email);
+
+  const base = profile ?? {
+    firstName: "",
+    lastName: "",
+    location: "",
+    countryCode: "US",
+    timeZone: "",
+    shortBio: "",
+    introduction: "",
+  };
 
   return {
     step: step as "profile" | "introduction",
     // A claimed archive record prefilled the profile and introduction steps.
     returning: profile?.activationSource === "archive_claim",
+    fromSignUp: Boolean(draft),
     orgSuggestion,
-    profile: profile ?? {
-      firstName: "",
-      lastName: "",
-      location: "",
-      countryCode: "US",
-      timeZone: "",
-      shortBio: "",
-      introduction: "",
-    },
+    profile: draft ? { ...base, ...draft } : base,
   };
 }
 
@@ -133,15 +141,22 @@ export async function action({ params, request, context }: Route.ActionArgs) {
         { status: 400 },
       );
     }
-    await services.db()`
-      update public.profiles
-      set short_bio = ${parsed.shortBio},
-          introduction = ${parsed.introduction},
-          introduction_completed_at = coalesce(introduction_completed_at, now()),
-          onboarding_completed_at = coalesce(onboarding_completed_at, now()),
-          updated_at = now()
-      where id = ${userId}
-    `;
+    const sql = services.db();
+    const email = normalizeEmail(services.viewer!.email);
+    await sql.begin(async (begun) => {
+      const tx = begun as unknown as typeof sql;
+      await tx`
+        update public.profiles
+        set short_bio = ${parsed.shortBio},
+            introduction = ${parsed.introduction},
+            introduction_completed_at = coalesce(introduction_completed_at, now()),
+            onboarding_completed_at = coalesce(onboarding_completed_at, now()),
+            updated_at = now()
+        where id = ${userId}
+      `;
+      // The sign-up draft has done its job of prefilling these steps.
+      if (email) await tx`delete from public.application_drafts where email = ${email}`;
+    });
     throw redirect("/dashboard");
   }
 
@@ -150,7 +165,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 
 export default function WelcomeStep({ loaderData, actionData }: Route.ComponentProps) {
   const busy = useNavigation().state !== "idle";
-  const { step, profile, returning } = loaderData;
+  const { step, profile, returning, fromSignUp } = loaderData;
 
   const stepIndex = step === "profile" ? 1 : 2;
 
@@ -161,7 +176,10 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
       </p>
       {returning && (
         <p className="mt-2 text-sm text-ink">
-          We&rsquo;ve filled this in from your earlier membership. Update anything that&rsquo;s changed.
+          {fromSignUp
+            ? "We’ve filled this in from what you wrote on the Join page and your earlier membership."
+            : "We’ve filled this in from your earlier membership."}{" "}
+          Update anything that&rsquo;s changed.
         </p>
       )}
 

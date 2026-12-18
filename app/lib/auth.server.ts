@@ -244,11 +244,41 @@ export async function getUnclaimedArchiveByEmail(
   };
 }
 
+export type SignUpDraft = {
+  firstName: string;
+  lastName: string;
+  location: string;
+  countryCode: string;
+  introduction: string;
+};
+
+/**
+ * The unexpired `/sign-up` form a member filled in under this email, which prefills their welcome
+ * steps. It reaches the profile only through those steps, which the signed-in member submits: the
+ * form takes any email, so a draft may not be theirs.
+ */
+export async function getSignUpDraft(sql: Db, rawEmail: string | null): Promise<SignUpDraft | null> {
+  const email = normalizeEmail(rawEmail);
+  if (!email) return null;
+
+  const [draft] = await sql<SignUpDraft[]>`
+    select first_name as "firstName",
+           last_name as "lastName",
+           location,
+           country_code as "countryCode",
+           introduction
+    from public.application_drafts
+    where email = ${email} and expires_at > now()
+    limit 1
+  `;
+  return draft ?? null;
+}
+
 /**
  * Determines where a freshly verified Supabase auth user should be redirected:
  * 1. Unclaimed `user_archive` email match -> claim it (`claimArchiveForUser`) -> the welcome steps
  * 2. Active invite code -> atomically redeem, activate, grant 1-year complimentary term -> the welcome steps
- * 3. Pending cold application draft -> consume draft into `applications` -> `/pending`
+ * 3. Pending cold application draft, unless already active -> consume draft into `applications` -> `/pending`
  * 4. Existing profile -> `nextOnboardingPath`
  * 5. An email Lume doesn’t know -> `/unrecognized-email`, to try another or apply
  */
@@ -349,7 +379,9 @@ export async function resolvePostSignIn(
     if (redeemed) return "/welcome";
   }
 
-  const submittedDraft = await sql.begin(async (begun) => {
+  // An active member's draft isn't an application: a returning member's draft only prefills
+  // their welcome steps (`getSignUpDraft`).
+  const submittedDraft = existing.status === "active" ? null : await sql.begin(async (begun) => {
     const tx = begun as unknown as Db;
     const [draft] = await tx<{
       firstName: string;

@@ -72,15 +72,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { firstName, lastName, email, location, countryCode, introduction, referralNote } =
     parsed.value;
 
-  const archiveMatch = await getUnclaimedArchiveByEmail(services.db(), email);
-  if (archiveMatch) {
-    const otpForm = new FormData();
-    otpForm.set("intent", "email");
-    otpForm.set("email", email);
-    await startSignInOrOtp(request, otpForm, services.supabase, services.recordAuthEvent);
-    return data({ recognizedArchiveEmail: email, sentTo: email });
-  }
-
+  // Saved for a returning member too: their welcome steps open with what they wrote here.
   await services.db()`
     insert into public.application_drafts (
       email, first_name, last_name, location, country_code, introduction, referral_note
@@ -97,6 +89,15 @@ export async function action({ request, context }: Route.ActionArgs) {
         referral_note = excluded.referral_note,
         expires_at = now() + interval '7 days'
   `;
+
+  const archiveMatch = await getUnclaimedArchiveByEmail(services.db(), email);
+  if (archiveMatch) {
+    const otpForm = new FormData();
+    otpForm.set("intent", "email");
+    otpForm.set("email", email);
+    await startSignInOrOtp(request, otpForm, services.supabase, services.recordAuthEvent);
+    return data({ recognizedArchiveEmail: email, sentTo: email });
+  }
 
   if (services.viewer && services.viewer.email?.toLowerCase() === email) {
     const nextPath = await resolvePostSignIn(

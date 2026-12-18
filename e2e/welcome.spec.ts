@@ -14,6 +14,7 @@ test.describe("the welcome profile step in workerd", () => {
   const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const email = `e2e-welcome-${unique}@example.org`;
   const organization = `E2E Institute ${unique}`;
+  const joinPageIntroduction = "Written on the Join page before Lume recognized me.";
   let userId = "";
 
   test.beforeAll(async () => {
@@ -24,11 +25,17 @@ test.describe("the welcome profile step in workerd", () => {
       insert into public.user_archive (legacy_id, email, first_name, last_name, display_name, location, country_code, organization)
       values (${`e2e-${unique}`}, ${email}, 'E2E', 'Welcome', 'E2E Welcome', 'Toronto', 'CA', ${organization})
     `;
+    // They filled in the Join page before it recognized their email.
+    await sql`
+      insert into public.application_drafts (email, first_name, last_name, location, country_code, introduction)
+      values (${email}, 'E2E', 'Welcome', 'Toronto', 'CA', ${joinPageIntroduction})
+    `;
   });
 
   test.afterAll(async () => {
     await sql`delete from public.auth_events where email = ${email} or user_id = ${userId}`;
     await sql`delete from public.user_archive where email = ${email}`;
+    await sql`delete from public.application_drafts where email = ${email}`;
     await sql`delete from public.organizations where name = ${organization}`;
     await admin.auth.admin.deleteUser(userId);
     await sql.end();
@@ -87,7 +94,8 @@ test.describe("the welcome profile step in workerd", () => {
     `;
     expect(listed).toEqual([{ name: organization }]);
 
-    // Step 2 takes the introduction and the short bio together.
+    // Step 2 opens with the introduction from the Join page, and takes it with the short bio.
+    await expect(page.getByLabel("Introduction")).toHaveValue(joinPageIntroduction);
     await page.getByLabel("Introduction").fill("Exploring how adults keep growing, with good company.");
     await page.getByLabel(/Short Bio/).fill("Developmental coach in Toronto");
     await page.getByRole("button", { name: "Enter Lume Network" }).click();
@@ -97,6 +105,7 @@ test.describe("the welcome profile step in workerd", () => {
       from public.profiles where id = ${userId}
     `;
     expect(saved).toEqual({ shortBio: "Developmental coach in Toronto", onboarded: true });
+    expect(await sql`select 1 from public.application_drafts where email = ${email}`).toHaveLength(0);
 
     // The organization they added is an affiliation on the map: a role, not a strength, and
     // edited from their profile.

@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-18 | James (with Opus 5.5) | A returning member's Join-page text prefills their welcome steps
+
+`/sign-up` keeps its form in `application_drafts` even for an archive email. The welcome steps prefill from it (`getSignUpDraft`), and saving the introduction deletes it. It never reaches the profile unreviewed, since the form takes any email. An active member's draft is never filed as an application.
+
 ## 2026-12-18 | James (with Opus 5.5) | Open tabs survive deploys, as in limicon-app
 
 Each build is stamped with its time, and `/version` returns the live one. A stale tab loads its next page whole and shows a Reload banner; a tap whose page code a deploy removed goes on to its page. Before changing what a loader returns or an action accepts, read `strategy-deployment.md`.

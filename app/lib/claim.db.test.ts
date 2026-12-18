@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { getActivityHistory, getActivityHistorySummary } from "./activity-history.server";
 import type { AuthEvent } from "./auth-events.server";
-import { claimArchiveForUser, resolvePostSignIn } from "./auth.server";
+import { claimArchiveForUser, getSignUpDraft, resolvePostSignIn } from "./auth.server";
 import type { Db } from "./db.server";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "./profiles.server";
 import { connectTestDb, testDbReachable } from "./test-db";
@@ -95,6 +95,47 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
       expect(profile).toEqual({ first_name: "Ray", introduction: "My own introduction.", location: "Lisbon", status: "active" });
       const [application] = await tx`select status from public.applications where profile_id = ${userId}`;
       expect(application).toEqual({ status: "approved" });
+    });
+  });
+
+  test("what a returning member wrote on /sign-up awaits the welcome steps, not the profile or an application", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await authUser(tx);
+      await archive(tx);
+      // The form takes any email, so the draft could be someone else's: claiming leaves it alone.
+      await tx`
+        insert into public.application_drafts (email, first_name, last_name, location, country_code, introduction)
+        values (${email}, 'Rae', 'Morgan', 'Porto', 'PT', 'Thumb-typed on the Join page.')
+      `;
+      const notified: string[] = [];
+      const options = { notifyAdminOnApplication: async (name: string) => void notified.push(name) };
+
+      expect(await resolvePostSignIn(tx, { id: userId, email }, options)).toBe("/welcome/profile");
+      const [profile] = await tx`select introduction, location from public.profiles where id = ${userId}`;
+      expect(profile).toEqual({ introduction: longBio, location: "Lisbon" });
+      expect(await getSignUpDraft(tx, email)).toEqual({
+        firstName: "Rae",
+        lastName: "Morgan",
+        location: "Porto",
+        countryCode: "PT",
+        introduction: "Thumb-typed on the Join page.",
+      });
+
+      // Signing in again before finishing the welcome steps doesn't file it as an application.
+      expect(await resolvePostSignIn(tx, { id: userId, email }, options)).toBe("/welcome/profile");
+      expect(await tx`select 1 from public.applications where profile_id = ${userId}`).toHaveLength(0);
+      expect(notified).toEqual([]);
+      expect(await getSignUpDraft(tx, email)).not.toBeNull();
+    });
+  });
+
+  test("an expired sign-up draft prefills nothing", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await tx`
+        insert into public.application_drafts (email, first_name, last_name, location, country_code, introduction, expires_at)
+        values (${email}, 'Rae', 'Morgan', 'Porto', 'PT', 'Too old.', now() - interval '1 minute')
+      `;
+      expect(await getSignUpDraft(tx, email)).toBeNull();
     });
   });
 
