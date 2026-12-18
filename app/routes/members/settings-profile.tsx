@@ -176,7 +176,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             draggable={false}
             className="btn btn-secondary btn-sm"
           >
-            View My Public Profile
+            Preview my profile
           </Link>
         </div>
 
