@@ -36,7 +36,6 @@ const applicationSchema = z.object({
   countryCode: z.string().trim().length(2, "Select your country."),
   introduction: z.string().trim().min(20, "Share a short introduction (at least 20 characters).").max(5000),
   referralNote: z.string().trim().max(500),
-  agreed: z.literal(true, { message: "Please agree to Lume's community ethos to apply." }),
 });
 
 export function parseColdApplicationForm(form: FormData):
@@ -62,10 +61,7 @@ export function parseColdApplicationForm(form: FormData):
     introduction: field(form, "introduction").trim(),
     referralNote: field(form, "referralNote").trim(),
   };
-  const parsed = applicationSchema.safeParse({
-    ...fields,
-    agreed: form.get("agreed") === "on",
-  });
+  const parsed = applicationSchema.safeParse(fields);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
     for (const issue of parsed.error.issues) {

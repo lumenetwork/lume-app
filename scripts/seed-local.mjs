@@ -160,12 +160,12 @@ try {
       await tx`
         insert into public.profiles (
           id, email, first_name, last_name, display_name, short_bio, introduction, location,
-          country_code, time_zone, status, activation_source, agreements_accepted_at,
+          country_code, time_zone, status, activation_source,
           profile_completed_at, introduction_completed_at, onboarding_completed_at
         ) values (
           ${uid(m.email)}, ${m.email}, ${m.firstName}, ${m.lastName}, ${`${m.firstName} ${m.lastName}`},
           ${m.shortBio}, ${`Hello, I'm ${m.firstName}. ${m.answers.growing_edge}`}, ${m.location},
-          ${m.countryCode}, ${m.timeZone}, 'active', 'admin_approved', now(), now(), now(), now()
+          ${m.countryCode}, ${m.timeZone}, 'active', 'admin_approved', now(), now(), now()
         )
         on conflict (id) do nothing
       `;
@@ -239,10 +239,10 @@ try {
 
     // A pending applicant for Admins to review.
     await tx`
-      insert into public.profiles (id, email, first_name, last_name, display_name, location, country_code, introduction, status, agreements_accepted_at)
+      insert into public.profiles (id, email, first_name, last_name, display_name, location, country_code, introduction, status)
       values (${uid(APPLICANT.email)}, ${APPLICANT.email}, ${APPLICANT.firstName}, ${APPLICANT.lastName},
               ${`${APPLICANT.firstName} ${APPLICANT.lastName}`}, ${APPLICANT.location}, ${APPLICANT.countryCode},
-              ${APPLICANT.introduction}, 'pending', now())
+              ${APPLICANT.introduction}, 'pending')
       on conflict (id) do nothing
     `;
     await tx`

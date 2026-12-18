@@ -83,10 +83,10 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   await services.db()`
     insert into public.application_drafts (
-      email, first_name, last_name, location, country_code, introduction, referral_note, agreements_accepted_at
+      email, first_name, last_name, location, country_code, introduction, referral_note
     )
     values (
-      ${email}, ${firstName}, ${lastName}, ${location}, ${countryCode}, ${introduction}, ${referralNote}, now()
+      ${email}, ${firstName}, ${lastName}, ${location}, ${countryCode}, ${introduction}, ${referralNote}
     )
     on conflict (email) do update
     set first_name = excluded.first_name,
@@ -95,7 +95,6 @@ export async function action({ request, context }: Route.ActionArgs) {
         country_code = excluded.country_code,
         introduction = excluded.introduction,
         referral_note = excluded.referral_note,
-        agreements_accepted_at = excluded.agreements_accepted_at,
         expires_at = now() + interval '7 days'
   `;
 
@@ -312,17 +311,6 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
             defaultValue={fields?.referralNote}
             className="field"
           />
-        </div>
-
-        <div>
-          <label className="flex items-start gap-2.5 text-sm text-ink">
-            <input type="checkbox" name="agreed" required className="mt-1" />
-            <span>
-              I value holding expertise lightly, connecting with an open mind, and keeping Lume a
-              welcoming, respectful space for inquiry and growth.
-            </span>
-          </label>
-          {errors?.agreed && <p className="mt-1 text-sm text-red-700">{errors.agreed}</p>}
         </div>
 
         <TurnstileWidget siteKey={loaderData.turnstileSiteKey} />

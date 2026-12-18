@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { getOwnApplicationStatus, listPendingApplications, reviewApplication } from "./applications.server";
+import { resolvePostSignIn } from "./auth.server";
 import type { Db } from "./db.server";
 import { connectTestDb, testDbReachable } from "./test-db";
 
@@ -88,6 +89,35 @@ describeDb("reviewing applications against Postgres", () => {
       expect(result).toMatchObject({ ok: false });
       const [app] = await tx`select status from public.applications where id = ${applicationId}`;
       expect(app).toEqual({ status: "pending" });
+    });
+  });
+});
+
+describeDb("submitting an application against Postgres", () => {
+  const { inRolledBackTransaction } = connectTestDb();
+
+  test("verifying the email turns a sign-up draft into a pending application", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const email = "applicant-draft@example.org";
+      const [user] = await tx<{ id: string }[]>`
+        insert into auth.users (id, email, aud, role)
+        values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated')
+        returning id
+      `;
+      await tx`
+        insert into public.application_drafts (email, first_name, last_name, location, country_code, introduction)
+        values (${email}, 'Dana', 'Draft', 'Oslo', 'NO', 'Practising developmental coaching.')
+      `;
+      const notified: string[] = [];
+
+      const next = await resolvePostSignIn(tx, { id: user!.id, email }, {
+        notifyAdminOnApplication: async (name) => void notified.push(name),
+      });
+
+      expect(next).toBe("/pending");
+      expect(notified).toEqual(["Dana Draft"]);
+      expect(await getOwnApplicationStatus(tx, user!.id)).toBe("pending");
+      expect(await tx`select 1 from public.application_drafts where email = ${email}`).toHaveLength(0);
     });
   });
 });

@@ -141,8 +141,8 @@ describeDb("row-level security backstop", () => {
         values (${user!.id}, 'admin', 'Admin', 'granted', ${user!.id}, 'Initial seed')
       `;
       await tx`
-        insert into public.application_drafts (email, first_name, last_name, location, country_code, introduction, agreements_accepted_at)
-        values ('draft@example.org', 'Alan', 'Turing', 'London', 'GB', 'Interested in adult development.', now())
+        insert into public.application_drafts (email, first_name, last_name, location, country_code, introduction)
+        values ('draft@example.org', 'Alan', 'Turing', 'London', 'GB', 'Interested in adult development.')
       `;
       await tx`
         insert into public.applications (profile_id, introduction, location, country_code, status)

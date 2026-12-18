@@ -77,7 +77,6 @@ describe("onboarding form parsers", () => {
     form.set("countryCode", "US");
     form.set("introduction", "Practicing developmental coaching and organizational inquiry.");
     form.set("referralNote", "Heard from a colleague.");
-    form.set("agreed", "on");
 
     const res = parseColdApplicationForm(form);
     expect(res.ok).toBe(true);

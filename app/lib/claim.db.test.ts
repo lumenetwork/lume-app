@@ -43,7 +43,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
       const [profile] = await tx`
         select first_name, last_name, display_name, short_bio, introduction, location, country_code,
-               status, activation_source, agreements_accepted_at
+               status, activation_source, profile_completed_at
         from public.profiles where id = ${userId}
       `;
       expect(profile).toMatchObject({
@@ -55,7 +55,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
         country_code: "PT",
         status: "active",
         activation_source: "archive_claim",
-        agreements_accepted_at: null,
+        profile_completed_at: null,
       });
       expect([...(profile!.short_bio as string)]).toHaveLength(200);
 

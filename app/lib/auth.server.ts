@@ -357,7 +357,6 @@ export async function resolvePostSignIn(
       countryCode: string;
       introduction: string;
       referralNote: string | null;
-      agreementsAcceptedAt: Date;
     }[]>`
       delete from public.application_drafts
       where email = ${email} and expires_at > now()
@@ -366,8 +365,7 @@ export async function resolvePostSignIn(
                 location,
                 country_code as "countryCode",
                 introduction,
-                referral_note as "referralNote",
-                agreements_accepted_at as "agreementsAcceptedAt"
+                referral_note as "referralNote"
     `;
     if (!draft) return null;
 
@@ -375,12 +373,11 @@ export async function resolvePostSignIn(
     await tx`
       insert into public.profiles (
         id, email, first_name, last_name, display_name, location, country_code,
-        introduction, status, agreements_accepted_at, profile_completed_at, introduction_completed_at
+        introduction, status, profile_completed_at, introduction_completed_at
       )
       values (
         ${authUser.id}, ${email}, ${draft.firstName}, ${draft.lastName}, ${displayName},
-        ${draft.location}, ${draft.countryCode}, ${draft.introduction}, 'pending',
-        ${draft.agreementsAcceptedAt}, now(), now()
+        ${draft.location}, ${draft.countryCode}, ${draft.introduction}, 'pending', now(), now()
       )
       on conflict (id) do update
       set first_name = excluded.first_name,
@@ -389,7 +386,6 @@ export async function resolvePostSignIn(
           location = excluded.location,
           country_code = excluded.country_code,
           introduction = excluded.introduction,
-          agreements_accepted_at = coalesce(public.profiles.agreements_accepted_at, excluded.agreements_accepted_at),
           updated_at = now()
     `;
     await tx`
