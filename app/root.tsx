@@ -78,7 +78,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <p>{details}</p>
       {stale && (
         <p className="mt-4">
-          A new version of Lume is out, and this page is still running the old one.{" "}
+          A new version of the Lume app is out, and this page is still running the old one.{" "}
           <button type="button" onClick={() => window.location.reload()} className="cursor-pointer font-semibold underline">
             Reload
           </button>{" "}

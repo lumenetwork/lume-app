@@ -49,7 +49,7 @@ test.describe("page loads in workerd", () => {
     await page.clock.fastForward("11:00");
     // A string, since the e2e TypeScript config has no browser types.
     await page.evaluate("window.dispatchEvent(new Event('focus'))");
-    await expect(page.getByRole("status").filter({ hasText: "A new version of Lume is ready." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "A new version of the Lume app is ready." })).toBeVisible();
 
     const documentLoad = page.waitForRequest((r) => r.resourceType() === "document" && new URL(r.url()).pathname === "/about");
     await page.getByRole("link", { name: "About" }).first().click();

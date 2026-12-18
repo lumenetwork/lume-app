@@ -44,11 +44,11 @@ export function NewVersionBanner() {
       className="fixed inset-x-4 bottom-4 z-[60] flex items-center gap-3 rounded-md border border-[#e3e3e3] bg-white px-4 py-3 text-sm text-ink shadow-lg sm:right-auto sm:max-w-md"
     >
       <p className="flex-1">
-        A new version of Lume is ready.{" "}
+        A new version of the Lume app is ready. Please{" "}
         <button type="button" onClick={() => window.location.reload()} className="cursor-pointer font-semibold underline">
           Reload
-        </button>{" "}
-        when you&rsquo;re ready.
+        </button>
+        .
       </p>
       <button
         type="button"

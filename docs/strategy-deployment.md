@@ -40,7 +40,7 @@ Nothing reloads while someone might be typing.
 
 - **The next page loads whole.** Once a tab is stale, an in-app navigation to another page becomes a full page load, which brings in the new build. Form posts are left alone so their typed input stays on the page.
 - **A cut-off navigation resumes.** A tab that doesn't know it's stale yet finds out when a page's code is missing, and React Router reloads the page it's on. While each page navigation loads, the tab remembers in `sessionStorage` where it's going, and after a reload within 10 seconds on the page it left, it goes on there. A tap that met a deploy costs one full page load instead of looking like nothing happened.
-- **New-version banner.** A stale tab shows "A new version of Lume is ready. Reload when you're ready." at the bottom of the screen. It doesn't block the page. A dismissal keeps it away for 8 hours.
+- **New-version banner.** A stale tab shows "A new version of the Lume app is ready. Please Reload." at the bottom of the screen. It doesn't block the page. A dismissal keeps it away for 8 hours.
 - **Error page.** If the tab is stale, the error page says so and offers Reload.
 
 ## Open questions
