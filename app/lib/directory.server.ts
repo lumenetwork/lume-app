@@ -328,6 +328,22 @@ function mergeUndirectedEdges(rawEdges: MapEdge[]): MapEdge[] {
 }
 
 /**
+ * Whether any unclaimed archive member has a connection. The map's Alumni layer shows only those,
+ * so without one the layer would be empty.
+ */
+export async function hasConnectedAlumni(sql: Db): Promise<boolean> {
+  const [row] = await sql<{ found: boolean }[]>`
+    select exists (
+      select 1
+      from public.connections c
+      join public.user_archive ua on ua.id in (c.source_archive_id, c.target_archive_id)
+      where ua.claimed_by_user_id is null
+    ) as found
+  `;
+  return row?.found ?? false;
+}
+
+/**
  * Loads Network Map nodes & edges across active members (`NET-1`), SumApp + member connections
  * (`NET-3`), optional Alumni `user_archive` overlay (`NET-4`, strictly redacted via
  * `toPublicAlumniMapNode`), and optional Organization nodes (`NET-5`).

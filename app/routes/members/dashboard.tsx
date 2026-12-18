@@ -99,7 +99,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
           <h2 className="text-heading-3">Network Map</h2>
           <p className="mt-2 text-sm text-ink">
             Explore connections across Lume, log how you know peers (1–4 depth), and optionally
-            overlay historical Alumni or affiliated organizations.
+            overlay affiliated organizations.
           </p>
           <p className="mt-4">
             <Link to="/network" draggable={false} className="btn">

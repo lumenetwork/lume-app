@@ -7,6 +7,7 @@ import { servicesContext } from "~/context";
 import { parseConnectionMutationForm } from "~/lib/connections";
 import {
   deleteMemberConnection,
+  hasConnectedAlumni,
   loadNetworkMapData,
   saveMemberConnection,
 } from "~/lib/directory.server";
@@ -32,12 +33,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     includeAlumni,
     includeOrganizations,
   });
+  // The Alumni toggle shows only when the layer would have someone on it.
+  const alumniAvailable = includeAlumni ? mapData.alumniCount > 0 : await hasConnectedAlumni(services.db());
 
   return {
     ...mapData,
     viewerId,
     includeAlumni,
     includeOrganizations,
+    alumniAvailable,
   };
 }
 
@@ -82,6 +86,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
     includeAlumni,
     includeOrganizations,
     alumniCount,
+    alumniAvailable,
   } = loaderData;
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -155,14 +160,16 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <label className="flex cursor-pointer items-center gap-2 border border-border-subtle bg-surface px-3 py-1.5">
-            <input
-              type="checkbox"
-              checked={includeAlumni}
-              onChange={(e) => toggleParam("alumni", e.target.checked)}
-            />
-            <span>Show Alumni / Past Members{includeAlumni ? ` (${alumniCount})` : ""}</span>
-          </label>
+          {alumniAvailable && (
+            <label className="flex cursor-pointer items-center gap-2 border border-border-subtle bg-surface px-3 py-1.5">
+              <input
+                type="checkbox"
+                checked={includeAlumni}
+                onChange={(e) => toggleParam("alumni", e.target.checked)}
+              />
+              <span>Show Alumni / Past Members{includeAlumni ? ` (${alumniCount})` : ""}</span>
+            </label>
+          )}
           <label className="flex cursor-pointer items-center gap-2 border border-border-subtle bg-surface px-3 py-1.5">
             <input
               type="checkbox"
@@ -242,7 +249,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
               <span className="h-3 w-3 rounded-full border-2" style={{ borderColor: NODE_RING.member }} />
               Active member
             </span>
-            {includeAlumni && (
+            {includeAlumni && alumniCount > 0 && (
               <span className="inline-flex items-center gap-1.5">
                 <span
                   className="h-3 w-3 rounded-full border-2 border-dashed"
