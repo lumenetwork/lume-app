@@ -10,10 +10,10 @@ import {
 import { isValidTimeZone, timeZoneNames } from "~/lib/zoned-time";
 
 /**
- * The `timeZone` input for profile forms: type a city, zone, abbreviation or offset and pick from
- * the matches. When the member has no zone saved, it fills in the one their browser reports; the
- * server can't know it, so that happens after hydration. The form won't submit a name that isn't
- * a time zone.
+ * The `timeZone` input for profile forms: type a city, a plain-English name such as "Eastern", a
+ * zone, an abbreviation or an offset and pick from the matches. When the member has no zone saved,
+ * it fills in the one their browser reports; the server can't know it, so that happens after
+ * hydration. The form won't submit a name that isn't a time zone.
  */
 export function TimeZoneField({
   id,
@@ -145,7 +145,7 @@ export function TimeZoneField({
             >
               <span>
                 <span className="text-ink">{option.city}</span>
-                {option.region && <span className="ml-2 text-xs text-ink-muted">{option.region}</span>}
+                {option.name && <span className="ml-2 text-xs text-ink-muted">{option.name}</span>}
               </span>
               <span className="shrink-0 text-xs text-ink-muted">{option.offset}</span>
             </li>

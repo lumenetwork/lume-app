@@ -25,6 +25,19 @@ describe("searchTimeZones", () => {
     expect(currentZoneName("Asia/Calcutta")).toBe("Asia/Kolkata");
   });
 
+  test("finds zones by their plain-English names, before region or partial matches", () => {
+    expect(zones("pacific").slice(0, 3)).toEqual(["America/Los_Angeles", "America/Tijuana", "America/Vancouver"]);
+    const eastern = zones("eastern");
+    expect(eastern).toEqual(expect.arrayContaining(["America/New_York", "America/Toronto"]));
+    expect(eastern.indexOf("America/Toronto")).toBeLessThan(eastern.indexOf("Australia/Sydney"));
+    // Sri Lanka shares India Standard Time.
+    const india = zones("india");
+    expect(india.slice(0, 2)).toEqual(["Asia/Colombo", "Asia/Kolkata"]);
+    expect(india.indexOf("Asia/Kolkata")).toBeLessThan(india.indexOf("America/Indiana/Indianapolis"));
+    expect(zones("united kingdom")[0]).toBe("Europe/London");
+    expect(searchTimeZones(options, "toronto")[0]!.name).toBe("Eastern Time");
+  });
+
   test("reads nested zones as city then country", () => {
     const [buenosAires] = searchTimeZones(options, "buenos aires");
     expect(buenosAires).toMatchObject({

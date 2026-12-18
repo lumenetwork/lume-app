@@ -1,6 +1,8 @@
 /**
- * Search behind the profile forms' time zone picker. A member types a city, a zone name, an
- * abbreviation such as "PST" or an offset such as "+5:30", and gets the best-matching IANA zones.
+ * Search behind the profile forms' time zone picker. A member types a city, a plain-English name
+ * such as "Eastern" or "India", a zone name, an abbreviation such as "PST" or an offset such as
+ * "+5:30", and gets the best-matching IANA zones. IANA names each zone for a city, so without the
+ * plain-English names "Pacific" would list only Pacific Ocean islands.
  */
 
 import { utcOffsetMinutes } from "~/lib/zoned-time";
@@ -12,6 +14,8 @@ export type TimeZoneOption = {
   city: string;
   /** "America"; empty for UTC. */
   region: string;
+  /** The browser's plain-English name, such as "Eastern Time" or "India Standard Time". */
+  name: string;
   /** "UTC−03:00" */
   offset: string;
   offsetMinutes: number;
@@ -66,12 +70,18 @@ function offsetLabel(minutes: number): string {
   return `UTC${minutes > 0 ? "+" : "−"}${hours}:${mins}`;
 }
 
+function zoneName(zone: string, instant: Date, style: "short" | "longGeneric"): string {
+  return (
+    new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: style })
+      .formatToParts(instant)
+      .find((part) => part.type === "timeZoneName")?.value ?? ""
+  );
+}
+
 /** The zone's short name in English, such as "EST", when it has a lettered one. */
 function abbreviation(zone: string, instant: Date): string {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" })
-    .formatToParts(instant)
-    .find((part) => part.type === "timeZoneName")?.value;
-  return name && /^[A-Z]{2,5}$/.test(name) ? name : "";
+  const name = zoneName(zone, instant, "short");
+  return /^[A-Z]{2,5}$/.test(name) ? name : "";
 }
 
 export function buildTimeZoneOptions(zones: string[], instant: Date = new Date()): TimeZoneOption[] {
@@ -81,13 +91,16 @@ export function buildTimeZoneOptions(zones: string[], instant: Date = new Date()
     // "America/Argentina/Buenos_Aires" reads as "Buenos Aires, Argentina".
     const city = (rest.length ? rest.reverse().join(", ") : zone).replace(/_/g, " ");
     const offsetMinutes = utcOffsetMinutes(zone, instant);
+    // "Eastern Time" rather than "Eastern Standard Time", so it holds all year.
+    const name = zoneName(zone, instant, "longGeneric");
     return {
       zone,
       city,
       region: rest.length ? region : "",
+      name,
       offset: offsetLabel(offsetMinutes),
       offsetMinutes,
-      search: normalize(`${city} ${zone} ${abbreviation(zone, instant)}`),
+      search: normalize(`${city} ${name} ${zone} ${abbreviation(zone, instant)}`),
     };
   });
 }
@@ -100,14 +113,27 @@ function parseOffsetQuery(query: string): number | null {
   return match[1] === "+" ? minutes : -minutes;
 }
 
-/** Lower is better; null when the option doesn't match. */
+/** Whether `text` begins with `query` as whole words: "india standard time" for "india". */
+function startsWithWords(text: string, query: string): boolean {
+  return text === query || text.startsWith(`${query} `);
+}
+
+/**
+ * Lower is better; null when the option doesn't match. Whole words at the start of the city or
+ * plain-English name come first, then partial words, then a word anywhere, such as the region. So
+ * "india" lists India Standard Time before Indianapolis, "pacific" lists Pacific Time before
+ * Pacific islands, and "eastern" lists Eastern Time before Australian Eastern Time.
+ */
 function score(option: TimeZoneOption, query: string, offset: number | null): number | null {
-  if (offset !== null) return option.offsetMinutes === offset ? 2 : null;
+  if (offset !== null) return option.offsetMinutes === offset ? 4 : null;
   const city = normalize(option.city);
-  if (city === query || normalize(option.zone) === query) return 0;
-  if (city.startsWith(query)) return 1;
-  if (` ${option.search}`.includes(` ${query}`)) return 2;
-  if (option.search.includes(query)) return 3;
+  const name = normalize(option.name);
+  if (city === query || name === query || normalize(option.zone) === query) return 0;
+  if (startsWithWords(city, query) || startsWithWords(name, query)) return 1;
+  if (city.startsWith(query)) return 2;
+  if (name.startsWith(query)) return 3;
+  if (` ${option.search}`.includes(` ${query}`)) return 4;
+  if (option.search.includes(query)) return 5;
   return null;
 }
 
