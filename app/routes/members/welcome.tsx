@@ -4,6 +4,7 @@ import { SurveyFormFields } from "~/components/survey-form";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
+import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/profiles.server";
 import { parseSurveyAnswersFromFormData } from "~/lib/survey";
 import {
   getProfileSurveyAnswers,
@@ -60,13 +61,14 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     limit 1
   `;
 
-  const [questions, answers] =
+  const [questions, answers, orgSuggestion] =
     step === "profile"
       ? await Promise.all([
           listSurveyQuestions(services.db(), { includeHidden: false }),
           getProfileSurveyAnswers(services.db(), services.viewer!.userId),
+          getArchiveOrganizationSuggestion(services.db(), services.viewer!.userId),
         ])
-      : [[], {}];
+      : [[], {}, null];
 
   return {
     step: step as "profile" | "introduction",
@@ -74,6 +76,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     returning: profile?.activationSource === "archive_claim",
     questions,
     answers,
+    orgSuggestion,
     profile: profile ?? {
       firstName: "",
       lastName: "",
@@ -97,12 +100,21 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     const questions = await listSurveyQuestions(sql, { includeHidden: false });
     const parsed = parseWelcomeProfileForm(form);
     const parsedSurvey = parseSurveyAnswersFromFormData(questions, form);
-    if (!parsed.ok || !parsedSurvey.ok) {
+    // A returning member adds or leaves off the organization their old profile named; the
+    // choice has no default, since adding it can create an organization every member sees.
+    const orgSuggestion = await getArchiveOrganizationSuggestion(sql, userId);
+    const orgChoice = String(form.get("archiveOrganization") ?? "");
+    const orgError =
+      orgSuggestion && orgChoice !== "add" && orgChoice !== "skip"
+        ? "Choose whether to add this organization to your profile."
+        : undefined;
+    if (!parsed.ok || !parsedSurvey.ok || orgError) {
       return data(
         {
           errors: parsed.ok ? undefined : parsed.errors,
           fields: parsed.ok ? undefined : parsed.fields,
           surveyErrors: parsedSurvey.ok ? undefined : parsedSurvey.errors,
+          orgError,
         },
         { status: 400 },
       );
@@ -125,6 +137,9 @@ export async function action({ params, request, context }: Route.ActionArgs) {
         where id = ${userId}
       `;
       await saveProfileSurveyAnswers(tx, userId, questions, parsedSurvey.answers);
+      if (orgSuggestion && orgChoice === "add") {
+        await addOrganizationByName(tx, userId, orgSuggestion);
+      }
     });
     throw redirect("/welcome/introduction");
   }
@@ -280,6 +295,31 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
               className="field"
             />
           </div>
+
+          {loaderData.orgSuggestion && (
+            <fieldset>
+              <legend className="field-label">Organization</legend>
+              <p className="text-sm text-ink">
+                Your earlier profile listed <strong>{loaderData.orgSuggestion}</strong>. Add it to your
+                profile&rsquo;s organizations?
+              </p>
+              {actionData && "orgError" in actionData && actionData.orgError && (
+                <p role="alert" className="field-error mt-2">
+                  {actionData.orgError}
+                </p>
+              )}
+              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink">
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="archiveOrganization" value="add" required />
+                  Add it
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="archiveOrganization" value="skip" />
+                  Leave it off
+                </label>
+              </div>
+            </fieldset>
+          )}
 
           {loaderData.questions.length > 0 && (
             <div className="space-y-4 border-t border-border-subtle pt-5">

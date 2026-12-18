@@ -5,6 +5,7 @@ import type { Db } from "~/lib/db.server";
 import { authErrorDetail, type RecordAuthEvent } from "~/lib/auth-events.server";
 import { EMAIL_LINK_TYPE } from "~/lib/email-link";
 import { readInviteCookie } from "~/lib/invites.server";
+import { isSafePublicHttpUrl } from "~/lib/legacy-import";
 import { transferArchiveOwnership } from "~/lib/legacy-import.server";
 import { nextOnboardingPath } from "~/lib/onboarding";
 import { ADMIN_ROLE } from "~/lib/roles";
@@ -420,8 +421,10 @@ export async function resolvePostSignIn(
  * Claims the unclaimed `user_archive` record matching a verified sign-in's email, in one
  * transaction. The sign-in proved the member owns the email, which is all claiming ever checked.
  *
- * The archive's name, photo, bio and location fill the profile's empty fields, so the welcome
- * steps open prefilled; a member who already has a profile keeps what they wrote. The profile
+ * The archive's name, photo, bio (as the introduction), location and website fill the profile's
+ * empty fields, so the welcome steps open prefilled; a member who already has a profile keeps what
+ * they wrote. The archive's organization is offered in the welcome steps instead, since adding it
+ * can create an organization every member sees. The profile
  * turns active, as `archive_claim` unless it was already activated another way, and gets default
  * preferences and, unless it has one, a 1-year complimentary relaunch term. A still-pending
  * application is approved, since the claim activated the member. The archive's connections,
@@ -447,6 +450,7 @@ export async function claimArchiveForUser(
       bio: string | null;
       location: string | null;
       countryCode: string | null;
+      website: string | null;
     }[]>`
       select id,
              first_name as "firstName",
@@ -455,7 +459,8 @@ export async function claimArchiveForUser(
              avatar_r2_key as "avatarR2Key",
              bio,
              location,
-             country_code as "countryCode"
+             country_code as "countryCode",
+             website
       from public.user_archive
       where email = ${email} and claimed_by_user_id is null
       for update
@@ -470,29 +475,33 @@ export async function claimArchiveForUser(
     const parts = archive.displayName.trim().split(/\s+/);
     const firstName = archive.firstName || parts[0] || "";
     const lastName = archive.lastName || (parts.length > 1 ? parts.slice(1).join(" ") : "");
+    // The old bio becomes the introduction only. The short bio is a one-line card summary the
+    // member writes; a cut-off copy of the old bio would read as broken.
     const bio = archive.bio?.trim() || null;
-    // The Directory card's short bio is 200 characters at most; the full bio becomes the
-    // introduction the member reviews in the welcome steps.
-    const shortBio = bio ? [...bio].slice(0, 200).join("") : null;
+    const website = isSafePublicHttpUrl(archive.website);
+    const contactLinks = website ? [{ kind: "website", label: "Website", url: website }] : [];
 
     await tx`
       insert into public.profiles (
-        id, email, first_name, last_name, display_name, avatar_r2_key, short_bio, introduction,
-        location, country_code, status, activation_source
+        id, email, first_name, last_name, display_name, avatar_r2_key, introduction,
+        location, country_code, contact_links, status, activation_source
       )
       values (
         ${viewer.userId}, ${email}, ${firstName}, ${lastName}, ${archive.displayName}, ${archive.avatarR2Key},
-        ${shortBio}, ${bio}, ${archive.location}, ${archive.countryCode}, 'active', 'archive_claim'
+        ${bio}, ${archive.location}, ${archive.countryCode}, ${tx.json(contactLinks)}, 'active', 'archive_claim'
       )
       on conflict (id) do update
       set first_name = coalesce(nullif(public.profiles.first_name, ''), excluded.first_name),
           last_name = coalesce(nullif(public.profiles.last_name, ''), excluded.last_name),
           display_name = coalesce(nullif(public.profiles.display_name, ''), excluded.display_name),
           avatar_r2_key = coalesce(public.profiles.avatar_r2_key, excluded.avatar_r2_key),
-          short_bio = coalesce(nullif(public.profiles.short_bio, ''), excluded.short_bio),
           introduction = coalesce(nullif(public.profiles.introduction, ''), excluded.introduction),
           location = coalesce(nullif(public.profiles.location, ''), excluded.location),
           country_code = coalesce(public.profiles.country_code, excluded.country_code),
+          contact_links = case
+            when jsonb_array_length(public.profiles.contact_links) = 0 then excluded.contact_links
+            else public.profiles.contact_links
+          end,
           status = 'active',
           activation_source = coalesce(public.profiles.activation_source, 'archive_claim'),
           updated_at = now()

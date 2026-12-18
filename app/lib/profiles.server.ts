@@ -541,3 +541,43 @@ export async function createOrganization(
   `;
   return { ok: true, organization: created! };
 }
+
+/**
+ * The organization a returning member's old profile named, while they're still in the welcome
+ * profile step and haven't already listed an organization of that name. Null otherwise.
+ */
+export async function getArchiveOrganizationSuggestion(sql: Db, userId: string): Promise<string | null> {
+  const [row] = await sql<{ organization: string }[]>`
+    select trim(a.organization) as organization
+    from public.user_archive a
+    join public.profiles p on p.id = a.claimed_by_user_id
+    where a.claimed_by_user_id = ${userId}
+      and p.profile_completed_at is null
+      and length(trim(coalesce(a.organization, ''))) >= 2
+      and not exists (
+        select 1
+        from public.profile_organizations po
+        join public.organizations o on o.id = po.organization_id
+        where po.profile_id = ${userId}
+          and lower(o.name) = lower(trim(a.organization))
+      )
+    limit 1
+  `;
+  return row?.organization ?? null;
+}
+
+/** Lists the named organization on the member's profile, creating it if no organization has that name. */
+export async function addOrganizationByName(sql: Db, userId: string, name: string): Promise<void> {
+  const result = await createOrganization(sql, userId, {
+    name,
+    websiteUrl: null,
+    description: "",
+    logoR2Key: null,
+  });
+  if (!result.ok) return;
+  await sql`
+    insert into public.profile_organizations (profile_id, organization_id)
+    values (${userId}, ${result.organization.id})
+    on conflict do nothing
+  `;
+}

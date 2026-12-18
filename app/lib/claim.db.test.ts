@@ -4,6 +4,7 @@ import { getActivityHistory, getActivityHistorySummary } from "./activity-histor
 import type { AuthEvent } from "./auth-events.server";
 import { claimArchiveForUser, resolvePostSignIn } from "./auth.server";
 import type { Db } from "./db.server";
+import { addOrganizationByName, getArchiveOrganizationSuggestion } from "./profiles.server";
 import { connectTestDb, testDbReachable } from "./test-db";
 
 const describeDb = (await testDbReachable()) ? describe : describe.skip;
@@ -24,8 +25,14 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
   async function archive(tx: Db) {
     const [row] = await tx<{ id: string }[]>`
-      insert into public.user_archive (legacy_id, email, first_name, last_name, display_name, bio, location, country_code, legacy_joined_at)
-      values ('claim-test', ${email}, 'Rae', 'Morgan', 'Rae Morgan', ${longBio}, 'Lisbon', 'PT', '2015-03-01')
+      insert into public.user_archive (
+        legacy_id, email, first_name, last_name, display_name, bio, location, country_code, legacy_joined_at,
+        website, organization
+      )
+      values (
+        'claim-test', ${email}, 'Rae', 'Morgan', 'Rae Morgan', ${longBio}, 'Lisbon', 'PT', '2015-03-01',
+        'https://rae.example.org/', ' Integral Institute '
+      )
       returning id
     `;
     return row!.id;
@@ -43,21 +50,22 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
       const [profile] = await tx`
         select first_name, last_name, display_name, short_bio, introduction, location, country_code,
-               status, activation_source, profile_completed_at
+               contact_links, status, activation_source, profile_completed_at
         from public.profiles where id = ${userId}
       `;
       expect(profile).toMatchObject({
         first_name: "Rae",
         last_name: "Morgan",
         display_name: "Rae Morgan",
+        short_bio: null,
         introduction: longBio,
         location: "Lisbon",
         country_code: "PT",
+        contact_links: [{ kind: "website", label: "Website", url: "https://rae.example.org/" }],
         status: "active",
         activation_source: "archive_claim",
         profile_completed_at: null,
       });
-      expect([...(profile!.short_bio as string)]).toHaveLength(200);
 
       const [claimed] = await tx`select claimed_by_user_id from public.user_archive where id = ${archiveId}`;
       expect(claimed).toEqual({ claimed_by_user_id: userId });
@@ -87,6 +95,39 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
       expect(profile).toEqual({ first_name: "Ray", introduction: "My own introduction.", location: "Lisbon", status: "active" });
       const [application] = await tx`select status from public.applications where profile_id = ${userId}`;
       expect(application).toEqual({ status: "approved" });
+    });
+  });
+
+  test("the old organization is offered until the member adds it, reusing an organization of that name", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await authUser(tx);
+      await archive(tx);
+      await tx`
+        insert into public.organizations (slug, name) values ('integral-institute-test', 'integral institute')
+      `;
+      expect(await getArchiveOrganizationSuggestion(tx, userId)).toBeNull();
+
+      await claimArchiveForUser(tx, { userId, email });
+      expect(await getArchiveOrganizationSuggestion(tx, userId)).toBe("Integral Institute");
+
+      await addOrganizationByName(tx, userId, "Integral Institute");
+      const listed = await tx`
+        select o.slug from public.profile_organizations po
+        join public.organizations o on o.id = po.organization_id
+        where po.profile_id = ${userId}
+      `;
+      expect(listed).toEqual([{ slug: "integral-institute-test" }]);
+      expect(await getArchiveOrganizationSuggestion(tx, userId)).toBeNull();
+    });
+  });
+
+  test("the old organization isn't offered once the welcome profile step is done", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await authUser(tx);
+      await archive(tx);
+      await claimArchiveForUser(tx, { userId, email });
+      await tx`update public.profiles set profile_completed_at = now() where id = ${userId}`;
+      expect(await getArchiveOrganizationSuggestion(tx, userId)).toBeNull();
     });
   });
 
