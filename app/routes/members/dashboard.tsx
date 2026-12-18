@@ -172,8 +172,7 @@ function HistoryCard({ history }: { history: ActivityHistorySummary }) {
         </>
       ) : (
         <p className="mt-2 text-sm text-ink">
-          {firstJoined}Your profile from before the relaunch is restored. We didn&rsquo;t find posts or connections
-          to bring over with it.
+          {firstJoined}Your profile from before the relaunch is restored.
         </p>
       )}
     </section>
