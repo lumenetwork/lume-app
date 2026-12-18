@@ -9,6 +9,7 @@ import {
 
 import { useEffect } from "react";
 
+import { NavigationProgress } from "~/components/navigation-progress";
 import type { Route } from "./+types/root";
 import { servicesMiddleware } from "./middleware/services.server";
 import "./app.css";
@@ -37,7 +38,12 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.hydrated = "";
   }, []);
-  return <Outlet />;
+  return (
+    <>
+      <NavigationProgress />
+      <Outlet />
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

@@ -449,3 +449,30 @@
     }
   }
 }
+
+/* The page-loading bar (components/navigation-progress.tsx): it grows quickly at first, then ever
+   more slowly, so a slow page never looks finished, and disappears when the page arrives. Above
+   the sticky headers. */
+.navigation-progress {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 100;
+  height: 3px;
+  width: 0;
+  background: var(--color-accent);
+  animation: navigation-progress 8s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes navigation-progress {
+  to {
+    width: 90%;
+  }
+}
+
+/* Reduced motion: a still, full-width bar instead of a growing one. */
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress {
+    width: 100%;
+    animation: none;
+  }
+}
