@@ -4,6 +4,7 @@ import { data, Form, Link, useNavigation } from "react-router";
 import { OrgAffiliationPicker } from "~/components/org-affiliation-picker";
 import { PhotoCropper } from "~/components/photo-cropper";
 import { AdminSurveyBuilderPanel, SurveyFormFields } from "~/components/survey-form";
+import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
 import { mediaUrl } from "~/lib/media";
@@ -325,12 +326,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             </label>
             <label className="block text-sm font-medium text-ink">
               Time Zone (IANA) *
-              <input
-                name="timeZone"
-                required
-                defaultValue={profile.timeZone}
-                className="field mt-1"
-              />
+              <TimeZoneField defaultValue={profile.timeZone} className="field mt-1" />
             </label>
           </div>
 

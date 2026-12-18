@@ -372,7 +372,7 @@ export async function getOwnProfileEditorData(
       introduction: profile.introduction ?? "",
       location: profile.location ?? "",
       countryCode: profile.countryCode ?? "US",
-      timeZone: profile.timeZone ?? "UTC",
+      timeZone: profile.timeZone ?? "",
       showEmail: profile.showEmail,
       contactLinks: parseContactLinksJson(profile.contactLinks),
     },

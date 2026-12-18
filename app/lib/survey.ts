@@ -338,7 +338,7 @@ export function parseProfileEditForm(form: FormData):
     lastName: field(form, "lastName").trim(),
     location: field(form, "location").trim(),
     countryCode: field(form, "countryCode").trim().toUpperCase(),
-    timeZone: field(form, "timeZone").trim() || "UTC",
+    timeZone: field(form, "timeZone").trim(),
     shortBio: field(form, "shortBio").trim(),
     introduction: field(form, "introduction").trim(),
   };

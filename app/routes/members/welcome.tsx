@@ -1,5 +1,6 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
@@ -67,7 +68,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       lastName: "",
       location: "",
       countryCode: "US",
-      timeZone: "UTC",
+      timeZone: "",
       shortBio: "",
       introduction: "",
     },
@@ -247,14 +248,12 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             <label htmlFor="w-tz" className="field-label">
               Time Zone
             </label>
-            <input
+            <TimeZoneField
               id="w-tz"
-              name="timeZone"
-              required
               defaultValue={
                 (actionData && "fields" in actionData && actionData.fields?.timeZone) ||
                 profile.timeZone ||
-                "America/New_York"
+                ""
               }
               className="field"
             />
