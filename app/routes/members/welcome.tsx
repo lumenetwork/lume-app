@@ -1,16 +1,9 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
-import { SurveyFormFields } from "~/components/survey-form";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/profiles.server";
-import { parseSurveyAnswersFromFormData } from "~/lib/survey";
-import {
-  getProfileSurveyAnswers,
-  listSurveyQuestions,
-  saveProfileSurveyAnswers,
-} from "~/lib/survey.server";
 import { requireActiveMember } from "~/middleware/services.server";
 import type { Route } from "./+types/welcome";
 
@@ -61,21 +54,13 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     limit 1
   `;
 
-  const [questions, answers, orgSuggestion] =
-    step === "profile"
-      ? await Promise.all([
-          listSurveyQuestions(services.db(), { includeHidden: false }),
-          getProfileSurveyAnswers(services.db(), services.viewer!.userId),
-          getArchiveOrganizationSuggestion(services.db(), services.viewer!.userId),
-        ])
-      : [[], {}, null];
+  const orgSuggestion =
+    step === "profile" ? await getArchiveOrganizationSuggestion(services.db(), services.viewer!.userId) : null;
 
   return {
     step: step as "profile" | "introduction",
     // A claimed archive record prefilled the profile and introduction steps.
     returning: profile?.activationSource === "archive_claim",
-    questions,
-    answers,
     orgSuggestion,
     profile: profile ?? {
       firstName: "",
@@ -97,9 +82,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 
   if (step === "profile") {
     const sql = services.db();
-    const questions = await listSurveyQuestions(sql, { includeHidden: false });
     const parsed = parseWelcomeProfileForm(form);
-    const parsedSurvey = parseSurveyAnswersFromFormData(questions, form);
     // A returning member adds or leaves off the organization their old profile named; the
     // choice has no default, since adding it can create an organization every member sees.
     const orgSuggestion = await getArchiveOrganizationSuggestion(sql, userId);
@@ -108,12 +91,11 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       orgSuggestion && orgChoice !== "add" && orgChoice !== "skip"
         ? "Choose whether to add this organization to your profile."
         : undefined;
-    if (!parsed.ok || !parsedSurvey.ok || orgError) {
+    if (!parsed.ok || orgError) {
       return data(
         {
           errors: parsed.ok ? undefined : parsed.errors,
           fields: parsed.ok ? undefined : parsed.fields,
-          surveyErrors: parsedSurvey.ok ? undefined : parsedSurvey.errors,
           orgError,
         },
         { status: 400 },
@@ -136,7 +118,6 @@ export async function action({ params, request, context }: Route.ActionArgs) {
             updated_at = now()
         where id = ${userId}
       `;
-      await saveProfileSurveyAnswers(tx, userId, questions, parsedSurvey.answers);
       if (orgSuggestion && orgChoice === "add") {
         await addOrganizationByName(tx, userId, orgSuggestion);
       }
@@ -182,7 +163,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
 
       {step === "profile" && (
         <Form method="post" className="mt-4 space-y-5">
-          <h1 className="text-heading-1">Introduce yourself</h1>
+          <h1 className="text-heading-1">Your profile</h1>
           <p className="text-sm text-ink-muted">
             Membership is complimentary for your first year during this relaunch. Share a few
             basics so fellow members can find and welcome you.
@@ -319,21 +300,6 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
                 </label>
               </div>
             </fieldset>
-          )}
-
-          {loaderData.questions.length > 0 && (
-            <div className="space-y-4 border-t border-border-subtle pt-5">
-              <h2 className="text-heading-3">
-                Adult-Development Survey
-              </h2>
-              <SurveyFormFields
-                questions={loaderData.questions}
-                answers={loaderData.answers}
-                errors={
-                  actionData && "surveyErrors" in actionData ? actionData.surveyErrors : undefined
-                }
-              />
-            </div>
           )}
 
           <button type="submit" disabled={busy} className="btn">
