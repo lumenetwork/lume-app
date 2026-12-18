@@ -4,8 +4,13 @@ import { useNavigation } from "react-router";
 const TEST_SITE_KEY = "1x00000000000000000000AA";
 const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
+type TurnstileAppearance = "always" | "execute" | "interaction-only";
+
 type TurnstileApi = {
-  render: (container: HTMLElement, options: { sitekey: string }) => string | undefined;
+  render: (
+    container: HTMLElement,
+    options: { sitekey: string; appearance?: TurnstileAppearance },
+  ) => string | undefined;
   reset: (widgetId: string) => void;
   remove: (widgetId: string) => void;
 };
@@ -43,8 +48,17 @@ function loadTurnstile(): Promise<TurnstileApi> {
  * `cf-turnstile-response` field the server checks, and gets a fresh token after each submission,
  * since a token works only once. Turnstile's documented test key gets a fixed token instead, so
  * local development and e2e tests work offline.
+ *
+ * `appearance: "interaction-only"` keeps the widget hidden unless Turnstile needs the visitor to
+ * click, for a secondary button such as Resend.
  */
-export function TurnstileWidget({ siteKey }: { siteKey: string | null }) {
+export function TurnstileWidget({
+  siteKey,
+  appearance = "always",
+}: {
+  siteKey: string | null;
+  appearance?: TurnstileAppearance;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | undefined>(undefined);
   const live = Boolean(siteKey) && siteKey !== TEST_SITE_KEY;
@@ -55,7 +69,7 @@ export function TurnstileWidget({ siteKey }: { siteKey: string | null }) {
     loadTurnstile()
       .then((turnstile) => {
         if (!cancelled && container.current) {
-          widgetId.current = turnstile.render(container.current, { sitekey: siteKey });
+          widgetId.current = turnstile.render(container.current, { sitekey: siteKey, appearance });
         }
       })
       .catch((error: unknown) => console.error(error));
@@ -64,7 +78,7 @@ export function TurnstileWidget({ siteKey }: { siteKey: string | null }) {
       if (widgetId.current !== undefined) window.turnstile?.remove(widgetId.current);
       widgetId.current = undefined;
     };
-  }, [live, siteKey]);
+  }, [live, siteKey, appearance]);
 
   // A submission spends the token; once it's back (the form showing an error, say), get a new one.
   const navigating = useNavigation().state !== "idle";

@@ -28,6 +28,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function SignIn({ loaderData, actionData }: Route.ComponentProps) {
   const actionError = actionData && "error" in actionData ? actionData.error : null;
   const sentTo = actionData && "sentTo" in actionData ? actionData.sentTo : null;
+  const sendId = actionData && "sendId" in actionData ? actionData.sendId : null;
 
   return (
     <div className="container-narrow py-12">
@@ -57,6 +58,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
           turnstileSiteKey={loaderData.turnstileSiteKey}
           error={actionError ?? loaderData.linkError}
           sentTo={sentTo}
+          sendId={sendId}
           defaultEmail={loaderData.prefillEmail}
         />
       </div>

@@ -1,16 +1,20 @@
+import { useState } from "react";
 import { Form, useNavigation } from "react-router";
 
+import { EmailCodeStep } from "~/components/email-code-step";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 
 /**
  * Reusable passwordless sign-in form supporting Email Magic Link, 6-digit OTP verification,
- * Google OAuth, and Turnstile verification on email sends.
+ * Google OAuth, and Turnstile verification on email sends. Once an email is sent, the code step
+ * replaces the email form until the member asks to use a different email.
  */
 export function SignInForm({
   googleEnabled,
   turnstileSiteKey,
   error,
   sentTo,
+  sendId,
   defaultEmail,
   submitLabel = "Send sign-in link",
   showTurnstile = true,
@@ -19,57 +23,51 @@ export function SignInForm({
   turnstileSiteKey: string | null;
   error: string | null;
   sentTo: string | null;
+  sendId: string | null;
   defaultEmail?: string;
   submitLabel?: string;
   showTurnstile?: boolean;
 }) {
   const busy = useNavigation().state !== "idle";
 
-  return (
-    <div className="space-y-6">
-      {sentTo && (
-        <div role="status" className="rounded-md border border-brand/30 bg-white p-5">
+  // The code step stays up through a wrong code or a failed resend, which return no `sendId`;
+  // each email sent shows it again, for the address it went to.
+  const [codeStep, setCodeStep] = useState({ sendId, sentTo, changingEmail: false });
+  if (sendId && sendId !== codeStep.sendId) {
+    setCodeStep({ sendId, sentTo, changingEmail: false });
+  }
+  const codeEmail = codeStep.changingEmail ? null : codeStep.sentTo;
+
+  const errorMessage = error && (
+    <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+      {error}
+    </p>
+  );
+
+  if (codeEmail) {
+    return (
+      <div role="status" className="space-y-4">
+        {errorMessage}
+        <EmailCodeStep
+          sentTo={codeEmail}
+          sendId={codeStep.sendId}
+          resendIntent="email"
+          turnstileSiteKey={showTurnstile ? turnstileSiteKey : null}
+          onChangeEmail={() => setCodeStep({ ...codeStep, changingEmail: true })}
+        >
           <h2 className="text-heading-3 font-medium text-brand-dark">Check your inbox</h2>
           <p className="mt-2 text-sm text-ink">
-            We sent a sign-in link and a 6-digit code to <strong>{sentTo}</strong>. Click the link
-            in your email, or enter the 6-digit code below.
+            We sent a sign-in link and a 6-digit code to <strong>{codeEmail}</strong>. Click the link
+            in your email, or enter the code below.
           </p>
-          <Form method="post" className="mt-4 flex flex-wrap items-end gap-3">
-            <input type="hidden" name="email" value={sentTo} />
-            <div className="min-w-[180px] flex-1">
-              <label htmlFor="otp-token" className="mb-1 block text-sm font-bold text-muted">
-                6-digit code
-              </label>
-              <input
-                id="otp-token"
-                name="token"
-                type="text"
-                inputMode="numeric"
-                pattern="\d{6}"
-                maxLength={6}
-                required
-                placeholder="123456"
-                className="field"
-              />
-            </div>
-            <button
-              type="submit"
-              name="intent"
-              value="verify_otp"
-              disabled={busy}
-              className="btn disabled:opacity-60"
-            >
-              {busy ? "Verifying..." : "Verify code"}
-            </button>
-          </Form>
-        </div>
-      )}
+        </EmailCodeStep>
+      </div>
+    );
+  }
 
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
+  return (
+    <div className="space-y-6">
+      {errorMessage}
 
       {googleEnabled && (
         <div>
@@ -103,7 +101,7 @@ export function SignInForm({
             type="email"
             autoComplete="email"
             required
-            defaultValue={sentTo ?? defaultEmail ?? ""}
+            defaultValue={codeStep.sentTo ?? defaultEmail ?? ""}
             placeholder="you@example.com"
             className="field"
           />

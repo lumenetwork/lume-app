@@ -1,15 +1,17 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
+import { EmailCodeStep } from "~/components/email-code-step";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 import { countries } from "~/content/countries";
-import { servicesContext } from "~/context";
+import { servicesContext, type RequestServices } from "~/context";
 import {
   getUnclaimedArchiveByEmail,
   resolvePostSignIn,
   startSignInOrOtp,
 } from "~/lib/auth.server";
 import { parseColdApplicationForm } from "~/lib/onboarding";
+import { normalizeEmail } from "~/lib/validation";
 import type { Route } from "./+types/sign-up";
 
 export function meta({}: Route.MetaArgs) {
@@ -60,6 +62,17 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 
   const turnstile = await services.verifyTurnstile(form.get("cf-turnstile-response"), "auth");
+
+  // The code step's Resend: the form is already saved, so this only sends the email again.
+  if (intent === "resend") {
+    const email = normalizeEmail(form.get("email"));
+    if (!email) return data({ error: "Enter a valid email address.", sentTo: null }, { status: 400 });
+    if (!turnstile.ok) return data({ error: turnstile.error, sentTo: email }, { status: turnstile.status });
+    const recognized = Boolean(await getUnclaimedArchiveByEmail(services.db(), email));
+    return sendCode(request, services, email, recognized);
+  }
+  if (intent !== "apply") throw new Response("Unknown intent", { status: 400 });
+
   if (!turnstile.ok) {
     return data({ formError: turnstile.error }, { status: turnstile.status });
   }
@@ -90,16 +103,8 @@ export async function action({ request, context }: Route.ActionArgs) {
         expires_at = now() + interval '7 days'
   `;
 
-  const archiveMatch = await getUnclaimedArchiveByEmail(services.db(), email);
-  if (archiveMatch) {
-    const otpForm = new FormData();
-    otpForm.set("intent", "email");
-    otpForm.set("email", email);
-    await startSignInOrOtp(request, otpForm, services.supabase, services.recordAuthEvent);
-    return data({ recognizedArchiveEmail: email, sentTo: email });
-  }
-
-  if (services.viewer && services.viewer.email?.toLowerCase() === email) {
+  const recognized = Boolean(await getUnclaimedArchiveByEmail(services.db(), email));
+  if (!recognized && services.viewer && services.viewer.email?.toLowerCase() === email) {
     const nextPath = await resolvePostSignIn(
       services.db(),
       { id: services.viewer.userId, email },
@@ -119,12 +124,22 @@ export async function action({ request, context }: Route.ActionArgs) {
     throw redirect(nextPath);
   }
 
+  return sendCode(request, services, email, recognized);
+}
+
+/**
+ * Sends the sign-in email that confirms an application or, for an email in the archive
+ * (`recognized`), signs the returning member in.
+ */
+async function sendCode(request: Request, services: RequestServices, email: string, recognized: boolean) {
+  const recognizedArchiveEmail = recognized ? email : null;
   const otpForm = new FormData();
   otpForm.set("intent", "email");
   otpForm.set("email", email);
   const sent = await startSignInOrOtp(request, otpForm, services.supabase, services.recordAuthEvent);
-  if (!("verifiedUser" in sent) && sent.data.error) return sent;
-  return data({ sentTo: email });
+  if ("verifiedUser" in sent) throw new Error("Sending a sign-in email can't verify a user.");
+  if (!("sendId" in sent.data)) return sent;
+  return data({ sentTo: email, sendId: sent.data.sendId, recognizedArchiveEmail });
 }
 
 function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
@@ -147,17 +162,22 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
   const errors = actionData && "errors" in actionData ? actionData.errors : undefined;
   const fields = actionData && "fields" in actionData ? actionData.fields : undefined;
 
-  if (sentTo) {
+  // The code step stays up, with its heading, through a wrong code or a failed resend, which
+  // return no `sendId`; each email sent shows it again.
+  const sendId = actionData && "sendId" in actionData ? actionData.sendId : null;
+  const [codeStep, setCodeStep] = useState(
+    sentTo ? { sendId, sentTo, recognized: Boolean(recognizedArchiveEmail) } : null,
+  );
+  if (sendId && sentTo && sendId !== codeStep?.sendId) {
+    setCodeStep({ sendId, sentTo, recognized: Boolean(recognizedArchiveEmail) });
+  }
+
+  if (codeStep) {
     return (
       <div className="container-narrow py-12">
         <h1 className="text-heading-1 font-medium text-brand-dark">
-          {recognizedArchiveEmail ? "We recognize your email" : "Confirm your email to finish applying"}
+          {codeStep.recognized ? "We recognize your email" : "Confirm your email to finish applying"}
         </h1>
-        <p className="mt-3 text-ink">
-          {recognizedArchiveEmail
-            ? `Good news—${recognizedArchiveEmail} is in our records from before the relaunch, so there's no need to apply. Click the link we sent to your inbox (or enter the 6-digit code below) and we'll bring back your account.`
-            : `We sent a verification link and 6-digit code to ${sentTo}. Once you confirm your email, your application enters the admin review queue.`}
-        </p>
 
         {otpError && (
           <p role="alert" className="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -165,34 +185,21 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
           </p>
         )}
 
-        <Form method="post" className="mt-6 flex flex-wrap items-end gap-3 rounded-md border border-[#e3e3e3] bg-white p-6">
-          <input type="hidden" name="email" value={sentTo} />
-          <div className="min-w-[200px] flex-1">
-            <label htmlFor={`${id}-otp`} className="mb-1 block text-sm font-bold text-muted">
-              6-digit verification code
-            </label>
-            <input
-              id={`${id}-otp`}
-              name="token"
-              type="text"
-              inputMode="numeric"
-              pattern="\d{6}"
-              maxLength={6}
-              required
-              placeholder="123456"
-              className="field"
-            />
-          </div>
-          <button
-            type="submit"
-            name="intent"
-            value="verify_otp"
-            disabled={busy}
-            className="btn disabled:opacity-60"
+        <div className="mt-6 rounded-md border border-[#e3e3e3] bg-white p-6">
+          <EmailCodeStep
+            sentTo={codeStep.sentTo}
+            sendId={codeStep.sendId}
+            resendIntent="resend"
+            turnstileSiteKey={loaderData.turnstileSiteKey}
+            verifyLabel="Verify & continue"
           >
-            {busy ? "Verifying..." : "Verify & continue"}
-          </button>
-        </Form>
+            <p className="text-ink">
+              {codeStep.recognized
+                ? `Good news—${codeStep.sentTo} is in our records from before the relaunch, so there's no need to apply. Click the link we sent to your inbox (or enter the 6-digit code below) and we'll bring back your account.`
+                : `We sent a verification link and 6-digit code to ${codeStep.sentTo}. Once you confirm your email, your application enters the admin review queue.`}
+            </p>
+          </EmailCodeStep>
+        </div>
       </div>
     );
   }

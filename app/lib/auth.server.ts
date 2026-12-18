@@ -146,7 +146,7 @@ export async function startSignInOrOtp(
         detail: authErrorDetail(error) ?? "no_user",
       });
       return data(
-        { error: "That code didn't match or expired. Request a new link and try again.", sentTo: email },
+        { error: "That code didn't match or has expired. Check it, or resend the email below.", sentTo: email },
         { status: 400 },
       );
     }
@@ -177,7 +177,8 @@ export async function startSignInOrOtp(
       { status: 502 },
     );
   }
-  return data({ error: null, sentTo: email });
+  // A new `sendId` with each email restarts the code step's Resend wait (`EmailCodeStep`).
+  return data({ error: null, sentTo: email, sendId: crypto.randomUUID() });
 }
 
 export type UnclaimedArchiveProfile = {

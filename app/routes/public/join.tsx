@@ -71,6 +71,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function JoinByInvite({ loaderData, actionData }: Route.ComponentProps) {
   const actionError = actionData && "error" in actionData ? actionData.error : null;
   const sentTo = actionData && "sentTo" in actionData ? actionData.sentTo : null;
+  const sendId = actionData && "sendId" in actionData ? actionData.sendId : null;
 
   if (!loaderData.invite) {
     return (
@@ -115,6 +116,7 @@ export default function JoinByInvite({ loaderData, actionData }: Route.Component
           turnstileSiteKey={loaderData.turnstileSiteKey}
           error={actionError}
           sentTo={sentTo}
+          sendId={sendId}
           submitLabel="Accept invite & send sign-in link"
         />
       </div>
