@@ -31,7 +31,7 @@ export const emeritusBoard: BoardMember[] = [
     photo: carolynPhoto,
     banner: carolynBanner,
     bio: [
-      "Carolyn is one of the three LUME founding members, and as such is a permanent member of our Board, and our current Chair.",
+      "Carolyn is one of the three Lume founding members, and as such is a permanent member of our Board, and our current Chair.",
       "She was introduced to the idea of adult development about 15 years ago shortly after leaving her career as a management consultant, and it was love at first sight. She is passionate about supporting people, through adult development not only to grow into their biggest selves, but also to live as fully as they can. Carolyn has a deep interest in and training in somatics, and is passionate about supporting women.",
     ],
   },
@@ -42,7 +42,7 @@ export const emeritusBoard: BoardMember[] = [
     photo: keithPhoto,
     banner: keithBanner,
     bio: [
-      "Keith is one of the three LUME founding members, and as such is a permanent member of our Board.",
+      "Keith is one of the three Lume founding members, and as such is a permanent member of our Board.",
       "Keith is fascinated by people, organizations, leaders, and the worlds around them. He is challenged by how much we will need to change to live well with seven to nine billion other people clustered together on a small planet, and how those changes will stretch all of our capabilities as leaders.",
       "He is a thinker, theorist, blogger, voracious reader, and a superb facilitator.",
     ],
@@ -54,7 +54,7 @@ export const emeritusBoard: BoardMember[] = [
     photo: jimPhoto,
     banner: jimBanner,
     bio: [
-      "Jim has the honour of being the first member to join LUME and works closely with the founders. Jim is a permanent Board member and is relied on to ensure we meet our legal and fiscal responsibilities.",
+      "Jim has the honour of being the first member to join Lume and works closely with the founders. Jim is a permanent Board member and is relied on to ensure we meet our legal and fiscal responsibilities.",
       "Jim’s passion is creating the contexts where people can thrive, whether that is as a leader, facilitator, coach or parent – he takes great joy in seeing the success of others. It is important to Jim that he and others have the opportunity to learn and grow and that those opportunities are as widely available as possible.",
     ],
   },
@@ -64,7 +64,7 @@ export const emeritusBoard: BoardMember[] = [
     country: "New Zealand",
     photo: dianaPhoto,
     banner: dianaBanner,
-    bio: ["Diana is the secretary to the LUME Board. She manages our Charity requirements and finances."],
+    bio: ["Diana is the secretary to the Lume Board. She manages our Charity requirements and finances."],
   },
   {
     slug: "naryan-wong",
