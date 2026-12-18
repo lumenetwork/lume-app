@@ -324,10 +324,17 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 ))}
               </select>
             </label>
-            <label className="block text-sm font-medium text-ink">
-              Time Zone (IANA) *
-              <TimeZoneField defaultValue={profile.timeZone} className="field mt-1" />
-            </label>
+            <div>
+              <label htmlFor="profile-time-zone" className="block text-sm font-medium text-ink">
+                Time Zone *
+              </label>
+              <TimeZoneField id="profile-time-zone" defaultValue={profile.timeZone} className="field mt-1" />
+              {profileErrors?.timeZone && (
+                <span className="field-error block">
+                  {profileErrors.timeZone}
+                </span>
+              )}
+            </div>
           </div>
 
           <label className="block text-sm font-medium text-ink">

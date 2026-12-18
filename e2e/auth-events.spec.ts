@@ -1,25 +1,14 @@
-import { execSync } from "node:child_process";
-
 import { expect, test } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 
 import { LOCAL_DATABASE_URL } from "../supabase/local";
+import { localSupabase, signInWithLink as signIn } from "./local-supabase";
 
 /**
  * Sign-in, claiming, and the /claim link, recorded in `auth_events`. A requested sign-in email
  * goes to local Supabase's Mailpit; sign-ins use tokens the admin API makes, so the test needn't
  * read the email.
  */
-function localSupabase() {
-  // A fixed command, run through the shell so Windows finds npx.cmd.
-  const status = JSON.parse(
-    execSync("npx supabase status -o json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
-  ) as { API_URL: string; SECRET_KEY: string };
-  const host = new URL(status.API_URL).hostname;
-  if (host !== "127.0.0.1" && host !== "localhost") throw new Error(`Refusing: Supabase at ${host}, not this computer.`);
-  return createClient(status.API_URL, status.SECRET_KEY, { auth: { persistSession: false } });
-}
 
 test.describe.configure({ mode: "serial" });
 
@@ -61,14 +50,8 @@ test.describe("sign-in, claiming and the /claim link in workerd", () => {
     select kind, method, outcome, detail from public.auth_events where email = ${address} order by created_at, id
   `;
 
-  async function signInWithLink(request: import("@playwright/test").APIRequestContext, address: string) {
-    const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: address });
-    if (error) throw error;
-    return request.post("/auth/callback", {
-      form: { token_hash: data.properties.hashed_token, type: "email" },
-      maxRedirects: 0,
-    });
-  }
+  const signInWithLink = (request: import("@playwright/test").APIRequestContext, address: string) =>
+    signIn(admin, request, address);
 
   test("a /claim link counts the click and opens sign-in with the email filled in", async ({ page }) => {
     await page.goto(`/claim?email=${encodeURIComponent(email)}`);

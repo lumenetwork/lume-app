@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { normalizeEmail } from "~/lib/validation";
+import { isValidTimeZone } from "~/lib/zoned-time";
 
 export type OnboardingState = {
   status: "visitor" | "pending" | "active" | "deactivated";
@@ -89,7 +90,12 @@ const welcomeProfileSchema = z.object({
   lastName: z.string().trim().min(1, "Enter your last name.").max(100),
   location: z.string().trim().min(1, "Enter your city or region.").max(160),
   countryCode: z.string().trim().length(2, "Select your country."),
-  timeZone: z.string().trim().min(1, "Select your time zone.").max(80),
+  timeZone: z
+    .string()
+    .trim()
+    .min(1, "Select your time zone.")
+    .max(80)
+    .refine(isValidTimeZone, "Choose a time zone from the list."),
   shortBio: z.string().trim().max(200, "Keep your short bio to 200 characters."),
 });
 

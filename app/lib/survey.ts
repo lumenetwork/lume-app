@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { isSafePublicHttpUrl } from "./legacy-import";
 import { IMAGE_KEY } from "./media";
+import { isValidTimeZone } from "./zoned-time";
 
 export type SurveyQuestionKind = "single_select" | "multi_select" | "short_text" | "long_text";
 
@@ -318,7 +319,12 @@ const profileSchema = z.object({
   lastName: z.string().trim().min(1, "Enter your last name.").max(100),
   location: z.string().trim().min(1, "Enter your city or region.").max(160),
   countryCode: z.string().trim().length(2, "Select a valid country."),
-  timeZone: z.string().trim().min(1, "Enter a time zone.").max(80),
+  timeZone: z
+    .string()
+    .trim()
+    .min(1, "Enter a time zone.")
+    .max(80)
+    .refine(isValidTimeZone, "Choose a time zone from the list."),
   shortBio: z.string().trim().max(200, "Keep your short bio to 200 characters."),
   introduction: z.string().trim().max(5000, "Keep your introduction under 5,000 characters."),
 });

@@ -257,6 +257,11 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
               }
               className="field"
             />
+            {actionData && "errors" in actionData && actionData.errors?.timeZone && (
+              <p role="alert" className="field-error mt-1">
+                {actionData.errors.timeZone}
+              </p>
+            )}
           </div>
 
           <div>

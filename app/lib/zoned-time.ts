@@ -39,6 +39,11 @@ export function isValidTimeZone(zone: string): boolean {
   }
 }
 
+/** How many minutes `zone`'s clocks are ahead of UTC at `instant`; negative west of Greenwich. */
+export function utcOffsetMinutes(zone: string, instant: Date): number {
+  return Math.round(offsetAt(instant.getTime(), zone) / 60_000);
+}
+
 /** The date ("2027-03-14") and clock time ("12:30") that `instant` shows in `zone`. */
 export function instantToZoned(instant: Date, zone: string): { date: string; time: string } {
   const parts = Object.fromEntries(
