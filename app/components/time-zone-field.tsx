@@ -43,18 +43,24 @@ export function TimeZoneField({
     // Only on mount: an emptied field stays empty while the member types.
   }, []);
 
-  useEffect(() => {
-    inputRef.current?.setCustomValidity(
-      !value || isValidTimeZone(value) ? "" : "Choose a time zone from the list.",
-    );
-  }, [value]);
-
   // Keep the keyboard's choice in view as it moves through a long list.
   useEffect(() => {
     if (showList) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [active, showList, listId]);
 
+  /**
+   * Marks a name that isn't a zone invalid, so the form won't submit it. This runs only when the
+   * member leaves the field or submits: once a browser shows a validation message, it re-shows it
+   * on every keystroke while the field stays invalid, and a half-typed name always is.
+   */
+  function checkValidity(text: string) {
+    inputRef.current?.setCustomValidity(
+      !text || isValidTimeZone(text) ? "" : "Choose a time zone from the list.",
+    );
+  }
+
   function choose(option: TimeZoneOption) {
+    inputRef.current?.setCustomValidity("");
     setValue(option.zone);
     setOpen(false);
   }
@@ -73,6 +79,9 @@ export function TimeZoneField({
     } else if (event.key === "Enter" && showList) {
       event.preventDefault();
       choose(matches[active] ?? matches[0]!);
+    } else if (event.key === "Enter") {
+      // Enter submits the form without leaving the field.
+      checkValidity(value);
     } else if (event.key === "Escape" && open) {
       event.preventDefault();
       setOpen(false);
@@ -88,6 +97,8 @@ export function TimeZoneField({
         required
         value={value}
         onChange={(event) => {
+          // Valid while typing, so a validation message already showing goes away.
+          event.target.setCustomValidity("");
           setValue(event.target.value);
           setOpen(true);
           setActive(0);
@@ -97,6 +108,7 @@ export function TimeZoneField({
           setOpen(false);
           const resolved = resolveTimeZone(options(), value);
           if (resolved && resolved !== value) setValue(resolved);
+          checkValidity(resolved ?? value);
         }}
         onKeyDown={onKeyDown}
         role="combobox"
@@ -106,7 +118,7 @@ export function TimeZoneField({
         aria-activedescendant={showList ? `${listId}-${active}` : undefined}
         autoComplete="off"
         spellCheck={false}
-        placeholder="Type a city, e.g., Toronto"
+        placeholder="Search by city, zone or UTC offset"
         className={className}
       />
       {showList && (

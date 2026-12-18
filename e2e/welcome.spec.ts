@@ -64,6 +64,10 @@ test.describe("the welcome profile step in workerd", () => {
       "Choose a time zone from the list.",
     );
 
+    // Typing again clears it, so the browser stops showing the message on each keystroke.
+    await timeZone.fill("Lon");
+    expect(await timeZone.evaluate((input) => (input as { validationMessage: string }).validationMessage)).toBe("");
+
     // An unambiguous city resolves to its zone when the field loses focus.
     await timeZone.fill("london");
     await timeZone.blur();
