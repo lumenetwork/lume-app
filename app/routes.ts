@@ -32,6 +32,7 @@ export default [
     // Admin pages 404 for everyone else (`requireAdmin`).
     route("admin/dashboard", "routes/admin/dashboard.tsx"),
     route("admin/applications", "routes/admin/applications.tsx"),
+    route("admin/sign-ins", "routes/admin/sign-ins.tsx"),
   ]),
 
   // The public website, with its header and footer.

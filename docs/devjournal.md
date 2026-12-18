@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-18 | James (with Opus 5.5) | Admins see sign-in activity at /admin/sign-ins
+
+The admin dashboard links to `/admin/sign-ins`, which lists `auth_events` newest first, 50 a page, in the Admin's time zone, filtered by part of an email and to failures only. Start there when someone can't sign in: a failure's detail is Supabase's error code, such as `otp_expired` or `over_email_send_rate_limit`.
+
 ## 2026-12-18 | James (with Opus 5.5) | A returning member's Join-page text prefills their welcome steps
 
 `/sign-up` keeps its form in `application_drafts` even for an archive email. The welcome steps prefill from it (`getSignUpDraft`), and saving the introduction deletes it. It never reaches the profile unreviewed, since the form takes any email. An active member's draft is never filed as an application.

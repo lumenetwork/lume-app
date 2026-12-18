@@ -54,6 +54,11 @@ export default function AdminDashboard({ loaderData, actionData }: Route.Compone
       <section className="bg-surface-alt p-8">
         <h1 className="text-heading-1">Admin</h1>
         <p className="mt-2 text-ink">Review membership applications and keep an eye on who's joining.</p>
+        <p className="mt-4">
+          <Link to="/admin/sign-ins" draggable={false} className="btn btn-secondary btn-sm">
+            Sign-in activity
+          </Link>
+        </p>
       </section>
 
       <div className="grid gap-6 md:grid-cols-3">
