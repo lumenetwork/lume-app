@@ -1,2 +1,2 @@
 -- Local development seed data for lume-app.
--- Real member imports run through scripts/migrate-legacy-sql.ts and scripts/migrate-sumapp.ts.
+-- Real member imports run through scripts/migrate-legacy-wordpress.mjs and scripts/migrate-sumapp.mjs.

@@ -1,6 +1,7 @@
 /**
  * Server-side legacy SQL & SumApp execution helpers:
- * - Idempotent transactional upserts into `user_archive`, `connections`, and `legacy_*` tables
+ * - Idempotent transactional upserts into `user_archive`, `connections`, `legacy_*` tables, and
+ *   `archived_gathering_registrations`
  * - Safe R2 avatar re-hosting with SSRF, size, and magic-byte verification
  * - Atomic post-claim ownership transfer when a returning member claims `user_archive`
  */
@@ -125,7 +126,13 @@ async function upsertArchiveMember(
             location = coalesce(location, ${member.location}),
             country_code = coalesce(country_code, ${member.countryCode}),
             legacy_joined_at = coalesce(legacy_joined_at, ${member.legacyJoinedAt}),
-            legacy_expires_at = coalesce(legacy_expires_at, ${member.legacyExpiresAt})
+            legacy_expires_at = coalesce(legacy_expires_at, ${member.legacyExpiresAt}),
+            nickname = coalesce(nickname, ${member.nickname ?? null}),
+            organization = coalesce(organization, ${member.organization ?? null}),
+            website = coalesce(website, ${member.website ?? null}),
+            membership_type = coalesce(membership_type, ${member.membershipType ?? null}),
+            membership_rate = coalesce(membership_rate, ${member.membershipRate ?? null}),
+            last_access_at = greatest(last_access_at, ${member.lastAccessAt ?? null})
         where id = ${existingByEmail.id}
       `;
       return { archiveId: existingByEmail.id, claimedByUserId: existingByEmail.claimedByUserId };
@@ -136,13 +143,16 @@ async function upsertArchiveMember(
     insert into public.user_archive (
       legacy_source, legacy_id, email, first_name, last_name, display_name,
       avatar_r2_key, legacy_avatar_url, bio, location, country_code,
-      legacy_joined_at, legacy_expires_at
+      legacy_joined_at, legacy_expires_at,
+      nickname, organization, website, membership_type, membership_rate, last_access_at
     )
     values (
       ${member.legacySource}, ${member.legacyId}, ${member.email}, ${member.firstName},
       ${member.lastName}, ${member.displayName}, ${avatarR2Key}, ${member.legacyAvatarUrl},
       ${member.bio}, ${member.location}, ${member.countryCode},
-      ${member.legacyJoinedAt}, ${member.legacyExpiresAt}
+      ${member.legacyJoinedAt}, ${member.legacyExpiresAt},
+      ${member.nickname ?? null}, ${member.organization ?? null}, ${member.website ?? null},
+      ${member.membershipType ?? null}, ${member.membershipRate ?? null}, ${member.lastAccessAt ?? null}
     )
     on conflict (legacy_source, legacy_id) do update
     set email = coalesce(public.user_archive.email, excluded.email),
@@ -155,7 +165,13 @@ async function upsertArchiveMember(
         location = coalesce(excluded.location, public.user_archive.location),
         country_code = coalesce(excluded.country_code, public.user_archive.country_code),
         legacy_joined_at = coalesce(public.user_archive.legacy_joined_at, excluded.legacy_joined_at),
-        legacy_expires_at = coalesce(excluded.legacy_expires_at, public.user_archive.legacy_expires_at)
+        legacy_expires_at = coalesce(excluded.legacy_expires_at, public.user_archive.legacy_expires_at),
+        nickname = coalesce(excluded.nickname, public.user_archive.nickname),
+        organization = coalesce(excluded.organization, public.user_archive.organization),
+        website = coalesce(excluded.website, public.user_archive.website),
+        membership_type = coalesce(excluded.membership_type, public.user_archive.membership_type),
+        membership_rate = coalesce(excluded.membership_rate, public.user_archive.membership_rate),
+        last_access_at = greatest(excluded.last_access_at, public.user_archive.last_access_at)
     returning id, claimed_by_user_id as "claimedByUserId"
   `;
 
@@ -170,6 +186,8 @@ export type LegacyExecutionReport = {
   postsUpserted: number;
   eventsUpserted: number;
   resourcesUpserted: number;
+  referrersLinked: number;
+  gatheringRegistrationsUpserted: number;
 };
 
 /**
@@ -357,6 +375,46 @@ export async function executeLegacyLumeImport(
       `;
     }
 
+    // Referrers are members too, so they link once every member has a row.
+    let referrersLinked = 0;
+    for (const member of dataset.members) {
+      const referrer = member.membershipReferrerLegacyId ? memberIds.get(member.membershipReferrerLegacyId) : undefined;
+      const self = memberIds.get(member.legacyId);
+      if (!referrer || !self || referrer.archiveId === self.archiveId) continue;
+      await tx`
+        update public.user_archive
+        set membership_referrer_id = ${referrer.archiveId}
+        where id = ${self.archiveId}
+      `;
+      referrersLinked++;
+    }
+
+    let gatheringRegistrationsUpserted = 0;
+    for (const registration of dataset.gatheringRegistrations ?? []) {
+      const member = registration.memberLegacyId ? memberIds.get(registration.memberLegacyId) : undefined;
+      await tx`
+        insert into public.archived_gathering_registrations (
+          legacy_source, legacy_entry_id, gathering_year, gathering, archive_id,
+          first_name, last_name, ticket, payment_status, registered_at
+        )
+        values (
+          ${registration.legacySource}, ${registration.legacyEntryId}, ${registration.gatheringYear},
+          ${registration.gathering}, ${member?.archiveId ?? null}, ${registration.firstName},
+          ${registration.lastName}, ${registration.ticket}, ${registration.paymentStatus}, ${registration.registeredAt}
+        )
+        on conflict (legacy_source, legacy_entry_id) do update
+        set gathering_year = excluded.gathering_year,
+            gathering = excluded.gathering,
+            archive_id = coalesce(excluded.archive_id, public.archived_gathering_registrations.archive_id),
+            first_name = excluded.first_name,
+            last_name = excluded.last_name,
+            ticket = excluded.ticket,
+            payment_status = excluded.payment_status,
+            registered_at = excluded.registered_at
+      `;
+      gatheringRegistrationsUpserted++;
+    }
+
     return {
       membersUpserted: memberIds.size,
       avatarsRehosted: avatarMap.size,
@@ -365,6 +423,8 @@ export async function executeLegacyLumeImport(
       postsUpserted: postIds.size,
       eventsUpserted: dataset.events.length,
       resourcesUpserted: dataset.resources.length,
+      referrersLinked,
+      gatheringRegistrationsUpserted,
     };
   }) as Promise<LegacyExecutionReport>;
 }

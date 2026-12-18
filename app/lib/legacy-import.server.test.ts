@@ -185,7 +185,6 @@ describe("executeLegacyLumeImport & executeSumAppImport", () => {
         },
       ],
       surveyAttributes: [],
-      memberIdRemaps: {},
       warnings: [],
     });
 
@@ -197,8 +196,68 @@ describe("executeLegacyLumeImport & executeSumAppImport", () => {
       postsUpserted: 1,
       eventsUpserted: 1,
       resourcesUpserted: 1,
+      referrersLinked: 0,
+      gatheringRegistrationsUpserted: 0,
     });
     expect(queries.some((q) => q.includes("on conflict (legacy_source, legacy_id) do update"))).toBe(true);
+  });
+
+  test("links referrers once every member has a row, then upserts Gathering registrations", async () => {
+    const member = (legacyId: string, referrer: string | null) => ({
+      legacySource: "lume_sql",
+      legacyId,
+      email: `${legacyId}@example.org`,
+      firstName: "M",
+      lastName: legacyId,
+      displayName: `M ${legacyId}`,
+      legacyAvatarUrl: null,
+      bio: null,
+      location: null,
+      countryCode: null,
+      legacyJoinedAt: null,
+      legacyExpiresAt: null,
+      membershipReferrerLegacyId: referrer,
+    });
+    const { db, queries } = createRecordingDb([
+      [], // member 1: no row with this email
+      [{ id: "arch-1", claimedByUserId: null }],
+      [], // member 2: no row with this email
+      [{ id: "arch-2", claimedByUserId: null }],
+    ]);
+
+    const report = await executeLegacyLumeImport(db, {
+      legacySource: "lume_sql",
+      members: [member("1", "2"), member("2", null)],
+      categories: [],
+      threads: [],
+      posts: [],
+      events: [],
+      resources: [],
+      surveyAttributes: [],
+      gatheringRegistrations: [
+        {
+          legacySource: "lume_sql",
+          legacyEntryId: "101",
+          gatheringYear: 2019,
+          gathering: "Gathering 2019",
+          memberLegacyId: "1",
+          firstName: "M",
+          lastName: "1",
+          ticket: "Gathering registration fee",
+          paymentStatus: "Paid",
+          registeredAt: new Date("2019-03-02T10:00:00Z"),
+        },
+      ],
+      warnings: [],
+    });
+
+    expect(report.referrersLinked).toBe(1);
+    expect(report.gatheringRegistrationsUpserted).toBe(1);
+    const referrerUpdate = queries.findIndex((q) => q.includes("set membership_referrer_id"));
+    const registrationInsert = queries.findIndex((q) => q.includes("insert into public.archived_gathering_registrations"));
+    const lastMemberInsert = queries.map((q) => q.includes("insert into public.user_archive")).lastIndexOf(true);
+    expect(referrerUpdate).toBeGreaterThan(lastMemberInsert);
+    expect(registrationInsert).toBeGreaterThan(referrerUpdate);
   });
 
   test("upserts SumApp members, attributes, and connections", async () => {

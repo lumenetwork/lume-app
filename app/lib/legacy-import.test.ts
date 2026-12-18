@@ -2,15 +2,12 @@ import { describe, expect, test } from "vitest";
 
 import {
   deterministicMediaKey,
-  extractLegacyTablesFromSql,
   htmlToCleanMarkdown,
   isSafePublicHttpUrl,
-  normalizeLegacyLumeDataset,
   normalizeSumAppExport,
   parseCsvRows,
   parseSqlInsertStatements,
   stripHtmlToText,
-  summarizeLegacyImportPlan,
   summarizeSumAppImportPlan,
   toPublicAlumniMapNode,
 } from "./legacy-import";
@@ -78,58 +75,7 @@ describe("isSafePublicHttpUrl & deterministicMediaKey", () => {
   });
 });
 
-describe("normalizeLegacyLumeDataset", () => {
-  test("normalizes members, forum introductions, posts, events, and resources and merges duplicate emails", () => {
-    const sql = `
-      INSERT INTO users (id, email, display_name, bio, country_code, joined_at) VALUES
-        ('u1', 'Ada@Example.ORG', 'Ada Old', '<p>Older bio</p>', 'us', '2021-01-10 10:00:00'),
-        ('u2', 'ada@example.org', 'Ada Lovelace', '<p>Updated <strong>bio</strong></p>', 'US', '2023-05-12 12:00:00'),
-        ('u3', 'grace@example.org', 'Grace Hopper', 'Marine mathematician', 'us', '2022-03-01 09:00:00');
-      INSERT INTO forum_categories (id, name, description) VALUES
-        ('c1', 'Member Introductions', 'Say hello &amp; share your inquiry');
-      INSERT INTO forum_threads (id, category_id, title, author_id, created_at) VALUES
-        ('t1', 'c1', 'Hello from Ada', 'u1', '2023-06-01 08:00:00');
-      INSERT INTO forum_posts (id, thread_id, author_id, body_html, created_at) VALUES
-        ('p1', 't1', 'u1', '<p>Excited to explore <a href="https://lumenetwork.org">Lume</a>!</p>', '2023-06-01 08:05:00');
-      INSERT INTO events (id, title, starts_at, ends_at, host_id, visibility) VALUES
-        ('e1', 'Autumn Inquiry Salon', '2024-10-01 17:00:00', '2024-10-01 16:00:00', 'u3', 'public');
-      INSERT INTO resources (id, title, kind, url, tags, author_id, published_at) VALUES
-        ('r1', 'Polarity Map Notes', 'pdf', 'https://lumenetwork.org/notes.pdf', 'polarities, kegan', 'u2', '2024-02-01 00:00:00');
-    `;
-
-    const extracted = extractLegacyTablesFromSql(sql);
-    const dataset = normalizeLegacyLumeDataset(extracted);
-
-    expect(dataset.members).toHaveLength(2);
-    expect(dataset.memberIdRemaps).toEqual({ u1: "u2" });
-    expect(dataset.members[0]).toMatchObject({
-      legacyId: "u2",
-      email: "ada@example.org",
-      displayName: "Ada Lovelace",
-      countryCode: "US",
-    });
-
-    expect(dataset.categories[0]?.isIntroductions).toBe(true);
-    expect(dataset.threads[0]?.authorLegacyId).toBe("u2");
-    expect(dataset.posts[0]?.authorLegacyId).toBe("u2");
-    expect(dataset.posts[0]?.bodyMarkdown).toContain("[Lume](https://lumenetwork.org/)");
-    expect(dataset.events[0]?.endsAt).toBeNull();
-    expect(dataset.events[0]?.visibility).toBe("public");
-    expect(dataset.resources[0]?.kind).toBe("document");
-    expect(dataset.resources[0]?.tags).toEqual(["polarities", "kegan"]);
-
-    const summary = summarizeLegacyImportPlan(dataset);
-    expect(summary.counts).toEqual({
-      members: 2,
-      categories: 1,
-      threads: 1,
-      posts: 1,
-      events: 1,
-      resources: 1,
-      remappedDuplicateMembers: 1,
-    });
-  });
-
+describe("htmlToCleanMarkdown", () => {
   test("converts HTML formatting cleanly", () => {
     expect(htmlToCleanMarkdown("<ul><li>One</li><li><em>Two</em></li></ul>")).toBe("- One\n- *Two*");
   });

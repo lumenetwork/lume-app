@@ -19,6 +19,29 @@ export type LegacyMemberRecord = {
   countryCode: string | null;
   legacyJoinedAt: Date | null;
   legacyExpiresAt: Date | null;
+  /** Membership details only the old WordPress site's export has. */
+  nickname?: string | null;
+  organization?: string | null;
+  website?: string | null;
+  membershipType?: string | null;
+  membershipRate?: string | null;
+  membershipReferrerLegacyId?: string | null;
+  lastAccessAt?: Date | null;
+};
+
+/** One person's registration for one of the old site's Gatherings. */
+export type LegacyGatheringRegistrationRecord = {
+  legacySource: string;
+  /** The Gravity Forms entry the row came from; partners get `<entry>-partner`. */
+  legacyEntryId: string;
+  gatheringYear: number;
+  gathering: string;
+  memberLegacyId: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  ticket: string | null;
+  paymentStatus: string | null;
+  registeredAt: Date;
 };
 
 export type LegacyForumCategoryRecord = {
@@ -108,8 +131,7 @@ export type NormalizedLegacyDataset = {
   events: LegacyEventRecord[];
   resources: LegacyResourceRecord[];
   surveyAttributes: LegacySurveyAttributeRecord[];
-  /** Maps dropped duplicate member legacy_id -> retained member legacy_id. */
-  memberIdRemaps: Record<string, string>;
+  gatheringRegistrations?: LegacyGatheringRegistrationRecord[];
   warnings: string[];
 };
 
@@ -169,13 +191,6 @@ function parseDateValue(raw: unknown): Date | null {
     : text;
   const parsed = new Date(isoCandidate);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
-function parseBooleanValue(raw: unknown): boolean {
-  if (typeof raw === "boolean") return raw;
-  if (typeof raw === "number") return raw !== 0;
-  const text = cleanString(raw).toLowerCase();
-  return text === "1" || text === "true" || text === "yes" || text === "y";
 }
 
 function slugify(value: string, fallback = "item"): string {
@@ -268,6 +283,23 @@ export function stripHtmlToText(html: string): string {
   text = text.replace(/<\s*br\s*\/?>/gi, " ").replace(/<\/\s*(p|div|li|h[1-6]|blockquote)\s*>/gi, " ");
   text = replaceUntilStable(text, ANY_TAG, "");
   return decodeHtmlEntities(text).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Strips HTML from mostly plain text, such as a bio, keeping its line and paragraph breaks. Like
+ * `stripHtmlToText`'s, the result is text to render escaped, never as HTML.
+ */
+export function stripHtmlKeepingParagraphs(html: string): string {
+  if (!html) return "";
+  let text = replaceUntilStable(html.replace(/\r\n?/g, "\n"), SCRIPT_OR_STYLE, "");
+  text = text.replace(/<\s*br\s*\/?>/gi, "\n").replace(/<\/\s*(p|div|li|h[1-6]|blockquote)\s*>/gi, "\n\n");
+  text = decodeHtmlEntities(replaceUntilStable(text, ANY_TAG, ""));
+  return text
+    .split("\n")
+    .map((line) => line.replace(/[ \t\u00a0]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 function isBlockedHostname(hostname: string): boolean {
@@ -659,59 +691,6 @@ export function parseCsvRows(csvText: string): Record<string, string>[] {
   });
 }
 
-export type ExtractedSqlTables = {
-  members: Record<string, unknown>[];
-  categories: Record<string, unknown>[];
-  threads: Record<string, unknown>[];
-  posts: Record<string, unknown>[];
-  events: Record<string, unknown>[];
-  resources: Record<string, unknown>[];
-};
-
-function rowsToObjects(insert: ParsedSqlInsert): Record<string, unknown>[] {
-  const cols = insert.columns ?? [];
-  return insert.rows.map((values) => {
-    const obj: Record<string, unknown> = {};
-    for (let idx = 0; idx < values.length; idx++) {
-      const col = cols[idx] ?? `col_${idx}`;
-      obj[col] = values[idx];
-    }
-    return obj;
-  });
-}
-
-const TABLE_BUCKET_MATCHERS: [keyof ExtractedSqlTables, string[]][] = [
-  ["members", ["users", "members", "lume_users", "lume_members", "user_archive", "accounts"]],
-  ["categories", ["forum_categories", "categories", "discussion_categories", "boards"]],
-  ["threads", ["forum_threads", "forum_topics", "threads", "topics", "discussions"]],
-  ["posts", ["forum_posts", "forum_replies", "posts", "replies", "comments"]],
-  ["events", ["events", "salons", "calendar_events", "legacy_events"]],
-  ["resources", ["resources", "commons_resources", "library_items", "shared_resources", "documents"]],
-];
-
-/** Extracts known legacy Lume entity tables from SQL `INSERT` statements. */
-export function extractLegacyTablesFromSql(sqlText: string): ExtractedSqlTables {
-  const tables: ExtractedSqlTables = {
-    members: [],
-    categories: [],
-    threads: [],
-    posts: [],
-    events: [],
-    resources: [],
-  };
-
-  for (const stmt of parseSqlInsertStatements(sqlText)) {
-    for (const [bucket, names] of TABLE_BUCKET_MATCHERS) {
-      if (names.includes(stmt.table)) {
-        tables[bucket].push(...rowsToObjects(stmt));
-        break;
-      }
-    }
-  }
-
-  return tables;
-}
-
 function normalizeCountryCode(raw: unknown): string | null {
   const code = cleanString(raw).toUpperCase();
   return /^[A-Z]{2}$/.test(code) ? code : null;
@@ -765,233 +744,6 @@ function normalizeMemberRow(
     countryCode,
     legacyJoinedAt,
     legacyExpiresAt,
-  };
-}
-
-function moreRecentScore(member: LegacyMemberRecord): number {
-  return (member.legacyExpiresAt?.getTime() ?? 0) + (member.legacyJoinedAt?.getTime() ?? 0);
-}
-
-/**
- * Normalizes extracted SQL/JSON records into idempotent `user_archive`, legacy forum, event,
- * resource, and survey attribute entities. Deduplicates colliding member emails safely.
- */
-export function normalizeLegacyLumeDataset(
-  raw: Partial<ExtractedSqlTables> & { surveyAttributes?: Record<string, unknown>[] },
-  options: { legacySource?: string } = {},
-): NormalizedLegacyDataset {
-  const legacySource = cleanString(options.legacySource) || "lume_sql";
-  const warnings: string[] = [];
-  const memberIdRemaps: Record<string, string> = {};
-
-  const membersById = new Map<string, LegacyMemberRecord>();
-  const emailToLegacyId = new Map<string, string>();
-
-  for (const [idx, row] of (raw.members ?? []).entries()) {
-    const candidate = normalizeMemberRow(row, legacySource, idx);
-
-    if (candidate.email) {
-      const existingId = emailToLegacyId.get(candidate.email);
-      if (existingId && existingId !== candidate.legacyId) {
-        const existing = membersById.get(existingId)!;
-        if (moreRecentScore(candidate) > moreRecentScore(existing)) {
-          membersById.delete(existingId);
-          membersById.set(candidate.legacyId, candidate);
-          emailToLegacyId.set(candidate.email, candidate.legacyId);
-          memberIdRemaps[existingId] = candidate.legacyId;
-          warnings.push(
-            `Duplicate email ${candidate.email}: merged legacy member ${existingId} into newer ${candidate.legacyId}.`,
-          );
-        } else {
-          memberIdRemaps[candidate.legacyId] = existingId;
-          warnings.push(
-            `Duplicate email ${candidate.email}: skipped ${candidate.legacyId} in favor of ${existingId}.`,
-          );
-        }
-        continue;
-      }
-      emailToLegacyId.set(candidate.email, candidate.legacyId);
-    }
-
-    membersById.set(candidate.legacyId, candidate);
-  }
-
-  const resolveMemberId = (rawId: unknown): string | null => {
-    const id = cleanString(rawId);
-    if (!id) return null;
-    const target = memberIdRemaps[id] ?? id;
-    return membersById.has(target) ? target : null;
-  };
-
-  const categoriesMap = new Map<string, LegacyForumCategoryRecord>();
-  for (const [idx, row] of (raw.categories ?? []).entries()) {
-    const legacyId = cleanString(pickField(row, ["id", "legacy_id", "category_id"])) || `cat-${idx + 1}`;
-    const name = cleanString(pickField(row, ["name", "title"])) || `Category ${legacyId}`;
-    const slug = cleanString(pickField(row, ["slug"])) || slugify(name, `cat-${legacyId}`);
-    const description = stripHtmlToText(cleanString(pickField(row, ["description", "summary"])));
-    const isIntroductions =
-      parseBooleanValue(pickField(row, ["is_introductions"])) ||
-      /(^|\b)intro(duction)?s?\b/i.test(name) ||
-      /(^|-)intro(duction)?s?($|-)/i.test(slug);
-    const sortOrder = Number(pickField(row, ["sort_order", "position", "order"]) ?? idx) || 0;
-    const legacyCreatedAt = parseDateValue(pickField(row, ["created_at", "legacy_created_at"]));
-
-    categoriesMap.set(legacyId, {
-      legacySource,
-      legacyId,
-      slug,
-      name,
-      description,
-      isIntroductions,
-      sortOrder: Math.trunc(sortOrder),
-      legacyCreatedAt,
-    });
-  }
-
-  const threadsMap = new Map<string, LegacyForumThreadRecord>();
-  for (const [idx, row] of (raw.threads ?? []).entries()) {
-    const legacyId = cleanString(pickField(row, ["id", "legacy_id", "thread_id", "topic_id"])) || `thread-${idx + 1}`;
-    const categoryRaw = cleanString(pickField(row, ["category_id", "board_id", "forum_id"]));
-    const categoryLegacyId = categoryRaw && categoriesMap.has(categoryRaw) ? categoryRaw : null;
-    const title = stripHtmlToText(cleanString(pickField(row, ["title", "subject", "name"]))) || `Thread ${legacyId}`;
-    const slug = cleanString(pickField(row, ["slug"])) || slugify(title, `thread-${legacyId}`);
-    const authorLegacyId = resolveMemberId(pickField(row, ["author_id", "user_id", "member_id", "created_by"]));
-    const legacyCreatedAt = parseDateValue(pickField(row, ["created_at", "legacy_created_at"]));
-    const legacyUpdatedAt = parseDateValue(pickField(row, ["updated_at", "legacy_updated_at"]));
-
-    threadsMap.set(legacyId, {
-      legacySource,
-      legacyId,
-      categoryLegacyId,
-      title,
-      slug,
-      authorLegacyId,
-      isPinned: parseBooleanValue(pickField(row, ["is_pinned", "pinned", "sticky"])),
-      isLocked: parseBooleanValue(pickField(row, ["is_locked", "locked", "closed"])),
-      legacyCreatedAt,
-      legacyUpdatedAt,
-    });
-  }
-
-  const postsMap = new Map<string, LegacyForumPostRecord>();
-  for (const [idx, row] of (raw.posts ?? []).entries()) {
-    const legacyId = cleanString(pickField(row, ["id", "legacy_id", "post_id"])) || `post-${idx + 1}`;
-    const threadLegacyId = cleanString(pickField(row, ["thread_id", "topic_id", "discussion_id"]));
-    if (!threadLegacyId || !threadsMap.has(threadLegacyId)) {
-      warnings.push(`Skipped post ${legacyId}: missing referenced thread ${threadLegacyId || "(empty)"}.`);
-      continue;
-    }
-    const parentRaw = cleanString(pickField(row, ["parent_post_id", "parent_id", "reply_to_id"]));
-    const rawHtml = cleanString(pickField(row, ["body_html", "raw_html", "html", "body", "content"]));
-    const explicitMarkdown = cleanString(pickField(row, ["body_markdown", "markdown"]));
-    const bodyMarkdown = explicitMarkdown || htmlToCleanMarkdown(rawHtml);
-    if (!bodyMarkdown) continue;
-
-    postsMap.set(legacyId, {
-      legacySource,
-      legacyId,
-      threadLegacyId,
-      parentPostLegacyId: parentRaw && parentRaw !== legacyId ? parentRaw : null,
-      authorLegacyId: resolveMemberId(pickField(row, ["author_id", "user_id", "member_id"])),
-      bodyMarkdown,
-      rawHtml: rawHtml && rawHtml !== bodyMarkdown ? rawHtml : null,
-      legacyCreatedAt: parseDateValue(pickField(row, ["created_at", "legacy_created_at"])),
-      legacyUpdatedAt: parseDateValue(pickField(row, ["updated_at", "legacy_updated_at"])),
-    });
-  }
-
-  const eventsMap = new Map<string, LegacyEventRecord>();
-  for (const [idx, row] of (raw.events ?? []).entries()) {
-    const legacyId = cleanString(pickField(row, ["id", "legacy_id", "event_id"])) || `event-${idx + 1}`;
-    const title = stripHtmlToText(cleanString(pickField(row, ["title", "name"])));
-    const startsAt = parseDateValue(pickField(row, ["starts_at", "start_at", "start_time", "date"]));
-    if (!title || !startsAt) {
-      warnings.push(`Skipped event ${legacyId}: missing title or valid start timestamp.`);
-      continue;
-    }
-    const rawEnds = parseDateValue(pickField(row, ["ends_at", "end_at", "end_time"]));
-    const endsAt = rawEnds && rawEnds.getTime() >= startsAt.getTime() ? rawEnds : null;
-    if (rawEnds && !endsAt) {
-      warnings.push(`Event ${legacyId}: ignored ends_at earlier than starts_at.`);
-    }
-
-    const vis = cleanString(pickField(row, ["visibility", "is_public"])).toLowerCase();
-    const visibility = vis === "public" || vis === "1" || vis === "true" ? "public" : "members";
-
-    eventsMap.set(legacyId, {
-      legacySource,
-      legacyId,
-      title,
-      summary: stripHtmlToText(cleanString(pickField(row, ["summary", "excerpt"]))).slice(0, 400),
-      description: htmlToCleanMarkdown(cleanString(pickField(row, ["description", "body", "notes"]))),
-      location: cleanString(pickField(row, ["location", "venue"])) || null,
-      externalUrl: isSafePublicHttpUrl(pickField(row, ["external_url", "url", "registration_url"])),
-      recordingUrl: isSafePublicHttpUrl(pickField(row, ["recording_url", "video_url"])),
-      hostLegacyId: resolveMemberId(pickField(row, ["host_id", "author_id", "organizer_id", "user_id"])),
-      startsAt,
-      endsAt,
-      timeZone: cleanString(pickField(row, ["time_zone", "timezone", "tz"])) || "UTC",
-      visibility,
-    });
-  }
-
-  const resourcesMap = new Map<string, LegacyResourceRecord>();
-  for (const [idx, row] of (raw.resources ?? []).entries()) {
-    const legacyId = cleanString(pickField(row, ["id", "legacy_id", "resource_id"])) || `resource-${idx + 1}`;
-    const title = stripHtmlToText(cleanString(pickField(row, ["title", "name"])));
-    if (!title) {
-      warnings.push(`Skipped resource ${legacyId}: missing title.`);
-      continue;
-    }
-    const rawKind = cleanString(pickField(row, ["kind", "type", "resource_type"])).toLowerCase();
-    const kind: LegacyResourceRecord["kind"] =
-      rawKind === "document" || rawKind === "pdf" || rawKind === "file"
-        ? "document"
-        : rawKind === "video" || rawKind === "recording"
-          ? "video"
-          : rawKind === "audio" || rawKind === "podcast"
-            ? "audio"
-            : rawKind === "newsletter" || rawKind === "update"
-              ? "newsletter"
-              : "link";
-
-    const rawTags = pickField(row, ["tags", "topics", "categories"]);
-    const tags = Array.isArray(rawTags)
-      ? rawTags.map((t) => cleanString(t)).filter(Boolean)
-      : cleanString(rawTags)
-          .split(/[;,]/)
-          .map((t) => t.trim())
-          .filter(Boolean);
-
-    const vis = cleanString(pickField(row, ["visibility", "is_public"])).toLowerCase();
-    const visibility = vis === "public" || vis === "1" || vis === "true" ? "public" : "members";
-
-    resourcesMap.set(legacyId, {
-      legacySource,
-      legacyId,
-      title,
-      summary: stripHtmlToText(cleanString(pickField(row, ["summary", "excerpt", "description"]))).slice(0, 500),
-      bodyMarkdown: htmlToCleanMarkdown(cleanString(pickField(row, ["body_markdown", "body", "content", "description"]))),
-      kind,
-      externalUrl: isSafePublicHttpUrl(pickField(row, ["external_url", "url", "file_url", "link"])),
-      tags: Array.from(new Set(tags)),
-      authorLegacyId: resolveMemberId(pickField(row, ["author_id", "user_id", "member_id", "created_by"])),
-      legacyPublishedAt: parseDateValue(pickField(row, ["published_at", "legacy_published_at", "created_at"])),
-      visibility,
-    });
-  }
-
-  return {
-    legacySource,
-    members: Array.from(membersById.values()),
-    categories: Array.from(categoriesMap.values()),
-    threads: Array.from(threadsMap.values()),
-    posts: Array.from(postsMap.values()),
-    events: Array.from(eventsMap.values()),
-    resources: Array.from(resourcesMap.values()),
-    surveyAttributes: [],
-    memberIdRemaps,
-    warnings,
   };
 }
 
@@ -1192,22 +944,6 @@ export function toPublicAlumniMapNode(
     countryCode: normalizeCountryCode(archive.countryCode),
     tags,
     isAlumni: true,
-  };
-}
-
-export function summarizeLegacyImportPlan(dataset: NormalizedLegacyDataset) {
-  return {
-    legacySource: dataset.legacySource,
-    counts: {
-      members: dataset.members.length,
-      categories: dataset.categories.length,
-      threads: dataset.threads.length,
-      posts: dataset.posts.length,
-      events: dataset.events.length,
-      resources: dataset.resources.length,
-      remappedDuplicateMembers: Object.keys(dataset.memberIdRemaps).length,
-    },
-    warnings: dataset.warnings,
   };
 }
 

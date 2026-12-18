@@ -19,7 +19,7 @@
     "db:reset": "supabase db reset",
     "db:seed": "node scripts/seed-local.mjs",
     "deploy": "npm run build && wrangler deploy",
-    "migrate:legacy-sql": "node scripts/migrate-legacy-sql.mjs",
+    "migrate:legacy-wordpress": "node scripts/migrate-legacy-wordpress.mjs",
     "migrate:sumapp": "node scripts/migrate-sumapp.mjs",
     "preview": "npm run build && vite preview",
     "cf-typegen": "wrangler types",

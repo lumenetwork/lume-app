@@ -182,7 +182,7 @@ Provision these external resources before deploying the corresponding phase to p
 - **Sibling port sources:** Net new (`scripts/` CLI patterns from `../limicon-app` & `../CHSF Platform`).
 - **Migrations & tables:**
   - `0003b_legacy_import_staging.sql`: Adds `(legacy_source, legacy_id)` uniqueness constraints and staging/attribution tables (`legacy_forum_threads`, `legacy_forum_posts`, `legacy_events`, `legacy_resources`) or nullable `archived_author_id` foreign keys resolving automatically when `user_archive.claimed_by_user_id` is set.
-- **Target `lume-app` files:** `scripts/migrate-legacy-sql.ts`, `scripts/migrate-sumapp.ts`, `app/lib/legacy-import.ts`, `app/lib/legacy-import.test.ts`.
+- **Target `lume-app` files:** `scripts/migrate-legacy-wordpress.mjs`, `scripts/migrate-sumapp.mjs`, `app/lib/legacy-wordpress.ts` (reads the old site's WordPress dump), `app/lib/legacy-import.ts`, `app/lib/legacy-import.test.ts`.
 - **Implementation steps:**
   1. Build pure parsers (`legacy-import.ts`) normalizing SQL dump records, member introductions, forum posts, historical events/resources, and SumApp member/edge exports.
   2. Build CLI runners defaulting strictly to `--dry-run` (reporting counts of creates/updates/skips and unresolved emails without touching DB unless `--execute` is passed).
