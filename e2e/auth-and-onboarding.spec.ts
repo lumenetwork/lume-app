@@ -53,7 +53,7 @@ test.describe("M2 auth, claiming, invites, and onboarding gates in workerd", () 
     await expect(page.getByRole("heading", { name: "This invitation isn't active" })).toBeVisible();
 
     await page.goto("/sign-up");
-    await expect(page.getByRole("heading", { name: "Join the Lume Network" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Join Lume Network" })).toBeVisible();
     await expect(page.locator("body")).not.toContainText("PayPal");
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
   });

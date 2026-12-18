@@ -198,12 +198,10 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
 
   return (
     <div className="container-narrow pt-2.5 pb-12">
-      <h1 className="mt-4 mb-3 text-heading-1 font-medium text-brand-dark">Join the Lume Network</h1>
+      <h1 className="mt-4 mb-3 text-heading-1 font-medium text-brand-dark">Join Lume Network</h1>
       <p className="mb-8 text-ink">
         Were you a member before the relaunch? <Link to="/sign-in">Sign in</Link> with the email
-        you used then and we&rsquo;ll bring back your account&mdash;no application needed. Have an
-        invite link from a member? Open it to join straight away. Membership is complimentary for
-        your first year during this relaunch.
+        you used then and we&rsquo;ll bring back your account&mdash;no application needed.
       </p>
 
       {(formError || otpError) && (
