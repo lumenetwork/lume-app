@@ -180,7 +180,8 @@ async function upsertArchiveMember(
 
 export type LegacyExecutionReport = {
   membersUpserted: number;
-  avatarsRehosted: number;
+  /** Members given a photo in R2, rehosted here or stored beforehand. */
+  avatarsLinked: number;
   categoriesUpserted: number;
   threadsUpserted: number;
   postsUpserted: number;
@@ -196,12 +197,16 @@ export type LegacyExecutionReport = {
 export async function executeLegacyLumeImport(
   sql: Db,
   dataset: NormalizedLegacyDataset,
-  options: { avatarAdapter?: AvatarStorageAdapter } = {},
+  options: {
+    avatarAdapter?: AvatarStorageAdapter;
+    /** Photos already stored in R2, by member legacy ID. */
+    storedAvatars?: Map<string, RehostedAvatar>;
+  } = {},
 ): Promise<LegacyExecutionReport> {
-  const avatarMap = new Map<string, RehostedAvatar>();
+  const avatarMap = new Map<string, RehostedAvatar>(options.storedAvatars ?? []);
   if (options.avatarAdapter) {
     for (const member of dataset.members) {
-      if (!member.legacyAvatarUrl) continue;
+      if (!member.legacyAvatarUrl || avatarMap.has(member.legacyId)) continue;
       const saved = await rehostLegacyAvatar(
         member.legacyAvatarUrl,
         member.legacySource,
@@ -417,7 +422,7 @@ export async function executeLegacyLumeImport(
 
     return {
       membersUpserted: memberIds.size,
-      avatarsRehosted: avatarMap.size,
+      avatarsLinked: avatarMap.size,
       categoriesUpserted: categoryIds.size,
       threadsUpserted: threadIds.size,
       postsUpserted: postIds.size,

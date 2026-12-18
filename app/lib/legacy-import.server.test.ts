@@ -190,7 +190,7 @@ describe("executeLegacyLumeImport & executeSumAppImport", () => {
 
     expect(report).toEqual({
       membersUpserted: 1,
-      avatarsRehosted: 0,
+      avatarsLinked: 0,
       categoriesUpserted: 1,
       threadsUpserted: 1,
       postsUpserted: 1,
@@ -258,6 +258,65 @@ describe("executeLegacyLumeImport & executeSumAppImport", () => {
     const lastMemberInsert = queries.map((q) => q.includes("insert into public.user_archive")).lastIndexOf(true);
     expect(referrerUpdate).toBeGreaterThan(lastMemberInsert);
     expect(registrationInsert).toBeGreaterThan(referrerUpdate);
+  });
+
+  test("links photos already stored in R2 without fetching anything", async () => {
+    const { db, queries } = createRecordingDb([
+      [], // media_objects insert
+      [], // no row with this email
+      [{ id: "arch-1", claimedByUserId: null }],
+    ]);
+    const stored = {
+      r2Key: deterministicMediaKey("avatar", "lume_sql", "1", "jpg"),
+      filename: "lume_sql-1.jpg",
+      mimeType: "image/jpeg",
+      byteSize: 1234,
+    };
+
+    const report = await executeLegacyLumeImport(
+      db,
+      {
+        legacySource: "lume_sql",
+        members: [
+          {
+            legacySource: "lume_sql",
+            legacyId: "1",
+            email: "1@example.org",
+            firstName: "M",
+            lastName: "1",
+            displayName: "M 1",
+            legacyAvatarUrl: "https://old.example.org/uploads/avatars/m1.jpg",
+            bio: null,
+            location: null,
+            countryCode: null,
+            legacyJoinedAt: null,
+            legacyExpiresAt: null,
+          },
+        ],
+        categories: [],
+        threads: [],
+        posts: [],
+        events: [],
+        resources: [],
+        surveyAttributes: [],
+        warnings: [],
+      },
+      {
+        storedAvatars: new Map([["1", stored]]),
+        avatarAdapter: {
+          fetchFn: async () => {
+            throw new Error("must not fetch a stored photo");
+          },
+          putObject: async () => {
+            throw new Error("must not upload a stored photo");
+          },
+        },
+      },
+    );
+
+    expect(report.avatarsLinked).toBe(1);
+    expect(queries[0]).toContain("insert into public.media_objects");
+    expect(queries.findIndex((q) => q.includes("insert into public.user_archive"))).toBeGreaterThan(0);
   });
 
   test("upserts SumApp members, attributes, and connections", async () => {

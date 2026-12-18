@@ -1,9 +1,12 @@
 // Imports members and Gathering registrations from the old lumenetwork.org WordPress database dump.
 // Dry run by default: reads the dump and prints counts, with no database connection and no names or
 // emails. --execute writes to DATABASE_URL in one transaction, and running it again is safe.
+// --avatars names a JSON file of members' photos already uploaded to the MEDIA bucket:
+// { "<member ID>": { "r2Key", "filename", "mimeType", "byteSize" } }.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { MEDIA_KEY, MEDIA_TYPES } from "../app/lib/media.ts";
 import {
   normalizeGatheringRegistrations,
   normalizeWordPressMembers,
@@ -12,10 +15,11 @@ import {
 
 function printHelp() {
   console.log(`Usage:
-  node scripts/migrate-legacy-wordpress.mjs --sql <dump.sql> [--legacy-source lume_sql] [--dry-run | --execute]
+  node scripts/migrate-legacy-wordpress.mjs --sql <dump.sql> [--avatars <photos.json>] [--legacy-source lume_sql] [--dry-run | --execute]
 
 Options:
   --sql <path>            The WordPress MySQL dump (wp db export or WP Migrate)
+  --avatars <path>        Members' photos already in the MEDIA bucket, by member ID
   --legacy-source <name>  Source identifier for idempotent upserts (default: lume_sql)
   --dry-run               Read and summarize without opening any DB connection (default)
   --execute               Write to DATABASE_URL in one transaction
@@ -44,6 +48,25 @@ if (!sqlPath) {
   process.exit(2);
 }
 
+const avatarsPath = argValue(argv, "--avatars");
+const storedAvatars = new Map();
+if (avatarsPath) {
+  const raw = JSON.parse(readFileSync(resolve(avatarsPath), "utf8"));
+  for (const [legacyId, a] of Object.entries(raw)) {
+    const valid =
+      MEDIA_KEY.test(a?.r2Key ?? "") &&
+      typeof a.filename === "string" &&
+      MEDIA_TYPES[a.r2Key.split(".").pop()]?.type === a.mimeType &&
+      Number.isInteger(a.byteSize) &&
+      a.byteSize > 0;
+    if (!valid) {
+      console.error(`Error: photo entry for member ${legacyId} in ${avatarsPath} is malformed.`);
+      process.exit(2);
+    }
+    storedAvatars.set(legacyId, { r2Key: a.r2Key, filename: a.filename, mimeType: a.mimeType, byteSize: a.byteSize });
+  }
+}
+
 const dump = readWordPressDump(readFileSync(resolve(sqlPath), "utf8"));
 const { members, warnings: memberWarnings } = normalizeWordPressMembers(dump, { legacySource });
 const { registrations, warnings: registrationWarnings, skipped } = normalizeGatheringRegistrations(dump, members, {
@@ -70,6 +93,8 @@ const summary = {
     withEmail: count(members, (m) => m.email),
     withBio: count(members, (m) => m.bio),
     withPhotoUrl: count(members, (m) => m.legacyAvatarUrl),
+    withStoredPhoto: count(members, (m) => storedAvatars.has(m.legacyId)),
+    storedPhotosForUnknownMembers: [...storedAvatars.keys()].filter((id) => !members.some((m) => m.legacyId === id)).length,
     withLocation: count(members, (m) => m.location),
     withCountry: count(members, (m) => m.countryCode),
     withOrganization: count(members, (m) => m.organization),
@@ -115,7 +140,7 @@ try {
     surveyAttributes: [],
     gatheringRegistrations: registrations,
     warnings: [],
-  });
+  }, { storedAvatars });
   console.log(JSON.stringify({ mode: "execute", legacySource, report, warnings: summary.warnings }, null, 2));
 } finally {
   await sql.end();
