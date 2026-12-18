@@ -90,13 +90,15 @@ describe("onboarding form parsers", () => {
     pForm.set("location", "London");
     pForm.set("countryCode", "GB");
     pForm.set("timeZone", "Europe/London");
-    pForm.set("shortBio", "");
     expect(parseWelcomeProfileForm(pForm).ok).toBe(true);
 
     const iForm = new FormData();
+    iForm.set("shortBio", "");
     iForm.set("introduction", "Too short");
     expect(parseWelcomeIntroForm(iForm).ok).toBe(false);
     iForm.set("introduction", "Looking forward to exploring constructive-developmental theory together.");
-    expect(parseWelcomeIntroForm(iForm).ok).toBe(true);
+    expect(parseWelcomeIntroForm(iForm)).toMatchObject({ ok: true, shortBio: null });
+    iForm.set("shortBio", "x".repeat(201));
+    expect(parseWelcomeIntroForm(iForm)).toMatchObject({ ok: false, error: "Keep your short bio to 200 characters." });
   });
 });

@@ -102,7 +102,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
         { status: 400 },
       );
     }
-    const { firstName, lastName, location, countryCode, timeZone, shortBio } = parsed.value;
+    const { firstName, lastName, location, countryCode, timeZone } = parsed.value;
     const displayName = `${firstName} ${lastName}`.trim();
     await sql.begin(async (begun) => {
       const tx = begun as unknown as typeof sql;
@@ -114,7 +114,6 @@ export async function action({ params, request, context }: Route.ActionArgs) {
             location = ${location},
             country_code = ${countryCode},
             time_zone = ${timeZone},
-            short_bio = ${shortBio},
             profile_completed_at = coalesce(profile_completed_at, now()),
             updated_at = now()
         where id = ${userId}
@@ -129,11 +128,15 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   if (step === "introduction") {
     const parsed = parseWelcomeIntroForm(form);
     if (!parsed.ok) {
-      return data({ introError: parsed.error, introduction: parsed.introduction }, { status: 400 });
+      return data(
+        { introError: parsed.error, shortBio: parsed.shortBio, introduction: parsed.introduction },
+        { status: 400 },
+      );
     }
     await services.db()`
       update public.profiles
-      set introduction = ${parsed.introduction},
+      set short_bio = ${parsed.shortBio},
+          introduction = ${parsed.introduction},
           introduction_completed_at = coalesce(introduction_completed_at, now()),
           onboarding_completed_at = coalesce(onboarding_completed_at, now()),
           updated_at = now()
@@ -264,23 +267,6 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             )}
           </div>
 
-          <div>
-            <label htmlFor="w-bio" className="field-label">
-              Short Bio (optional, max 200 characters)
-            </label>
-            <input
-              id="w-bio"
-              name="shortBio"
-              maxLength={200}
-              defaultValue={
-                (actionData && "fields" in actionData && actionData.fields?.shortBio) ||
-                profile.shortBio ||
-                ""
-              }
-              className="field"
-            />
-          </div>
-
           {loaderData.orgSuggestion && (
             <fieldset>
               <legend className="field-label">Organization</legend>
@@ -324,17 +310,39 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
               {actionData.introError}
             </p>
           )}
-          <textarea
-            name="introduction"
-            required
-            defaultValue={
-              (actionData && "introduction" in actionData && actionData.introduction) ||
-              profile.introduction ||
-              ""
-            }
-            placeholder="I'm exploring..."
-            className="field h-32"
-          />
+          <div>
+            <label htmlFor="w-intro" className="field-label">
+              Introduction
+            </label>
+            <textarea
+              id="w-intro"
+              name="introduction"
+              required
+              defaultValue={
+                (actionData && "introduction" in actionData && actionData.introduction) ||
+                profile.introduction ||
+                ""
+              }
+              placeholder="I'm exploring..."
+              className="field h-32"
+            />
+          </div>
+          <div>
+            <label htmlFor="w-bio" className="field-label">
+              Short Bio (optional, max 200 characters)
+            </label>
+            <input
+              id="w-bio"
+              name="shortBio"
+              maxLength={200}
+              defaultValue={
+                (actionData && "shortBio" in actionData && actionData.shortBio) ||
+                profile.shortBio ||
+                ""
+              }
+              className="field"
+            />
+          </div>
           <button type="submit" disabled={busy} className="btn">
             {busy ? "Finishing..." : "Enter Lume Network"}
           </button>

@@ -34,13 +34,16 @@ test.describe("the welcome profile step in workerd", () => {
     await sql.end();
   });
 
-  test("offers the old organization, picks a time zone by city, and leaves out the survey", async ({ page }) => {
+  test("offers the old organization, picks a time zone by city, and takes the short bio with the introduction", async ({
+    page,
+  }) => {
     const res = await signInWithLink(admin, page.request, email);
     expect(res.headers()["location"]).toBe("/welcome/profile");
     await page.goto("/welcome/profile");
 
     await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
     await expect(page.getByText("Adult-Development Survey")).toHaveCount(0);
+    await expect(page.getByLabel(/Short Bio/)).toHaveCount(0);
     await expect(page.getByText(organization)).toBeVisible();
 
     const timeZone = page.getByRole("combobox", { name: "Time Zone" });
@@ -79,5 +82,16 @@ test.describe("the welcome profile step in workerd", () => {
       where po.profile_id = ${userId}
     `;
     expect(listed).toEqual([{ name: organization }]);
+
+    // Step 2 takes the introduction and the short bio together.
+    await page.getByLabel("Introduction").fill("Exploring how adults keep growing, with good company.");
+    await page.getByLabel(/Short Bio/).fill("Developmental coach in Toronto");
+    await page.getByRole("button", { name: "Enter Lume Network" }).click();
+    await expect(page).toHaveURL("/dashboard");
+    const [saved] = await sql<{ shortBio: string; onboarded: boolean }[]>`
+      select short_bio as "shortBio", onboarding_completed_at is not null as onboarded
+      from public.profiles where id = ${userId}
+    `;
+    expect(saved).toEqual({ shortBio: "Developmental coach in Toronto", onboarded: true });
   });
 });

@@ -96,7 +96,6 @@ const welcomeProfileSchema = z.object({
     .min(1, "Select your time zone.")
     .max(80)
     .refine(isValidTimeZone, "Choose a time zone from the list."),
-  shortBio: z.string().trim().max(200, "Keep your short bio to 200 characters."),
 });
 
 export function parseWelcomeProfileForm(form: FormData):
@@ -108,7 +107,6 @@ export function parseWelcomeProfileForm(form: FormData):
         location: string;
         countryCode: string;
         timeZone: string;
-        shortBio: string | null;
       };
     }
   | { ok: false; errors: Record<string, string>; fields: Record<string, string> } {
@@ -118,7 +116,6 @@ export function parseWelcomeProfileForm(form: FormData):
     location: field(form, "location").trim(),
     countryCode: field(form, "countryCode").trim().toUpperCase(),
     timeZone: field(form, "timeZone").trim(),
-    shortBio: field(form, "shortBio").trim(),
   };
   const parsed = welcomeProfileSchema.safeParse(fields);
   if (!parsed.success) {
@@ -137,12 +134,12 @@ export function parseWelcomeProfileForm(form: FormData):
       location: parsed.data.location,
       countryCode: parsed.data.countryCode,
       timeZone: parsed.data.timeZone,
-      shortBio: parsed.data.shortBio || null,
     },
   };
 }
 
 const welcomeIntroSchema = z.object({
+  shortBio: z.string().trim().max(200, "Keep your short bio to 200 characters."),
   introduction: z
     .string()
     .trim()
@@ -151,16 +148,18 @@ const welcomeIntroSchema = z.object({
 });
 
 export function parseWelcomeIntroForm(form: FormData):
-  | { ok: true; introduction: string }
-  | { ok: false; error: string; introduction: string } {
+  | { ok: true; shortBio: string | null; introduction: string }
+  | { ok: false; error: string; shortBio: string; introduction: string } {
+  const shortBio = field(form, "shortBio").trim();
   const introduction = field(form, "introduction").trim();
-  const parsed = welcomeIntroSchema.safeParse({ introduction });
+  const parsed = welcomeIntroSchema.safeParse({ shortBio, introduction });
   if (!parsed.success) {
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Check your introduction.",
+      shortBio,
       introduction,
     };
   }
-  return { ok: true, introduction: parsed.data.introduction };
+  return { ok: true, shortBio: parsed.data.shortBio || null, introduction: parsed.data.introduction };
 }
