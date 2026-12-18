@@ -34,7 +34,7 @@ The services sit in Lume Network's GitHub organization, `lumenetwork`, its Cloud
 
 ## Reachable without signing in
 
-- The public website (`/`, `/about`, `/board-members`, `/apply-to-join`, `/contact`), sign-in/onboarding entry points (`/sign-in`, `/claim`, `/join`, `/sign-up`, `/auth/callback`, `/unrecognized-email`), and authenticated webhook endpoints (`/webhooks/postmark/suppressions`).
+- The public website (`/`, `/about`, `/board-members`, `/apply-to-join`, `/contact`), sign-in/onboarding entry points (`/sign-in`, `/claim`, `/join`, `/sign-up`, `/auth/callback`, `/unrecognized-email`), authenticated webhook endpoints (`/webhooks/postmark/suppressions`), and `/version`, which returns only the live build's timestamp.
 - `user_archive` rows (emails and legacy contact data) stay strictly server-only until a verified member claims their matching record. `/sign-up` does say, by choice, whether an email it's given is in the archive, so a returning member learns before verifying that their old email is the one to use.
 - Live ICS calendar feeds (`/calendar.ics?token=…`, `/calendar/my/<token>.ics`), which calendar apps poll without a session. The token is the credential: 32 random bytes, stored only as a SHA-256 hash in `member_calendar_tokens`, replaced when the member makes new links, and refused once the member is deactivated. Feeds never include meeting links.
 - Event meeting links (`events.meeting_url`) reach only an event's hosts, Admins and members who RSVP'd, and nobody once it's cancelled (`canSeeMeetingUrl` in `app/lib/events.ts`); calendar views and feeds never select the column.

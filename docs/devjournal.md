@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-18 | James (with Opus 5.5) | Open tabs survive deploys, as in limicon-app
+
+Each build is stamped with its time, and `/version` returns the live one. A stale tab loads its next page whole and shows a Reload banner; a tap whose page code a deploy removed goes on to its page. Before changing what a loader returns or an action accepts, read `strategy-deployment.md`.
+
 ## 2026-12-17 | James (with Opus 5.5) | Signing in claims archive records; /claim only counts clicks
 
 A sign-in whose email matches an archive record claims it, then opens the welcome steps prefilled. `/claim` records each click in `auth_events` and opens `/sign-in`. An email matching no one lands on `/unrecognized-email`, offering another email or an application. The dashboard links a claimed member's `/my-activity-history`.

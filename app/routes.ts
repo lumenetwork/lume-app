@@ -1,6 +1,8 @@
 import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
 
 export default [
+  // The live build, for open tabs checking whether a deploy replaced theirs.
+  route("version", "routes/version.ts"),
   route("media/:key", "routes/media.ts"),
   route("upload/photo", "routes/upload-photo.ts"),
   route("webhooks/postmark/suppressions", "routes/webhooks/postmark-suppressions.ts"),

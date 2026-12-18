@@ -10,6 +10,8 @@ import {
 import { useEffect } from "react";
 
 import { NavigationProgress } from "~/components/navigation-progress";
+import { NewVersionBanner } from "~/components/new-version-banner";
+import { checkLiveBuild, useStaleTabCheck, useTabIsStale } from "~/components/use-stale-tab";
 import type { Route } from "./+types/root";
 import { servicesMiddleware } from "./middleware/services.server";
 import "./app.css";
@@ -38,15 +40,23 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.hydrated = "";
   }, []);
+  useStaleTabCheck();
   return (
     <>
       <NavigationProgress />
       <Outlet />
+      <NewVersionBanner />
     </>
   );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  // Code a deploy replaced can fail against the new server, so an error is a good moment to ask.
+  useEffect(() => {
+    void checkLiveBuild({ force: true });
+  }, []);
+  const stale = useTabIsStale();
+
   let message = "Oops!";
   let details = "An unexpected error occurred.";
   let stack: string | undefined;
@@ -66,6 +76,15 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main className="container mx-auto p-4 pt-16">
       <h1>{message}</h1>
       <p>{details}</p>
+      {stale && (
+        <p className="mt-4">
+          A new version of Lume is out, and this page is still running the old one.{" "}
+          <button type="button" onClick={() => window.location.reload()} className="cursor-pointer font-semibold underline">
+            Reload
+          </button>{" "}
+          to try again on the new version.
+        </p>
+      )}
       {stack && (
         <pre className="w-full overflow-x-auto p-4">
           <code>{stack}</code>
