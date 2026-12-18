@@ -518,6 +518,7 @@ export async function loadNetworkMapData(
         rawEdges.push({
           source: m.id,
           target: orgNodeId,
+          // Only how the line is drawn: an affiliation has a role, not a strength.
           weight: 2,
           reason: m.roleTitle || "Affiliated organization",
           isOrgEdge: true,

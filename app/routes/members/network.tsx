@@ -368,7 +368,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                   <p className="mt-1 text-xs text-ink-muted">No connections visible in current view.</p>
                 ) : (
                   <ul className="mt-2 max-h-60 space-y-2 overflow-y-auto text-xs">
-                    {connectedNeighbors.map(({ peer, weight, reason }) => (
+                    {connectedNeighbors.map(({ peer, weight, reason, isOrgEdge }) => (
                       <li key={peer.id} className="border border-border-subtle p-2">
                         <div className="flex items-center justify-between gap-2">
                           <button
@@ -381,9 +381,15 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                           >
                             {peer.name}
                           </button>
-                          <span className="text-ink-muted">Level {weight}/4</span>
+                          {/* An affiliation has a role, not a strength. */}
+                          {!isOrgEdge && <span className="text-ink-muted">Level {weight}/4</span>}
                         </div>
                         {reason && <p className="mt-0.5 text-ink-muted">{reason}</p>}
+                        {isOrgEdge && (selectedNode.id === viewerId || peer.id === viewerId) && (
+                          <Link to="/settings/profile" draggable={false} className="link mt-1 inline-block">
+                            Edit in My profile
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>

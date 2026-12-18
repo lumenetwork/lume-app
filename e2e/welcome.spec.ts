@@ -34,7 +34,7 @@ test.describe("the welcome profile step in workerd", () => {
     await sql.end();
   });
 
-  test("offers the old organization, picks a time zone by city, and takes the short bio with the introduction", async ({
+  test("offers the old organization, picks a time zone, takes the short bio with the introduction, and maps the organization", async ({
     page,
   }) => {
     const res = await signInWithLink(admin, page.request, email);
@@ -97,5 +97,14 @@ test.describe("the welcome profile step in workerd", () => {
       from public.profiles where id = ${userId}
     `;
     expect(saved).toEqual({ shortBio: "Developmental coach in Toronto", onboarded: true });
+
+    // The organization they added is an affiliation on the map: a role, not a strength, and
+    // edited from their profile.
+    await page.goto("/network?orgs=1");
+    const details = page.getByRole("complementary", { name: "Selected network node details" });
+    const affiliation = details.getByRole("listitem").filter({ hasText: organization });
+    await expect(affiliation).toContainText("Affiliated organization");
+    await expect(affiliation).not.toContainText("Level");
+    await expect(affiliation.getByRole("link", { name: "Edit in My profile" })).toHaveAttribute("href", "/settings/profile");
   });
 });
