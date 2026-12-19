@@ -47,7 +47,7 @@ export default function Home() {
             </div>
             <div className="space-y-7 md:w-1/2 md:pt-[8vw]">
               <p>
-                The Lume Network is a space for people who have a deep interest in adult development, and
+                Lume Network is a space for people who have a deep interest in adult development, and
                 who crave conversations with others who are curious about the way adults grow and change
                 over time—and how to support that growth. We think and learn together about how to best
                 support transformational change, with individuals and in all kinds of organizations, all
@@ -68,7 +68,7 @@ export default function Home() {
               </p>
               <p>
                 In 2025, after 14 years, leadership was passed on and Lume converted to a United States
-                entity, where it is currently applying for 501(c)(3) – 509(a)(2) status. Today we are over
+                entity with 501(c)(3) – 509(a)(2) status. Today we are over
                 150 practitioners, researchers, and enthusiasts of adult development living in over a
                 dozen countries, growing both ourselves and the field with inquiries on the advancing edge
                 of theory and application, in a volatile world urgently in need of expanded perspectival

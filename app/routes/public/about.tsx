@@ -63,8 +63,8 @@ export default function About() {
         </p>
         <p>
           Lume (then known as Growth Edge Network) became a New Zealand registered charity in 2014. In
-          2025, Lume converted to a United States entity, and is currently applying for 501(c)(3) –
-          509(a)(2) status.
+          2025, Lume converted to a United States entity with 501(c)(3) – 509(a)(2) status (EIN
+          39-2478032).
         </p>
         <h4>
           Lume is an evolving community, shaped by its members. In this video, the founders describe their

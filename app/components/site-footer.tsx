@@ -17,7 +17,7 @@ export function SiteFooter() {
             ))}
           </ul>
         </nav>
-        <p>© {new Date().getFullYear()} Lume Network</p>
+        <p>© {new Date().getFullYear()} Lume Network · EIN 39-2478032</p>
       </div>
     </footer>
   );

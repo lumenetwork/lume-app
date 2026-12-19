@@ -114,8 +114,8 @@ export default function Contact({ loaderData, actionData }: Route.ComponentProps
       <PageBody>
         <h2>Get in contact with us</h2>
         <p>
-          If you are applying to join Lume Network, please visit the <Link to="/sign-up">do that here</Link>{" "}
-          page. For all other enquires, please fill out the form below and we will be in touch.
+          If you are applying to join Lume Network, please do that <Link to="/sign-up">here</Link>. For
+          all other enquiries, please fill out the form below and we will be in touch.
         </p>
       </PageBody>
 
