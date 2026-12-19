@@ -13,7 +13,7 @@ export async function emailMembers(
   sendEmail: SendEmail,
   profileIds: readonly string[],
   options: { stream: PostmarkStream; choice?: EmailChoice; tag: string },
-  message: (recipient: EmailRecipient) => Pick<PostmarkMessage, "subject" | "textBody" | "attachments">,
+  message: (recipient: EmailRecipient) => Pick<PostmarkMessage, "subject" | "textBody" | "htmlBody" | "attachments">,
 ): Promise<number> {
   const recipients = await deliverableRecipients(sql, profileIds, options);
   let sent = 0;

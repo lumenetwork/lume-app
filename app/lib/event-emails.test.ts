@@ -25,9 +25,32 @@ describe("rsvpConfirmationEmail", () => {
     expect(email.textBody).toContain("When: Thu, Jan 21, 2027, 9:00 AM – 10:30 AM PST");
     expect(email.textBody).toContain("Where: Online\nHost: Jen Berger");
     expect(email.textBody).toContain(`The event page has the meeting link:\n${origin}/events/${event.id}`);
-    expect(email.textBody).toContain("https://calendar.google.com/calendar/render?");
+    expect(email.textBody).toContain("use the attached invitation, or Add to calendar on the event page.");
+    // Calendar apps' links run to hundreds of characters; a plain-text email would show them whole.
+    expect(email.textBody).not.toContain("calendar.google.com");
     expect(email.textBody).toContain(`${origin}/settings/account`);
     expect(email.textBody).not.toContain("zoom");
+  });
+
+  test("its HTML names the calendar links instead of showing them whole", () => {
+    expect(email.htmlBody).toContain(`<a href="${origin}/events/${event.id}" style="color:#542cff">Open the event page</a>, which has the meeting link.`);
+    expect(email.htmlBody).toMatch(/<a href="https:\/\/calendar\.google\.com\/calendar\/render\?[^"]+" style="color:#542cff">add it to Google Calendar<\/a>/);
+    expect(email.htmlBody).toMatch(/<a href="https:\/\/outlook\.live\.com\/[^"]+" style="color:#542cff">Outlook\.com<\/a>/);
+    expect(email.htmlBody).toContain(`<a href="${origin}/settings/account" style="color:#542cff">My settings</a>`);
+  });
+
+  test("escapes member-written text in the HTML", () => {
+    const risky = rsvpConfirmationEmail({
+      event: { ...event, title: `Salon <img src=x onerror=alert(1)> & "more"` },
+      hostNames: ["<b>Eve</b>"],
+      recipient: { ...recipient, firstName: "<i>Ada</i>" },
+      zone: "UTC",
+      origin,
+    });
+    expect(risky.htmlBody).toContain("<strong>Salon &lt;img src=x onerror=alert(1)&gt; &amp; &quot;more&quot;</strong>");
+    expect(risky.htmlBody).toContain("&lt;b&gt;Eve&lt;/b&gt;");
+    expect(risky.htmlBody).toContain("Hi &lt;i&gt;Ada&lt;/i&gt;,");
+    expect(risky.htmlBody).not.toContain("<img");
   });
 
   test("attaches an invitation from admin@ to the member", () => {

@@ -43,27 +43,56 @@ export function rsvpConfirmationEmail(input: {
   /** The member's time zone, for the times in the email. */
   zone: string;
   origin: string;
-}): { subject: string; textBody: string; attachments: EmailAttachment[] } {
+}): { subject: string; textBody: string; htmlBody: string; attachments: EmailAttachment[] } {
   const { event, hostNames, recipient, zone, origin } = input;
   const page = `${origin}/events/${event.id}`;
-  const hosts = hostNames.length ? `${hostNames.length > 1 ? "Hosts" : "Host"}: ${hostNames.join(", ")}\n` : "";
-  const pageLine = event.locationKind === "in_person" ? "Details are on the event page:" : "The event page has the meeting link:";
+  const settings = `${origin}/settings/account`;
+  const greeting = `Hi ${recipient.firstName || recipient.name},`;
+  const when = formatEventWhen(event, zone);
+  const where = eventLocation(event);
+  const hostLabel = hostNames.length > 1 ? "Hosts" : "Host";
+  const inPerson = event.locationKind === "in_person";
+  const updates = "If the time changes or the event is cancelled, we'll email you.";
+  const replies = "Answering the invitation's Yes / No / Maybe doesn't change it.";
 
+  // The text part, for mail apps that don't show HTML. It leaves out the calendar apps' links,
+  // which run to hundreds of characters when shown whole; the event page has them.
   const textBody = [
-    `Hi ${recipient.firstName || recipient.name},`,
+    greeting,
     `You're going to "${event.title}".`,
-    `When: ${formatEventWhen(event, zone)}\nWhere: ${eventLocation(event)}\n${hosts}`.trimEnd(),
-    `${pageLine}\n${page}`,
-    `To add it to your calendar, use the attached invitation, or:\nGoogle Calendar: ${googleCalendarUrl(event, origin)}\nOutlook.com: ${outlookCalendarUrl(event, origin)}`,
-    "If the time changes or the event is cancelled, we'll email you, and an invitation you've added will update itself.",
-    "To change your RSVP, use the event page. Answering the invitation's Yes / No / Maybe doesn't change it.",
-    `You can turn off these confirmations in My settings:\n${origin}/settings/account`,
+    `When: ${when}\nWhere: ${where}${hostNames.length ? `\n${hostLabel}: ${hostNames.join(", ")}` : ""}`,
+    `${inPerson ? "Details are on the event page:" : "The event page has the meeting link:"}\n${page}`,
+    "To add it to your calendar, use the attached invitation, or Add to calendar on the event page.",
+    updates,
+    `To change your RSVP, use the event page. ${replies}`,
+    `You can turn off these confirmations in My settings:\n${settings}`,
     "Lume Network",
   ].join("\n\n");
+
+  const link = (href: string, text: string) => `<a href="${escapeHtml(href)}" style="color:#542cff">${escapeHtml(text)}</a>`;
+  const htmlBody = [
+    `<p>${escapeHtml(greeting)}</p>`,
+    `<p>You're going to <strong>${escapeHtml(event.title)}</strong>.</p>`,
+    `<p><strong>When:</strong> ${escapeHtml(when)}<br><strong>Where:</strong> ${escapeHtml(where)}${
+      hostNames.length ? `<br><strong>${hostLabel}:</strong> ${escapeHtml(hostNames.join(", "))}` : ""
+    }</p>`,
+    `<p>${link(page, "Open the event page")}${inPerson ? " for the details." : ", which has the meeting link."}</p>`,
+    `<p>To add it to your calendar, use the attached invitation, or ${link(googleCalendarUrl(event, origin), "add it to Google Calendar")} or ${link(outlookCalendarUrl(event, origin), "Outlook.com")}.</p>`,
+    `<p>${escapeHtml(updates)}</p>`,
+    `<p>To change your RSVP, use the ${link(page, "event page")}. ${escapeHtml(replies)}</p>`,
+    `<p>You can turn off these confirmations in ${link(settings, "My settings")}.</p>`,
+    "<p>Lume Network</p>",
+  ].join("\n");
 
   return {
     subject: `You're going: ${event.title}, ${shortDay(event.startsAt, zone)}`,
     textBody: `${textBody}\n`,
+    htmlBody: `<!DOCTYPE html>\n<html><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#282731">\n${htmlBody}\n</body></html>\n`,
     attachments: [eventInvitation(event, recipient, "REQUEST", origin)],
   };
+}
+
+/** Escapes text for HTML, including attribute values in double quotes. */
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

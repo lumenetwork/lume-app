@@ -14,7 +14,7 @@ The app names streams by their IDs ([`app/lib/email-choices.ts`](../app/lib/emai
 | `notifications-stream` | notifications-stream | Transactional | Activity email members can turn off: RSVP confirmations with their calendar invitation, mentions, replies, desires turning into events |
 | `broadcast` | broadcast-stream | Default broadcast | Newsletters and Circle updates |
 
-Open tracking is on and link tracking is off, in the server's settings, so they apply to every stream; the app doesn't set either per message. Postmark tracks opens with an invisible image, so only HTML email is tracked: the sign-in email, not the app's own email, which is plain text. With link tracking off, links in email go straight to their destination rather than through Postmark.
+Open tracking is on and link tracking is off, in the server's settings, so they apply to every stream; the app doesn't set either per message. Postmark tracks opens with an invisible image, so only HTML email is tracked: the sign-in email and RSVP confirmations, not the app's other email, which is plain text. With link tracking off, links in email go straight to their destination rather than through Postmark.
 
 Notifications have their own stream because they're the email members are likeliest to mark as spam, and a spam complaint can't be lifted through Postmark's API. Postmark's Suppressions API is organised by stream, so a complaint there should leave that member's sign-in email alone, but its docs don't say so outright.
 
