@@ -1,4 +1,4 @@
-import { data, Form, Link, redirect, useNavigation } from "react-router";
+import { data, Form, redirect, useNavigation } from "react-router";
 
 import { servicesContext } from "~/context";
 import { deactivateAccount, isOnlyAdmin } from "~/lib/deactivation.server";
@@ -100,20 +100,9 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border-subtle pb-4 text-sm font-medium">
-        <Link
-          to="/settings/profile"
-          draggable={false}
-          className="btn btn-secondary btn-sm"
-        >
-          Profile &amp; Survey
-        </Link>
-        <span className="bg-accent px-3 py-1.5 text-white">Privacy &amp; Account</span>
-      </div>
-
       <section className="panel p-6">
         <h1 className="text-heading-1">Account & email preferences</h1>
-        <p className="mt-2 text-sm text-ink-muted">Signed in as {loaderData.email}</p>
+        <p className="mt-2 text-sm text-ink-muted">These should work, but are all subject to change!</p>
 
         {saved && (
           <p role="status" className="notice mt-4">
@@ -123,6 +112,11 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
 
         <Form method="post" className="mt-6 space-y-6">
           <input type="hidden" name="intent" value="preferences" />
+
+          <p className="text-sm text-ink">
+            Your email address: <strong className="font-semibold">{loaderData.email}</strong>{" "}
+            <span className="text-ink-muted">(you can&rsquo;t edit this yet)</span>
+          </p>
 
           <div className="space-y-3">
             <h2 className="text-heading-3">Visibility & messaging</h2>

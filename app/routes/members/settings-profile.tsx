@@ -161,34 +161,16 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-4">
-        <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
-          <span className="bg-accent px-3 py-1.5 text-white">Profile &amp; Survey</span>
-          <Link
-            to="/settings/account"
-            draggable={false}
-            className="btn btn-secondary btn-sm"
-          >
-            Privacy &amp; Account
-          </Link>
-          <Link
-            to={`/members/${profile.id}`}
-            draggable={false}
-            className="btn btn-secondary btn-sm"
-          >
-            Preview my profile
-          </Link>
-        </div>
-
-        {loaderData.isAdmin && (
+      {loaderData.isAdmin && (
+        <div className="flex justify-end">
           <Link
             to={loaderData.editSurveyMode ? "/settings/profile" : "/settings/profile?editSurvey=1"}
             className="border border-accent px-3 py-1.5 text-sm font-medium text-accent no-underline hover:bg-accent hover:text-white"
           >
             {loaderData.editSurveyMode ? "Exit Survey Builder" : "Edit Survey Questions (Admin)"}
           </Link>
-        )}
-      </div>
+        </div>
+      )}
 
       {loaderData.editSurveyMode && (
         <AdminSurveyBuilderPanel
@@ -203,10 +185,25 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
       )}
 
       <section className="panel p-6">
-        <h1 className="text-heading-1">Your member profile</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Shared with active members in the Directory and on your profile page.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-heading-1">Your member profile</h1>
+            <p className="mt-1 text-sm text-ink-muted">
+              Shared with active members in the{" "}
+              <Link to="/directory" className="link">
+                Directory
+              </Link>{" "}
+              and on{" "}
+              <Link to={`/members/${profile.id}`} className="link">
+                your profile page
+              </Link>
+              .
+            </p>
+          </div>
+          <Link to={`/members/${profile.id}`} draggable={false} className="btn btn-secondary btn-sm">
+            Preview my profile
+          </Link>
+        </div>
 
         {profileSaved && (
           <p role="status" className="notice mt-4">
@@ -234,15 +231,21 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             <div className="space-y-1.5 text-sm">
               <label className="block font-bold text-ink-muted">Profile photo (JPG/PNG/WebP, max 5 MB)</label>
               <div className="flex flex-wrap items-center gap-3">
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  onChange={(e) => {
-                    const selected = e.target.files?.[0];
-                    if (selected) setCropFile(selected);
-                    e.target.value = "";
-                  }}
-                />
+                {/* The browser's own file control, hidden inside a button-styled label. It's cleared
+                    once the cropper has the file, so its "No file chosen" would always show. */}
+                <label className="btn btn-secondary btn-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+                  {avatarKey ? "Change photo" : "Choose photo"}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const selected = e.target.files?.[0];
+                      if (selected) setCropFile(selected);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
                 {avatarKey && (
                   <button
                     type="button"
@@ -456,10 +459,16 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             />
           </div>
 
+          {/* A second save button, so members needn't scroll past the survey to save their profile. */}
+          <button type="submit" disabled={busy || avatarUploading} className="btn">
+            {busy ? "Saving..." : "Save profile & survey"}
+          </button>
+
           <div className="space-y-4 border-t border-border-subtle pt-6">
             <h2 className="text-heading-3">Adult-Development Survey</h2>
             <p className="text-xs text-ink-muted">
-              Helps peers discover shared lineages, practices, and ways to collaborate.
+              These categories were imported from a 2023 Network Mapping Survey – we haven&rsquo;t reviewed or
+              updated them yet.
             </p>
             <SurveyFormFields questions={questions} answers={answers} errors={surveyErrors} />
           </div>
@@ -473,13 +482,12 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
       <section className="border border-border-subtle panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-heading-2">Private mailing address</h2>
-          <span className="tag tag-neutral">
-            Admin / 501(c)(3) records only · Never shown to other members
-          </span>
+          <span className="tag tag-neutral">Not shown to other members</span>
         </div>
         <p className="mt-1 text-sm text-ink-muted">
-          Stored separately from your Directory profile solely for Lume Network’s US 501(c)(3)
-          nonprofit compliance and Admin export.
+          For 15 years, Lume has collected postal addresses… and used them once (mailing things to
+          virtual gathering attendees in 2021). We’ve made this optional for now, and later we’ll either
+          clarify it or remove it.
         </p>
 
         {addressSaved && (
