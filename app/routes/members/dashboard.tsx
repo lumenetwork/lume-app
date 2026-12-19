@@ -136,7 +136,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
               draggable={false}
               className="btn btn-secondary btn-sm"
             >
-              Account settings
+              My settings
             </Link>
           </p>
         </section>

@@ -108,7 +108,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       { stream: "notifications-stream", choice: "desire_promoted", tag: "desire-promoted" },
       () => ({
         subject: `A desire you shared is happening: ${input.title}`,
-        textBody: `A Lume member is hosting "${input.title}" (${when}), growing out of a desire you posted or +1'd: ${promoted.titles.map((t) => `"${t}"`).join(", ")}.\n\nRSVP here:\n${link}\n\nYou can turn these emails off in your account settings.\n`,
+        textBody: `A Lume member is hosting "${input.title}" (${when}), growing out of a desire you posted or +1'd: ${promoted.titles.map((t) => `"${t}"`).join(", ")}.\n\nRSVP here:\n${link}\n\nYou can turn these emails off in My settings.\n`,
       }),
     );
   }

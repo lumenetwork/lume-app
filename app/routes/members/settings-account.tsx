@@ -9,7 +9,7 @@ import type { Route } from "./+types/settings-account";
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Lume Network – Account Settings" }];
+  return [{ title: "Lume Network – My Settings" }];
 }
 
 export async function loader({ context }: Route.LoaderArgs) {

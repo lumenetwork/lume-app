@@ -35,7 +35,7 @@ const navItems = [
   { to: "/calendar", label: "Calendar", alsoCurrentUnder: "/events" },
   { to: "/invites", label: "Invite a peer" },
   { to: "/settings/profile", label: "My profile" },
-  { to: "/settings/account", label: "Account settings" },
+  { to: "/settings/account", label: "My settings" },
 ] as const;
 
 /** The members' app shell: the logo, the members' navigation and account actions on a hairline
