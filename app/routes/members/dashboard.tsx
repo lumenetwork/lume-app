@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { GearIcon } from "~/components/gear-icon";
 import { servicesContext } from "~/context";
 import { formatUpdateDate, networkUpdates } from "~/lib/network-updates";
 import { getUserRoles } from "~/lib/roles.server";
@@ -63,7 +64,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
     <div className="space-y-8">
       <section className="panel p-8">
         <h1 className="text-heading-1">
-          Welcome, {loaderData.displayName}
+          <PanelEmoji>👋</PanelEmoji>Welcome, {loaderData.displayName}
         </h1>
         <p className="mt-2 text-ink">
           Your Lume Network account is active.
@@ -89,7 +90,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
       <div className="grid gap-6 md:grid-cols-2">
         {latestUpdate && (
           <section className="panel p-6">
-            <h2 className="text-heading-3">Updates</h2>
+            <h2 className="text-heading-3"><PanelEmoji>📣</PanelEmoji>Updates</h2>
             <p className="mt-2 text-sm text-ink">
               <span className="text-ink-muted">{formatUpdateDate(latestUpdate.date)}:</span>{" "}
               {latestUpdate.title}
@@ -103,7 +104,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         )}
 
         <section className="panel p-6">
-          <h2 className="text-heading-3">Directory &amp; matching</h2>
+          <h2 className="text-heading-3"><PanelEmoji>📖</PanelEmoji>Directory</h2>
           <p className="mt-2 text-sm text-ink">
             Browse active practitioners, filter by adult-development lineages or organizations, and
             discover peers exploring similar questions.
@@ -116,7 +117,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="panel p-6">
-          <h2 className="text-heading-3">Network Map</h2>
+          <h2 className="text-heading-3"><PanelEmoji>🗺️</PanelEmoji>Network Map</h2>
           <p className="mt-2 text-sm text-ink">
             Explore connections across Lume, log how you know peers (1–4 depth), and optionally
             overlay affiliated organizations.
@@ -129,7 +130,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="panel p-6">
-          <h2 className="text-heading-3">Desire Map</h2>
+          <h2 className="text-heading-3"><PanelEmoji>🌱</PanelEmoji>Desire Map</h2>
           <p className="mt-2 text-sm text-ink">
             Post what you wish the network would explore, +1 the wishes you share, and draw arrows
             between related ones. Desires can turn into Salons.
@@ -142,7 +143,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="panel p-6">
-          <h2 className="text-heading-3">Invite a peer</h2>
+          <h2 className="text-heading-3"><PanelEmoji>💌</PanelEmoji>Invite a peer</h2>
           <p className="mt-2 text-sm text-ink">
             Members you invite receive a personal sign-up link that activates their account right
             away without waiting in the review queue.
@@ -155,7 +156,14 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="panel p-6">
-          <h2 className="text-heading-3">Profile &amp; preferences</h2>
+          <h2 className="text-heading-3">
+            <PanelEmoji>
+              👤
+              {/* The header's settings gear, so members recognise it there. */}
+              <GearIcon className="ml-1.5 inline-block size-[0.85em] align-[-0.1em]" />
+            </PanelEmoji>
+            Profile &amp; preferences
+          </h2>
           <p className="mt-2 text-sm text-ink">
             Update your bio, cropped avatar, Adult-Development Survey answers, organizations, and
             email notification preferences.
@@ -175,5 +183,14 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         </section>
       </div>
     </div>
+  );
+}
+
+/** The emoji before a dashboard panel's title. Screen readers skip it and read only the title. */
+function PanelEmoji({ children }: { children: React.ReactNode }) {
+  return (
+    <span aria-hidden className="mr-2">
+      {children}
+    </span>
   );
 }
