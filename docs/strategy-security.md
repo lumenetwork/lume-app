@@ -58,7 +58,7 @@ Every way a dependency version changes keeps a 3-day quarantine on new releases,
 - **Changes aren't audited.** Members' writes set `app.actor` (`app/lib/db.server.ts`), but nothing records it; only role changes are logged, in `role_audit_log`, and sign-in and claim attempts, in `auth_events`.
 - **Unused uploads stay in R2.** A replaced or never-saved photo keeps its file and `media_objects` row.
 - **Imported legacy text is untrusted.** Old forum posts and bios keep their original HTML in `raw_html`; render them escaped, or sanitized, never as raw HTML.
-- **workers.dev is public.** Anyone can reach the app at https://lume-app.lumenetwork.workers.dev, by choice, and it stays reachable there after lumenetwork.org moves to it; it's kept out of search engines.
+- **workers.dev is public.** Anyone can reach the app at https://lume-app.lumenetwork.workers.dev, by choice, as well as at lumenetwork.org; it's kept out of search engines.
 
 ## When adding something
 

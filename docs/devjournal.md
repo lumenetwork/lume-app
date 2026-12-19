@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-19 | James (with Opus 5.5) | The app now serves lumenetwork.org
+
+`lumenetwork.org` and `www` are Custom Domains of `lume-app`, set in the dashboard, so keep `routes` out of `wrangler.jsonc`. Supabase's Site URL and Postmark's webhooks use lumenetwork.org; workers.dev still serves the app. The old WordPress site stays reachable by IP until its hosting ends (`config-dns.md`).
+
 ## 2026-12-19 | James (with Opus 5.5) | The old site's addresses redirect
 
 The Worker sends `www` to the bare domain and old WordPress addresses to their replacements (`app/lib/redirects.ts`), ahead of the app's routes. `/calls`, `/forums`, `/topic` and the other old sections redirect to `/dashboard` for now: a route there won't be reached until its entry is removed.

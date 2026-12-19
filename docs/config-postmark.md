@@ -14,13 +14,15 @@ The app names streams by their IDs ([`app/lib/email-choices.ts`](../app/lib/emai
 | `notifications-stream` | notifications-stream | Transactional | Activity email members can turn off: mentions, replies, desires turning into events |
 | `broadcast` | broadcast-stream | Default broadcast | Newsletters and Circle updates |
 
+Open tracking is on and link tracking is off, in the server's settings, so they apply to every stream; the app doesn't set either per message. Postmark tracks opens with an invisible image, so only HTML email is tracked: the sign-in email, not the app's own email, which is plain text. With link tracking off, links in email go straight to their destination rather than through Postmark.
+
 Notifications have their own stream because they're the email members are likeliest to mark as spam, and a spam complaint can't be lifted through Postmark's API. Postmark's Suppressions API is organised by stream, so a complaint there should leave that member's sign-in email alone, but its docs don't say so outright.
 
 The app sends through the API with the server's Server API token, which reaches every stream on the server:
 
 - **`POSTMARK_SERVER_TOKEN`**, a Worker secret. Without it, a deployed Worker fails every send; only local development and tests record email in an in-memory outbox instead.
 - **`POSTMARK_WEBHOOK_AUTH`**, a Worker secret: the `username:password` the suppression webhook must send.
-- **The SubscriptionChange webhook,** on each of the three streams, pointing at `https://lume-app.lumenetwork.workers.dev/webhooks/postmark/suppressions` (lumenetwork.org once the domain moves) with Postmark's basic auth fields set to that username and password; the secret is the two joined by a colon. Postmark tests the URL when a webhook is saved, so changing the URL needs a deploy that already serves it. A suppression on `notifications-stream` or `broadcast` turns off the member's matching email choices.
+- **The SubscriptionChange webhook,** on each of the three streams, pointing at `https://lumenetwork.org/webhooks/postmark/suppressions` with Postmark's basic auth fields set to that username and password; the secret is the two joined by a colon. Postmark tests the URL when a webhook is saved, so changing the URL needs a deploy that already serves it. A suppression on `notifications-stream` or `broadcast` turns off the member's matching email choices.
 
 ## Account
 

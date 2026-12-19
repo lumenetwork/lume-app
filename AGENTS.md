@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Claude Code reads it t
 
 ## Project
 
-lume-app is Lume Network's public website (lumenetwork.org) and its members' app, in one codebase: React Router 8 in TypeScript, on Cloudflare Workers, with Supabase for Postgres, sign-in and storage. That's limicon-app's stack ([`docs/reference-limiconapp.md`](docs/reference-limiconapp.md)). The public pages are a copy of lumenetwork.org's; behind sign-in is the members' app. In the app's words, people "sign in", never "log in".
+lume-app is Lume Network's public website (lumenetwork.org) and its members' app, in one codebase: React Router 8 in TypeScript, on Cloudflare Workers, with Supabase for Postgres, sign-in and storage. That's limicon-app's stack ([`docs/reference-limiconapp.md`](docs/reference-limiconapp.md)). The public pages keep the look of the WordPress site they replaced; behind sign-in is the members' app. In the app's words, people "sign in", never "log in".
 
 ## Documentation
 
@@ -23,8 +23,8 @@ lume-app is Lume Network's public website (lumenetwork.org) and its members' app
 Each entry names the work that calls for reading the doc.
 
 - [`devjournal.md`](docs/devjournal.md): catching up on significant code changes and architectural decisions, or adding an entry.
-- [`config-cloudflare.md`](docs/config-cloudflare.md): the Cloudflare account, its members and plan, the workers.dev address, Hyperdrive, R2, Turnstile, reading the Worker's logs, or the CI deploy token.
-- [`config-dns.md`](docs/config-dns.md): lumenetwork.org's DNS records, email authentication (SPF, DKIM, DMARC), or the move to Cloudflare and its follow-up checks.
+- [`config-cloudflare.md`](docs/config-cloudflare.md): the Cloudflare account, its members and plan, the lumenetwork.org Custom Domains and the workers.dev address, Hyperdrive, R2, Turnstile, reading the Worker's logs, or the CI deploy token.
+- [`config-dns.md`](docs/config-dns.md): lumenetwork.org's DNS records, email authentication (SPF, DKIM, DMARC), the move to Cloudflare, or reaching or restoring the old WordPress site.
 - [`config-github.md`](docs/config-github.md): GitHub settings, branch protection, CI, Dependabot.
 - [`config-postmark.md`](docs/config-postmark.md): the Postmark account that sends sign-in email, its plan and limits, or its sending domain.
 - [`config-supabase.md`](docs/config-supabase.md): the Supabase organization and project, its members and region, the Free plan's limits, applying migrations to the hosted database, or changing its password.
