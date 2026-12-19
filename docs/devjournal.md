@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-19 | James (with Opus 5.5) | Calendar feed links are always shown
+
+`member_calendar_tokens.token` holds the feed token itself, made when a member first opens the calendar, so the subscribe panel always shows both links; "Reset links" replaces it. The hashed tokens were dropped, so links made before this stopped working.
+
 ## 2026-12-18 | James (with Opus 5.5) | The Desire Wall is now the Desire Map
 
 Members see "Desire Map" everywhere the Desire Wall was named. The code keeps its names: `/desires`, `desire-wall.ts`, the `desires` tables and `DES-*` requirements.

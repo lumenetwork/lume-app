@@ -31,37 +31,40 @@ function CopyRow({ label, url }: { label: string; url: string }) {
 
 /**
  * Live calendar feeds (CAL-6): the whole Lume calendar and the member's own schedule, as private
- * ICS addresses their calendar app polls. The addresses carry a secret token shown only when it's
- * made, so the panel offers to make new ones (which stops the old ones) rather than show them again.
+ * ICS addresses their calendar app polls. The links are always shown; resetting them, for links
+ * shared by mistake, makes new ones and stops the old ones working.
  */
-export function CalendarSubscribe({ origin, tokenInfo }: { origin: string; tokenInfo: { rotatedAt: string } | null }) {
-  const fetcher = useFetcher<{ feedToken?: string }>();
-  const token = fetcher.data?.feedToken ?? null;
+export function CalendarSubscribe({ origin, token }: { origin: string; token: string }) {
+  const reset = useFetcher<{ ok?: boolean }>();
+  const all = `${origin}/calendar.ics?token=${token}`;
+  const mine = `${origin}/calendar/my/${token}.ics`;
 
   return (
     <details className="bg-surface-alt p-4">
       <summary className="cursor-pointer font-semibold text-ink">Subscribe in your calendar app</summary>
-      <div className="mt-3 space-y-3 text-sm text-ink">
+      <div className="mt-3 space-y-4 text-sm text-ink">
         <p>
           Add Lume's events to Google Calendar, Apple Calendar or Outlook. They stay up to date as events are
           added, moved or cancelled, though Google and Outlook can take hours to show a change. Meeting links
           aren't included: open an event from your calendar to RSVP and get it.
         </p>
-        {token ? (
-          <div className="space-y-3 border border-accent/30 bg-accent/5 p-3">
-            <p className="font-medium">Copy these now: they won't be shown again. Keep them private, as anyone with them can see the calendar.</p>
-            <CopyRow label="All Lume events" url={`${origin}/calendar.ics?token=${token}`} />
-            <CopyRow label="My Schedule (events I'm going to or hosting)" url={`${origin}/calendar/my/${token}.ics`} />
-          </div>
-        ) : tokenInfo ? (
-          <p className="text-ink-muted">Your feed links have been active since {new Date(tokenInfo.rotatedAt).toLocaleDateString()}. Lost them? Make new ones below; the old links stop working.</p>
-        ) : null}
-        <fetcher.Form method="post">
+        <p>These links are yours alone. Keep them private, as anyone with them can see the calendar.</p>
+        {/* Keyed by address, so "Copied" clears when a reset changes it. */}
+        <CopyRow key={all} label="All Lume events" url={all} />
+        <CopyRow key={mine} label="My Schedule (events I'm going to or hosting)" url={mine} />
+        <reset.Form method="post" className="space-y-1 border-t border-border-subtle pt-3">
           <input type="hidden" name="intent" value="rotate_feed" />
-          <button type="submit" disabled={fetcher.state !== "idle"} className="btn btn-sm">
-            {tokenInfo || token ? "Make new feed links" : "Get my feed links"}
+          <p className="text-ink-muted">
+            Shared a link by mistake? Reset them to make new ones. The old links stop working, so any
+            calendar subscribed with them stops updating until you subscribe again.
+          </p>
+          <button type="submit" disabled={reset.state !== "idle"} className="btn btn-quiet btn-sm">
+            Reset links
           </button>
-        </fetcher.Form>
+          {reset.state === "idle" && reset.data?.ok && (
+            <p role="status" className="text-ink-muted">New links made. The old ones no longer work.</p>
+          )}
+        </reset.Form>
       </div>
     </details>
   );

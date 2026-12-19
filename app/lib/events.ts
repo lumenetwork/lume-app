@@ -265,20 +265,18 @@ export function eventChangeEmail(
   };
 }
 
-/** A new random feed token: 32 bytes, base64url. Shown to the member once; only its hash is stored. */
+/**
+ * A new random feed token: 15 bytes as 20 base64url characters, 120 bits, about a random UUID's
+ * worth. Far beyond guessing at the feed URLs, which expose only events without meeting links.
+ */
 export function generateFeedToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const bytes = crypto.getRandomValues(new Uint8Array(15));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-export async function hashFeedToken(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** The token in a feed address such as `/calendar/my/<token>.ics`, or null if it isn't one. */
 export function parseFeedToken(value: string | null | undefined): string | null {
   if (!value) return null;
   const token = value.endsWith(".ics") ? value.slice(0, -4) : value;
-  return /^[A-Za-z0-9_-]{40,64}$/.test(token) ? token : null;
+  return /^[A-Za-z0-9_-]{20}$/.test(token) ? token : null;
 }

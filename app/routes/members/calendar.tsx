@@ -5,7 +5,7 @@ import { CalendarSubscribe } from "~/components/calendar-subscribe";
 import { ScheduleCalendar } from "~/components/schedule-calendar";
 import { servicesContext } from "~/context";
 import { addMonths, LAYOUTS, monthDays, parseDate, parseLayout, viewRange, type ScheduleLayout } from "~/lib/calendar";
-import { getCalendarTokenInfo, listCalendarEvents, rotateCalendarToken } from "~/lib/events.server";
+import { getOrCreateCalendarToken, listCalendarEvents, resetCalendarToken } from "~/lib/events.server";
 import { ZONE_COOKIE } from "~/lib/viewer-zone";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { instantToZoned } from "~/lib/zoned-time";
@@ -33,12 +33,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
   const range =
     layout === "list" ? { from: now, to: null } : viewRange(monthDays(date), zone);
-  const [events, tokenInfo] = await Promise.all([
+  const [events, feedToken] = await Promise.all([
     listCalendarEvents(sql, viewerId, { ...range, mine, limit: layout === "list" ? 200 : 500 }),
-    getCalendarTokenInfo(sql, viewerId),
+    getOrCreateCalendarToken(sql, viewerId),
   ]);
 
-  return { events, layout, mine, date, today, zone, zoneSource: source, tokenInfo, origin: url.origin };
+  return { events, layout, mine, date, today, zone, zoneSource: source, feedToken, origin: url.origin };
 }
 
 /** Marks a background load of a neighbouring month; the server loader ignores it. */
@@ -104,10 +104,16 @@ export async function action({ request, context }: Route.ActionArgs) {
   const services = context.get(servicesContext);
   const form = await request.formData();
   if (form.get("intent") === "rotate_feed") {
-    const feedToken = await rotateCalendarToken(services.db(), services.viewer!.userId);
-    return { feedToken };
+    await resetCalendarToken(services.db(), services.viewer!.userId);
+    return { ok: true };
   }
   return data({ error: "Unknown action." }, { status: 400 });
+}
+
+/** Prefetched months carry the old feed links, so a reset drops them before the page reloads its data. */
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+  prefetched.clear();
+  return serverAction();
 }
 
 function hrefWith(current: { layout: ScheduleLayout; date: string; mine: boolean }, change: Partial<typeof current>) {
@@ -121,7 +127,7 @@ function hrefWith(current: { layout: ScheduleLayout; date: string; mine: boolean
 }
 
 export default function CalendarPage({ loaderData }: Route.ComponentProps) {
-  const { events, layout, mine, date, today, zone, zoneSource, tokenInfo, origin } = loaderData;
+  const { events, layout, mine, date, today, zone, zoneSource, feedToken, origin } = loaderData;
   const revalidator = useRevalidator();
   const state = { layout, date, mine };
 
@@ -199,7 +205,7 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
 
       <ScheduleCalendar events={events} layout={layout} date={date} today={today} zone={zone} />
 
-      <CalendarSubscribe origin={origin} tokenInfo={tokenInfo} />
+      <CalendarSubscribe origin={origin} token={feedToken} />
     </div>
   );
 }

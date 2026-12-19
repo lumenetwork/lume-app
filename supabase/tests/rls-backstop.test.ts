@@ -212,8 +212,8 @@ describeDb("row-level security backstop", () => {
         values (${event!.id}, ${other!.id})
       `;
       await tx`
-        insert into public.member_calendar_tokens (profile_id, token_hash)
-        values (${user!.id}, 'probe-token-hash')
+        insert into public.member_calendar_tokens (profile_id, token)
+        values (${user!.id}, 'probe-token')
       `;
 
       const tables = await tx<{ tablename: string }[]>`

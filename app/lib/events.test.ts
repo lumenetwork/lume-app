@@ -7,7 +7,6 @@ import {
   eventToFormFields,
   formatEventWhen,
   generateFeedToken,
-  hashFeedToken,
   parseEventForm,
   parseFeedToken,
   scheduleChanged,
@@ -155,13 +154,11 @@ describe("scheduleChanged and change emails", () => {
 });
 
 describe("feed tokens", () => {
-  test("are long, URL-safe and unique, and hash to hex", async () => {
+  test("are long, URL-safe and unique", () => {
     const a = generateFeedToken();
     const b = generateFeedToken();
-    expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(a).toMatch(/^[A-Za-z0-9_-]{20}$/);
     expect(a).not.toBe(b);
-    expect(await hashFeedToken(a)).toMatch(/^[0-9a-f]{64}$/);
-    expect(await hashFeedToken(a)).toBe(await hashFeedToken(a));
   });
 
   test("parseFeedToken accepts tokens with or without .ics and rejects junk", () => {

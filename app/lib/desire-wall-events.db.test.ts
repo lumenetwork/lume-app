@@ -2,7 +2,15 @@ import { describe, expect, test } from "vitest";
 
 import type { Db } from "./db.server";
 import { applyDesireWallMutation, loadDesireWall, promoteDesiresToEvent } from "./desire-wall.server";
-import { createEvent, findFeedOwner, getEventForViewer, getEventRecord, listFeedEvents, rotateCalendarToken } from "./events.server";
+import {
+  createEvent,
+  findFeedOwner,
+  getEventForViewer,
+  getEventRecord,
+  getOrCreateCalendarToken,
+  listFeedEvents,
+  resetCalendarToken,
+} from "./events.server";
 import { setRsvp } from "./rsvps.server";
 import { connectTestDb, testDbReachable } from "./test-db";
 
@@ -110,12 +118,15 @@ describeDb("Desire Map and events against Postgres (M6, M7)", () => {
     });
   });
 
-  test("feed tokens resolve to their member, stop after rotation, and stop on deactivation", async () => {
+  test("feed tokens are made once, resolve to their member, stop after a reset, and stop on deactivation", async () => {
     await inRolledBackTransaction(async (tx) => {
       const owner = await member(tx, "feed-owner@example.org");
-      const first = await rotateCalendarToken(tx, owner);
+      const first = await getOrCreateCalendarToken(tx, owner);
+      expect(await getOrCreateCalendarToken(tx, owner)).toBe(first);
       expect(await findFeedOwner(tx, first)).toBe(owner);
-      const second = await rotateCalendarToken(tx, owner);
+      const second = await resetCalendarToken(tx, owner);
+      expect(second).not.toBe(first);
+      expect(await getOrCreateCalendarToken(tx, owner)).toBe(second);
       expect(await findFeedOwner(tx, first)).toBeNull();
       expect(await findFeedOwner(tx, second)).toBe(owner);
       await tx`update public.profiles set status = 'deactivated' where id = ${owner}`;

@@ -1,7 +1,6 @@
 import type { Db } from "~/lib/db.server";
 import {
   generateFeedToken,
-  hashFeedToken,
   withGatedMeetingUrl,
   type EventInput,
   type EventStatus,
@@ -218,34 +217,46 @@ export async function rsvpMemberIds(sql: Db, eventId: string): Promise<string[]>
   return rows.map((r) => r.profileId);
 }
 
-/** Whether the member has a live feed token, and since when. The token itself can't be shown again. */
-export async function getCalendarTokenInfo(sql: Db, profileId: string): Promise<{ rotatedAt: string } | null> {
-  const [row] = await sql<{ rotatedAt: Date }[]>`
-    select rotated_at as "rotatedAt" from public.member_calendar_tokens where profile_id = ${profileId}
+/**
+ * The member's feed token, made the first time they need one. Safe to call from loads that race,
+ * such as the calendar's month prefetches: the insert yields to a token another load just made.
+ */
+export async function getOrCreateCalendarToken(sql: Db, profileId: string): Promise<string> {
+  const read = () => sql<{ token: string }[]>`
+    select token from public.member_calendar_tokens where profile_id = ${profileId}
   `;
-  return row ? { rotatedAt: new Date(row.rotatedAt).toISOString() } : null;
+  const [existing] = await read();
+  if (existing) return existing.token;
+  const [made] = await sql<{ token: string }[]>`
+    insert into public.member_calendar_tokens (profile_id, token)
+    values (${profileId}, ${generateFeedToken()})
+    on conflict (profile_id) do nothing
+    returning token
+  `;
+  if (made) return made.token;
+  // Another load made it between the two statements above; this new statement sees it.
+  const [theirs] = await read();
+  return theirs!.token;
 }
 
-/** Issues the member a new feed token, which stops the old one working, and returns it once. */
-export async function rotateCalendarToken(sql: Db, profileId: string): Promise<string> {
+/** Gives the member a new feed token, which stops the old one working. */
+export async function resetCalendarToken(sql: Db, profileId: string): Promise<string> {
   const token = generateFeedToken();
-  const hash = await hashFeedToken(token);
   await sql`
-    insert into public.member_calendar_tokens (profile_id, token_hash)
-    values (${profileId}, ${hash})
-    on conflict (profile_id) do update set token_hash = excluded.token_hash, rotated_at = now()
+    insert into public.member_calendar_tokens (profile_id, token)
+    values (${profileId}, ${token})
+    on conflict (profile_id) do update set token = excluded.token, rotated_at = now()
   `;
   return token;
 }
 
 /** The active member a feed token belongs to, or null: deactivated members' feeds stop working. */
 export async function findFeedOwner(sql: Db, token: string): Promise<string | null> {
-  const hash = await hashFeedToken(token);
   const [row] = await sql<{ profileId: string }[]>`
     select t.profile_id as "profileId"
     from public.member_calendar_tokens t
     join public.profiles p on p.id = t.profile_id and p.status = 'active'
-    where t.token_hash = ${hash}
+    where t.token = ${token}
   `;
   return row?.profileId ?? null;
 }

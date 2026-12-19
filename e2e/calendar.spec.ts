@@ -64,4 +64,31 @@ test.describe("the calendar in workerd", () => {
     await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
     expect(waited).toEqual([]);
   });
+
+  test("the subscribe panel always shows working feed links, and a reset replaces them", async ({ page, context }) => {
+    await signInWithLink(admin, page.request, email);
+    await context.addCookies([{ name: "tz", value: "UTC", url: "http://localhost:4173" }]);
+    await page.goto("/calendar");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await page.getByText("Subscribe in your calendar app").click();
+
+    const myLink = page.getByRole("textbox", { name: /^My Schedule/ });
+    const first = await myLink.inputValue();
+    expect(first).toMatch(/\/calendar\/my\/[A-Za-z0-9_-]{20}\.ics$/);
+    const feed = await page.request.get(new URL(first).pathname);
+    expect(feed.status()).toBe(200);
+    expect(feed.headers()["content-type"]).toContain("text/calendar");
+    expect(await feed.text()).toContain(title);
+
+    // The same links on every visit.
+    await page.reload();
+    await page.getByText("Subscribe in your calendar app").click();
+    await expect(myLink).toHaveValue(first);
+
+    await page.getByRole("button", { name: "Reset links" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "New links made." })).toBeVisible();
+    await expect(myLink).not.toHaveValue(first);
+    expect((await page.request.get(new URL(first).pathname)).status()).toBe(404);
+    expect((await page.request.get(new URL(await myLink.inputValue()).pathname)).status()).toBe(200);
+  });
 });
