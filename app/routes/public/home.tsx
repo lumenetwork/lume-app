@@ -36,8 +36,10 @@ export default function Home() {
         style={{ "--intro-image": `url(${introImage})` } as React.CSSProperties}
       >
         <div className="container-site">
-          <h1 className="px-[5vw] pt-[11vw] pb-[70vw] text-center text-display font-bold text-brand md:w-[45%] md:px-0 md:pt-[8vw] md:pb-[23vw] md:text-left">
-            An international collective for people with a deep interest in adult development
+          <h1 className="px-[5vw] pt-[calc(11vw-0.4em)] pb-[70vw] text-center text-display font-bold text-brand md:w-[45%] md:px-0 md:pt-[calc(8vw-0.4em)] md:pb-[23vw] md:text-left">
+            <span className="block">for Adult Development</span>
+            <span className="mt-[0.6em] block">for humanity</span>
+            <span className="mt-[0.6em] block">evolving on January 20</span>
           </h1>
           <div className="md:flex md:items-start md:justify-between">
             <div className="mb-9 md:mb-0 md:w-[45%]">
