@@ -99,11 +99,16 @@ function MonthView({ placed, date, today }: { placed: Placed[]; date: string; to
         {weeks.flat().map(({ date: day, inMonth }) => {
           const items = (byDay.get(day) ?? []).sort((a, b) => a.start - b.start);
           return (
-            <div key={day} className={`min-h-[104px] border-b border-l border-border-subtle p-1.5 ${inMonth ? "bg-surface" : "text-ink-muted"}`}>
+            <div
+              key={day}
+              aria-current={day === today ? "date" : undefined}
+              className={`min-h-[104px] border-b border-l border-border-subtle p-1.5 ${inMonth ? "bg-surface" : "text-ink-muted"} ${day === today ? "today-stripes" : ""}`}
+            >
               <div className={`mb-1 text-right text-xs ${day === today ? "font-bold text-accent" : ""}`}>{Number(day.slice(8))}</div>
               <ul className="space-y-1">
                 {items.slice(0, 3).map(({ event, time }) => (
-                  <li key={event.id}>
+                  // White beneath each chip, so today's stripes don't show through translucent fills.
+                  <li key={event.id} className="bg-surface">
                     <Link to={`/events/${event.id}`} className={`block truncate border px-1 py-0.5 text-[11px] no-underline ${blockClass(event)}`} title={event.title}>
                       {formatClock(time)} {event.title}
                     </Link>

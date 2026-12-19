@@ -357,6 +357,15 @@
       @apply bg-surface-alt text-ink;
     }
 
+    /* Today, in the calendar: diagonal light-yellow stripes over whatever fill is beneath. */
+    & .today-stripes {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--color-highlight) 70%, transparent) 0 8px,
+        transparent 8px 16px
+      );
+    }
+
     /* A message band: info (pale blue) for neutral news, highlight (yellow) for time-sensitive news. */
     & .notice {
       @apply flex flex-col gap-1 bg-info px-6 py-4 text-[15px] leading-[22px] text-on-highlight;

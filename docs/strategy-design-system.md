@@ -23,7 +23,7 @@ Build with the semantic tokens, never raw hex values or the `lume-*` brand colou
 | `border-strong`, `border-control`, `border-subtle` | The heavy rule; form controls; hairline dividers |
 
 - Purple is the one strong accent. Never set lilac (`accent-tint`) text on white.
-- Flat colour only: no gradients, no shadows. Show depth by moving from `surface` to `surface-alt` to `accent-tint`.
+- Flat colour only: no gradients, no shadows. The one pattern is `.today-stripes`, diagonal light-yellow stripes that mark today in the calendar. Show depth by moving from `surface` to `surface-alt` to `accent-tint`.
 - At most two secondary colours (`lume-black`, `lume-pale-blue`, `lume-warm-grey`, `lume-yellow`) in one view.
 - `brand`, `brand-dark`, `brand-light`, `muted` and `mist` are lumenetwork.org's colours, for the public website only.
 

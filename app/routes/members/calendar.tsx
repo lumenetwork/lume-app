@@ -191,7 +191,7 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
         {layout !== "list" && (
           <div className="flex gap-2">
             <Link to={previousMonth} className={tab(false)} aria-label="Previous month">‹</Link>
-            <Link to={hrefWith(state, { date: today })} className={tab(false)}>Today</Link>
+            <Link to={hrefWith(state, { date: today })} className={`${tab(false)} today-stripes`}>Today</Link>
             <Link to={nextMonth} className={tab(false)} aria-label="Next month">›</Link>
           </div>
         )}
