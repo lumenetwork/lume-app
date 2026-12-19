@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-18 | James (with Opus 5.5) | Month flips are instant; the members layout skips query-only reloads
+
+The Monthly view loads its neighbouring months in the background (`clientLoader` in `calendar.tsx`), each used once within a minute. The members layout's loader no longer reruns when only the query string changes without a form post, so don't put anything there that depends on a page's query.
+
 ## 2026-12-18 | James (with Opus 5.5) | The calendar drops its 3 Day view and Cross-posted filter
 
 `/calendar` has List and Monthly views, and a separate All events / My Schedule selector. Cross-posted events keep their badge. The ICS feeds keep more history, since calendar apps delete events that leave a feed: My Schedule has no start date, all events go back a year. The subscribe panel adds Google and Outlook.com buttons.

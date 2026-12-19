@@ -1,4 +1,4 @@
-import { Form, Link, NavLink, Outlet, useLocation } from "react-router";
+import { Form, Link, NavLink, Outlet, useLocation, type ShouldRevalidateFunctionArgs } from "react-router";
 
 import { Logo } from "~/components/logo";
 import { servicesContext } from "~/context";
@@ -14,6 +14,16 @@ export async function loader({ context }: Route.LoaderArgs) {
     email: services.viewer?.email ?? "",
     isAdmin: access.isAdmin,
   };
+}
+
+/**
+ * The shell's data (email, Admin) can't change when only the query string does, so a link within
+ * one page, such as the calendar's next month, loads only that page's data. A form post still
+ * reloads it. Middleware still checks the session on every request.
+ */
+export function shouldRevalidate({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  if (!formMethod && currentUrl.pathname === nextUrl.pathname) return false;
+  return defaultShouldRevalidate;
 }
 
 const navItems = [

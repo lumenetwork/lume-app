@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { data, Link, useRevalidator } from "react-router";
+import { data, Link, useFetcher, useRevalidator } from "react-router";
 
 import { CalendarSubscribe } from "~/components/calendar-subscribe";
 import { ScheduleCalendar } from "~/components/schedule-calendar";
@@ -41,6 +41,65 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return { events, layout, mine, date, today, zone, zoneSource: source, tokenInfo, origin: url.origin };
 }
 
+/** Marks a background load of a neighbouring month; the server loader ignores it. */
+const PREFETCH = "prefetch";
+const PREFETCH_TTL_MS = 60_000;
+type CalendarData = ReturnType<Route.ClientLoaderArgs["serverLoader"]>;
+const prefetched = new Map<string, { data: CalendarData; at: number }>();
+
+function calendarKey(url: URL) {
+  const params = new URLSearchParams(url.search);
+  params.delete(PREFETCH);
+  params.sort();
+  return params.toString();
+}
+
+/**
+ * Makes the Monthly view's previous and next months open instantly: the page loads both in the
+ * background (`usePrefetchMonths`), and a navigation to one takes its data from here. Each
+ * prefetch is used once and only within a minute, so what's shown is never older than that.
+ * Anything else loads from the server as usual.
+ */
+export async function clientLoader({ request, serverLoader }: Route.ClientLoaderArgs) {
+  const url = new URL(request.url);
+  const key = calendarKey(url);
+  if (url.searchParams.has(PREFETCH)) {
+    const data = serverLoader();
+    prefetched.set(key, { data, at: Date.now() });
+    try {
+      return await data;
+    } catch {
+      // A failed or redirected prefetch stays quiet; a navigation to that month loads for itself.
+      // Nothing reads a prefetch fetcher's data.
+      prefetched.delete(key);
+      return null as never;
+    }
+  }
+  const hit = prefetched.get(key);
+  prefetched.delete(key);
+  if (hit && Date.now() - hit.at < PREFETCH_TTL_MS) {
+    try {
+      return await hit.data;
+    } catch {
+      // Fall through to a fresh load.
+    }
+  }
+  return serverLoader();
+}
+
+function usePrefetchMonths(hrefs: string[]) {
+  const previous = useFetcher();
+  const next = useFetcher();
+  const [prevHref, nextHref] = hrefs;
+  const { load: loadPrevious } = previous;
+  const { load: loadNext } = next;
+  useEffect(() => {
+    const mark = (href: string) => `${href}${href.includes("?") ? "&" : "?"}${PREFETCH}=1`;
+    if (prevHref) void loadPrevious(mark(prevHref));
+    if (nextHref) void loadNext(mark(nextHref));
+  }, [prevHref, nextHref, loadPrevious, loadNext]);
+}
+
 export async function action({ request, context }: Route.ActionArgs) {
   const services = context.get(servicesContext);
   const form = await request.formData();
@@ -73,8 +132,16 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
     const has = document.cookie.split(";").some((c) => c.trim() === `${ZONE_COOKIE}=${encodeURIComponent(browserZone)}`);
     if (has) return;
     document.cookie = `${ZONE_COOKIE}=${encodeURIComponent(browserZone)}; path=/; max-age=31536000; samesite=lax`;
-    if (zoneSource !== "profile" && browserZone !== zone) revalidator.revalidate();
+    if (zoneSource !== "profile" && browserZone !== zone) {
+      // Months prefetched before the cookie was set are in the old zone.
+      prefetched.clear();
+      void revalidator.revalidate();
+    }
   }, [zone, zoneSource, revalidator]);
+
+  const previousMonth = hrefWith(state, { date: addMonths(date, -1) });
+  const nextMonth = hrefWith(state, { date: addMonths(date, 1) });
+  usePrefetchMonths(layout === "month" ? [previousMonth, nextMonth] : []);
 
   const title =
     layout === "month"
@@ -123,9 +190,9 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
         <h2 className="text-heading-3 font-medium text-ink">{title}</h2>
         {layout !== "list" && (
           <div className="flex gap-2">
-            <Link to={hrefWith(state, { date: addMonths(date, -1) })} className={tab(false)} aria-label="Previous month">‹</Link>
+            <Link to={previousMonth} className={tab(false)} aria-label="Previous month">‹</Link>
             <Link to={hrefWith(state, { date: today })} className={tab(false)}>Today</Link>
-            <Link to={hrefWith(state, { date: addMonths(date, 1) })} className={tab(false)} aria-label="Next month">›</Link>
+            <Link to={nextMonth} className={tab(false)} aria-label="Next month">›</Link>
           </div>
         )}
       </div>
