@@ -27,8 +27,8 @@ test.describe("the calendar in workerd", () => {
       values (${userId}, ${email}, 'Cal', 'Endar', 'Cal Endar', 'active', now(), now(), now())
     `;
     await sql`
-      insert into public.events (title, starts_at, duration_minutes, time_zone, host_id)
-      values (${title}, '2030-06-15T12:00:00Z', 60, 'UTC', ${userId})
+      insert into public.events (title, starts_at, duration_minutes, time_zone, host_id, meeting_url)
+      values (${title}, '2030-06-15T12:00:00Z', 60, 'UTC', ${userId}, 'https://zoom.us/j/e2e-secret')
     `;
   });
 
@@ -63,6 +63,45 @@ test.describe("the calendar in workerd", () => {
     await expect(page.getByRole("heading", { name: "June 2030" })).toBeVisible();
     await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
     expect(waited).toEqual([]);
+  });
+
+  test("an event page's add-to-calendar links carry the event page, never the meeting link", async ({ page }) => {
+    await signInWithLink(admin, page.request, email);
+    const [event] = await sql<{ id: string }[]>`select id from public.events where host_id = ${userId}`;
+    await page.goto(`/events/${event!.id}`);
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+
+    // The "?" shows and hides its explanation on each click.
+    const about = page.getByRole("button", { name: "About adding to your calendar" });
+    const explanation = page.getByText("This adds a copy that won't change");
+    await expect(explanation).toBeHidden();
+    await about.click();
+    await expect(explanation).toBeVisible();
+    await about.click();
+    await expect(explanation).toBeHidden();
+
+    // The dropdown opens on click and closes on Escape.
+    const menu = page.getByRole("button", { name: "Add to calendar" });
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("link", { name: "Google Calendar" })).toBeHidden();
+    await menu.click();
+
+    const google = await page.getByRole("link", { name: "Google Calendar" }).getAttribute("href");
+    expect(new URL(google!).searchParams.get("dates")).toBe("20300615T120000Z/20300615T130000Z");
+    const outlook = await page.getByRole("link", { name: "Outlook.com" }).getAttribute("href");
+    for (const href of [google!, outlook!]) {
+      expect(href).toContain(encodeURIComponent(`/events/${event!.id}`));
+      expect(href).not.toContain("e2e-secret");
+    }
+
+    const ics = await page.request.get(`/events/${event!.id}/calendar.ics`);
+    expect(ics.status()).toBe(200);
+    expect(ics.headers()["content-type"]).toContain("text/calendar");
+    const body = await ics.text();
+    expect(body).toContain(`UID:event-${event!.id}@lumenetwork.org`);
+    expect(body).not.toContain("e2e-secret");
   });
 
   test("the subscribe panel always shows working feed links, and a reset replaces them", async ({ page, context }) => {

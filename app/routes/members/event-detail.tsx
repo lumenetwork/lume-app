@@ -1,7 +1,9 @@
 import { data, Form, Link, useNavigation } from "react-router";
 
+import { AddToCalendar } from "~/components/add-to-calendar";
 import { EventBadges } from "~/components/schedule-calendar";
 import { servicesContext } from "~/context";
+import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
 import { isUuid } from "~/lib/desire-wall";
 import { canEditEvent, categoryLabel, eventChangeEmail, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
 import { cancelEvent, getEventForViewer, getEventRecord, rsvpMemberIds } from "~/lib/events.server";
@@ -29,8 +31,15 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
   ]);
   if (!view) throw new Response("Not found", { status: 404 });
   const ended = new Date(view.event.startsAt).getTime() + view.event.durationMinutes * 60_000 < Date.now();
+  const forCalendarApps = { ...view.event, startsAt: new Date(view.event.startsAt), updatedAt: new Date(view.event.updatedAt) };
+  const origin = new URL(request.url).origin;
   return {
     ...view,
+    addToCalendar: {
+      google: googleCalendarUrl(forCalendarApps, origin),
+      outlook: outlookCalendarUrl(forCalendarApps, origin),
+      ics: `/events/${view.event.id}/calendar.ics`,
+    },
     zone: viewerZone.zone,
     ended,
     canEdit: canEditEvent(view.access),
@@ -74,7 +83,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 }
 
 export default function EventDetailPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { event, host, cohosts, attendees, originDesires, zone, ended, canEdit, isHost, viewerRsvp } = loaderData;
+  const { event, host, cohosts, attendees, originDesires, zone, ended, canEdit, isHost, viewerRsvp, addToCalendar } = loaderData;
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
   const startsAt = new Date(event.startsAt);
@@ -141,19 +150,22 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
         </dl>
 
         {!cancelled && !ended && (
-          <Form method="post" className="flex items-center gap-3">
-            <input type="hidden" name="intent" value="rsvp" />
-            <input type="hidden" name="going" value={viewerRsvp ? "0" : "1"} />
-            <button
-              type="submit"
-              disabled={busy}
-              aria-pressed={viewerRsvp}
-              className={viewerRsvp ? "btn btn-secondary" : "btn"}
-            >
-              {viewerRsvp ? "Going · Cancel RSVP" : "RSVP"}
-            </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Form method="post" className="flex items-center gap-3">
+              <input type="hidden" name="intent" value="rsvp" />
+              <input type="hidden" name="going" value={viewerRsvp ? "0" : "1"} />
+              <button
+                type="submit"
+                disabled={busy}
+                aria-pressed={viewerRsvp}
+                className={viewerRsvp ? "btn btn-secondary" : "btn"}
+              >
+                {viewerRsvp ? "Going · Cancel RSVP" : "RSVP"}
+              </button>
+            </Form>
+            <AddToCalendar {...addToCalendar} />
             {actionData && "status" in actionData && <span className="text-sm text-ink-muted">{actionData.status}</span>}
-          </Form>
+          </div>
         )}
         {actionData && "error" in actionData && <p role="alert" className="field-error">{actionData.error}</p>}
         {ended && !cancelled && <p className="text-sm text-ink-muted">This event has ended.</p>}

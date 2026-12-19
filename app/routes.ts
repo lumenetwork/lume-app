@@ -24,6 +24,7 @@ export default [
     route("events/new", "routes/members/event-edit.tsx", { id: "event-new" }),
     route("events/:eventId", "routes/members/event-detail.tsx"),
     route("events/:eventId/edit", "routes/members/event-edit.tsx", { id: "event-edit" }),
+    route("events/:eventId/calendar.ics", "routes/members/event-ics.ts"),
     route("members/:profileId", "routes/members/profile-view.tsx"),
     route("invites", "routes/members/invites.tsx"),
     route("settings/profile", "routes/members/settings-profile.tsx"),

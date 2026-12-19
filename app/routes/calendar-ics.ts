@@ -1,15 +1,14 @@
 import { servicesContext } from "~/context";
+import { toIcsEvent } from "~/lib/calendar-links";
 import { parseFeedToken } from "~/lib/events";
 import { findFeedOwner, listFeedEvents } from "~/lib/events.server";
 import { buildIcsCalendar } from "~/lib/ics";
 import type { Route } from "./+types/calendar-ics";
 
-const LOCATION_LABEL: Record<string, string> = { online: "Online", in_person: "In person", hybrid: "Hybrid" };
-
 /**
  * Live ICS feeds (CAL-6) that calendar apps poll without a session: `/calendar.ics?token=…` for
  * every Lume event, `/calendar/my/<token>.ics` for the member's own schedule. The token is the only
- * credential; an unknown, rotated or deactivated member's token gets a plain 404. Feeds never
+ * credential; an unknown, reset or deactivated member's token gets a plain 404. Feeds never
  * include meeting links.
  */
 export async function loader({ request, params, context }: Route.LoaderArgs) {
@@ -25,17 +24,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 
   const events = await listFeedEvents(sql, { profileId, mine });
   const body = buildIcsCalendar(
-    events.map((e) => ({
-      uid: e.id,
-      title: e.title,
-      description: `${e.description}${e.description ? "\n\n" : ""}Details, RSVP and meeting link: ${url.origin}/events/${e.id}`,
-      startsAt: e.startsAt,
-      durationMinutes: e.durationMinutes,
-      location: [LOCATION_LABEL[e.locationKind] ?? "", e.venueText ?? ""].filter(Boolean).join(" · "),
-      url: `${url.origin}/events/${e.id}`,
-      status: e.status,
-      updatedAt: e.updatedAt,
-    })),
+    events.map((e) => toIcsEvent(e, url.origin)),
     { name: mine ? "Lume – My Schedule" : "Lume Network" },
   );
 

@@ -13,6 +13,7 @@ test.describe("M2 auth, claiming, invites, and onboarding gates in workerd", () 
       "/events/new",
       "/events/00000000-0000-4000-8000-000000000001",
       "/events/00000000-0000-4000-8000-000000000001/edit",
+      "/events/00000000-0000-4000-8000-000000000001/calendar.ics",
       "/invites",
       "/settings/profile",
       "/settings/account",
