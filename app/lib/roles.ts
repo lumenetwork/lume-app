@@ -13,7 +13,7 @@ export const REMOVAL_REASON_MAX = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Parses the Admin widget's grant and remove forms on `/admin/dashboard`. The reason's rules are
+ * Parses the grant and remove forms on `/admin/admins`. The reason's rules are
  * `checkRoleChange`'s, so this only checks the form's shape.
  */
 export function parseAdminRoleForm(
