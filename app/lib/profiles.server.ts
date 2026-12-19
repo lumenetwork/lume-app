@@ -376,14 +376,11 @@ export async function getOwnProfileEditorData(
       showEmail: profile.showEmail,
       contactLinks: parseContactLinksJson(profile.contactLinks),
     },
-    privateAddress: addr ?? {
-      addressLine1: "",
-      addressLine2: "",
-      city: "",
-      stateRegion: "",
-      postalCode: "",
-      countryCode: profile.countryCode ?? "US",
-    },
+    // An empty address saved before the country could be blank still holds a country; show none.
+    privateAddress:
+      addr && (addr.addressLine1 || addr.city)
+        ? addr
+        : { addressLine1: "", addressLine2: "", city: "", stateRegion: "", postalCode: "", countryCode: "" },
     affiliations,
     organizations,
     questions,

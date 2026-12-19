@@ -556,6 +556,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 defaultValue={privateAddress.countryCode}
                 className="field mt-1 py-1.5 text-[14px]"
               >
+                <option value="" />
                 {countries.map(([code, name]) => (
                   <option key={code} value={code}>
                     {name}

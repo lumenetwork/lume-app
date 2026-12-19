@@ -441,12 +441,13 @@ export function parsePrivateAddressForm(form: FormData):
   const city = field(form, "city").trim().slice(0, 120);
   const stateRegion = field(form, "stateRegion").trim().slice(0, 120);
   const postalCode = field(form, "postalCode").trim().slice(0, 40);
-  const countryCode = (field(form, "addressCountryCode").trim().toUpperCase() || "US").slice(0, 2);
+  const hasAny = Boolean(addressLine1 || addressLine2 || city || stateRegion || postalCode);
+  // Blank until the member picks one, and blank again when they clear the address.
+  const countryCode = hasAny ? field(form, "addressCountryCode").trim().toUpperCase().slice(0, 2) : "";
 
-  if (!/^[A-Z]{2}$/.test(countryCode)) {
+  if (countryCode && !/^[A-Z]{2}$/.test(countryCode)) {
     return { ok: false, error: "Select a valid 2-letter country code." };
   }
-  const hasAny = Boolean(addressLine1 || addressLine2 || city || stateRegion || postalCode);
   if (hasAny && (!addressLine1 || !city)) {
     return { ok: false, error: "Enter at least Street Line 1 and City to save your mailing address." };
   }

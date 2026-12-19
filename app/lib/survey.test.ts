@@ -160,6 +160,16 @@ describe("parseProfileEditForm & parsePrivateAddressForm", () => {
     complete.set("postalCode", "02110");
     complete.set("addressCountryCode", "US");
     expect(parsePrivateAddressForm(complete).ok).toBe(true);
+
+    const noCountry = new FormData();
+    noCountry.set("addressLine1", "100 Commons Way");
+    noCountry.set("city", "Boston");
+    noCountry.set("addressCountryCode", "");
+    expect(parsePrivateAddressForm(noCountry)).toMatchObject({ ok: true, value: { countryCode: "" } });
+
+    const cleared = new FormData();
+    cleared.set("addressCountryCode", "CA");
+    expect(parsePrivateAddressForm(cleared)).toMatchObject({ ok: true, value: { countryCode: "" } });
   });
 });
 
