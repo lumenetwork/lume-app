@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-19 | James (with Opus 5.5) | The old site's addresses redirect
+
+The Worker sends `www` to the bare domain and old WordPress addresses to their replacements (`app/lib/redirects.ts`), ahead of the app's routes. `/calls`, `/forums`, `/topic` and the other old sections redirect to `/dashboard` for now: a route there won't be reached until its entry is removed.
+
 ## 2026-12-19 | James (with Opus 5.5) | Calendar feed links are always shown
 
 `member_calendar_tokens.token` holds the feed token itself, made when a member first opens the calendar, so the subscribe panel always shows both links; "Reset links" replaces it. The hashed tokens were dropped, so links made before this stopped working.

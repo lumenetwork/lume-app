@@ -21,6 +21,8 @@ The app is one Worker, `lume-app`, configured in [`wrangler.jsonc`](../wrangler.
 
 Search engines may list only pages served at `lumenetwork.org` and `www.lumenetwork.org`. On every other address, such as workers.dev, version previews and local development, pages send `X-Robots-Tag: noindex, nofollow`, so a copy of the site is never listed beside the real one ([`app/lib/search-indexing.ts`](../app/lib/search-indexing.ts)). Google has to crawl a page to see `noindex`, so a `robots.txt` must not block these addresses.
 
+Before the app sees a request, the Worker sends `www.lumenetwork.org` to `lumenetwork.org`, and the old WordPress site's addresses (such as `/login` and `/calls`) to their replacements ([`app/lib/redirects.ts`](../app/lib/redirects.ts)). Old sections whose content isn't imported yet redirect temporarily (302); when the forum or calls arrive at one of those addresses, remove its entry.
+
 The build uses `@cloudflare/vite-plugin` 1.x, the version Cloudflare's own React Router template installs. Version 2 replaces `wrangler.jsonc` with `cloudflare.config.ts` and the `cf` CLI; Dependabot proposes 2.x as its own pull request.
 
 ## Logs

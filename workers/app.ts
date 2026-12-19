@@ -1,5 +1,6 @@
 import { createRequestHandler } from "react-router";
 
+import { redirectFor } from "../app/lib/redirects";
 import { robotsTagFor } from "../app/lib/search-indexing";
 
 const requestHandler = createRequestHandler(
@@ -9,8 +10,13 @@ const requestHandler = createRequestHandler(
 
 export default {
   async fetch(request) {
+    const url = new URL(request.url);
+    const redirect = redirectFor(url);
+    if (redirect) {
+      return new Response(null, { status: redirect.status, headers: { Location: redirect.location } });
+    }
     const response = await requestHandler(request);
-    const robotsTag = robotsTagFor(new URL(request.url));
+    const robotsTag = robotsTagFor(url);
     if (robotsTag) response.headers.set("X-Robots-Tag", robotsTag);
     return response;
   },
