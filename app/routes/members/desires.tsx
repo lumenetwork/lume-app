@@ -3,6 +3,7 @@ import { data, useFetcher, useSearchParams } from "react-router";
 
 import { DesireWallCanvas } from "~/components/desire-wall/canvas";
 import { DesireDetailDrawer, DesireFields } from "~/components/desire-wall/detail-drawer";
+import { MapTabs } from "~/components/map-tabs";
 import { servicesContext } from "~/context";
 import { clampPosition, isUuid, NOTE_HEIGHT, NOTE_WIDTH, parseDesireWallForm } from "~/lib/desire-wall";
 import { applyDesireWallMutation, loadDesireDetail, loadDesireWall } from "~/lib/desire-wall.server";
@@ -91,6 +92,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-5">
+      <MapTabs />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-heading-1">Desire Map</h1>

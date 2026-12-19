@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { data, Link, useSearchParams } from "react-router";
 
 import { ConnectionDialog } from "~/components/connection-dialog";
+import { MapTabs } from "~/components/map-tabs";
 import { NetworkSvgMap } from "~/components/network-map/svg-map";
 import { servicesContext } from "~/context";
 import { parseConnectionMutationForm } from "~/lib/connections";
@@ -149,6 +150,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
 
   return (
     <div className="space-y-5">
+      <MapTabs />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-heading-1">Lume Network Map</h1>

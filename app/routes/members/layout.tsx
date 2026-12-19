@@ -39,12 +39,14 @@ export function shouldRevalidate({ currentUrl, nextUrl, formMethod, defaultShoul
 const navItems = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/directory", label: "Directory" },
-  { to: "/network", label: "Network map" },
-  { to: "/desires", label: "Desire Map" },
   // Event pages belong to the calendar, so it stays current on them too.
   { to: "/calendar", label: "Calendar", alsoCurrentUnder: "/events" },
+  // The Network Map and the Desire Map, switched between by tabs on each.
+  { to: "/network", label: "Maps", alsoCurrentUnder: "/desires" },
   { to: "/invites", label: "Invite" },
 ] as const;
+
+const MAP_PATHS = ["/network", "/desires"];
 
 /** A round link in the header's account actions, ringed in the accent colour on its own page. */
 const accountLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -115,7 +117,8 @@ export default function MembersLayout({ loaderData }: Route.ComponentProps) {
         </div>
       </header>
 
-      <main className={`mx-auto px-6 py-10 ${location.pathname === "/desires" ? "max-w-[1400px]" : "max-w-[1000px]"}`}>
+      {/* The maps get a wider page, the same on both so their tabs don't move. */}
+      <main className={`mx-auto px-6 py-10 ${MAP_PATHS.includes(location.pathname) ? "max-w-[1400px]" : "max-w-[1000px]"}`}>
         <Outlet />
       </main>
     </div>
