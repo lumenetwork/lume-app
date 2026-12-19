@@ -15,7 +15,7 @@ export type ActivityHistorySummary = {
   connections: number;
 };
 
-/** Counts for the dashboard card, or null when the member claimed no archive record. */
+/** Counts for the history page, or null when the member claimed no archive record. */
 export async function getActivityHistorySummary(sql: Db, profileId: string): Promise<ActivityHistorySummary | null> {
   const [row] = await sql<(Omit<ActivityHistorySummary, "firstJoined"> & { firstJoined: Date | null })[]>`
     select a.legacy_joined_at as "firstJoined",

@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-19 | James (with Opus 5.5) | Profiles record when the member first joined
+
+`profiles.joined_at` is set when someone becomes a member: an invite redeemed, an application approved, or an archive claim, which takes the archive's join date (the earlier one wins). It's null for a returning member whose archive has no date. Read it there, not from `user_archive`.
+
 ## 2026-12-19 | James (with Opus 5.5) | Network updates are posted in code
 
 `/network-updates` lists dated video posts, newest first, and the dashboard's Updates panel shows the latest. To post one, add an entry at the top of `app/lib/network-updates.ts` and deploy. The page has no navigation link.

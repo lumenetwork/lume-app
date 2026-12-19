@@ -76,7 +76,7 @@ export async function getAdminCounts(sql: Db): Promise<AdminCounts> {
       (select count(*)::int from public.applications where status = 'pending') as "pendingApplications",
       (select count(*)::int from public.profiles where status = 'active') as "activeMembers",
       (select count(*)::int from public.profiles
-        where status = 'active' and created_at > now() - interval '30 days') as "joinedLast30Days"
+        where status = 'active' and joined_at > now() - interval '30 days') as "joinedLast30Days"
   `;
   return row!;
 }
@@ -138,6 +138,7 @@ export async function reviewApplication(
         update public.profiles
         set status = 'active',
             activation_source = coalesce(activation_source, 'admin_approved'),
+            joined_at = coalesce(joined_at, now()),
             updated_at = now()
         where id = ${app.profileId}
       `;

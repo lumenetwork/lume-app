@@ -50,9 +50,10 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
       const [profile] = await tx`
         select first_name, last_name, display_name, short_bio, introduction, location, country_code,
-               contact_links, status, activation_source, profile_completed_at
+               contact_links, status, activation_source, profile_completed_at, joined_at
         from public.profiles where id = ${userId}
       `;
+      expect(profile!.joined_at.toISOString().slice(0, 10)).toBe("2015-03-01");
       expect(profile).toMatchObject({
         first_name: "Rae",
         last_name: "Morgan",

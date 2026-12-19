@@ -333,14 +333,15 @@ export async function resolvePostSignIn(
       const displayName = [metaFirst, metaLast].filter(Boolean).join(" ");
       await tx`
         insert into public.profiles (
-          id, email, first_name, last_name, display_name, status, activation_source
+          id, email, first_name, last_name, display_name, status, activation_source, joined_at
         )
         values (
-          ${authUser.id}, ${email}, ${metaFirst}, ${metaLast}, ${displayName}, 'active', 'member_invite'
+          ${authUser.id}, ${email}, ${metaFirst}, ${metaLast}, ${displayName}, 'active', 'member_invite', now()
         )
         on conflict (id) do update
         set status = case when public.profiles.status = 'deactivated' then 'deactivated' else 'active' end,
             activation_source = coalesce(public.profiles.activation_source, 'member_invite'),
+            joined_at = coalesce(public.profiles.joined_at, now()),
             updated_at = now()
       `;
       await tx`
@@ -484,6 +485,7 @@ export async function claimArchiveForUser(
       location: string | null;
       countryCode: string | null;
       website: string | null;
+      legacyJoinedAt: Date | null;
     }[]>`
       select id,
              first_name as "firstName",
@@ -493,7 +495,8 @@ export async function claimArchiveForUser(
              bio,
              location,
              country_code as "countryCode",
-             website
+             website,
+             legacy_joined_at as "legacyJoinedAt"
       from public.user_archive
       where email = ${email} and claimed_by_user_id is null
       for update
@@ -517,11 +520,12 @@ export async function claimArchiveForUser(
     await tx`
       insert into public.profiles (
         id, email, first_name, last_name, display_name, avatar_r2_key, introduction,
-        location, country_code, contact_links, status, activation_source
+        location, country_code, contact_links, status, activation_source, joined_at
       )
       values (
         ${viewer.userId}, ${email}, ${firstName}, ${lastName}, ${archive.displayName}, ${archive.avatarR2Key},
-        ${bio}, ${archive.location}, ${archive.countryCode}, ${tx.json(contactLinks)}, 'active', 'archive_claim'
+        ${bio}, ${archive.location}, ${archive.countryCode}, ${tx.json(contactLinks)}, 'active', 'archive_claim',
+        ${archive.legacyJoinedAt}
       )
       on conflict (id) do update
       set first_name = coalesce(nullif(public.profiles.first_name, ''), excluded.first_name),
@@ -537,6 +541,8 @@ export async function claimArchiveForUser(
           end,
           status = 'active',
           activation_source = coalesce(public.profiles.activation_source, 'archive_claim'),
+          -- The earlier date, if they joined again before claiming; least() skips a null.
+          joined_at = least(public.profiles.joined_at, excluded.joined_at),
           updated_at = now()
     `;
     await tx`

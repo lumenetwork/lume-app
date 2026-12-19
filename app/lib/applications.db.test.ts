@@ -47,8 +47,10 @@ describeDb("reviewing applications against Postgres", () => {
         applicant: { email: "applicant@example.org", firstName: "Applicant", displayName: "Applicant Person" },
       });
 
-      const [profile] = await tx`select status, activation_source from public.profiles where id = ${applicantId}`;
-      expect(profile).toEqual({ status: "active", activation_source: "admin_approved" });
+      const [profile] = await tx`
+        select status, activation_source, joined_at is not null as joined from public.profiles where id = ${applicantId}
+      `;
+      expect(profile).toEqual({ status: "active", activation_source: "admin_approved", joined: true });
       const [app] = await tx`select status, reviewed_by, review_note from public.applications where id = ${applicationId}`;
       expect(app).toEqual({ status: "approved", reviewed_by: reviewerId, review_note: "Known to Ada" });
       const prefs = await tx`select 1 from public.member_preferences where profile_id = ${applicantId}`;
