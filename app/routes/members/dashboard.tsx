@@ -158,7 +158,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
           <h2 className="text-heading-3">Profile &amp; preferences</h2>
           <p className="mt-2 text-sm text-ink">
             Update your bio, cropped avatar, Adult-Development Survey answers, organizations, and
-            Postmark email notification preferences.
+            email notification preferences.
           </p>
           <p className="mt-4 flex flex-wrap gap-3">
             <Link to="/settings/profile" draggable={false} className="btn">

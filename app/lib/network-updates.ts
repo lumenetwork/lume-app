@@ -14,8 +14,9 @@ export const networkUpdates: NetworkUpdate[] = [
     title: "Lume Transformation Dec 2026",
     youtubeId: "WXoki0_N3Ro",
     paragraphs: [
-      "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
-      "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+      "Hello Luminaries!",
+      "Welcome to the new homegrown technology platform for lumenetwork.org. Naryan and James have (vibe)coded this web app and now we have complete creative freedom (through our helpful AI coding assistants) to make our tech serve us: our needs, our values, our purposes.",
+      "Everything should be considered under construction through January 20th, when we’ll meet to reactivate our calls, circles, comms, and collaborations for the next evolution of Lume. Our treasure trove of old calls, recordings, and forum posts should be online by then.",
     ],
   },
 ];

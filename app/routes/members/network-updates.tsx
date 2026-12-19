@@ -27,10 +27,10 @@ export default function NetworkUpdates() {
             loading="lazy"
             allow="encrypted-media; fullscreen; picture-in-picture"
             allowFullScreen
-            className="aspect-video w-full max-w-[42rem]"
+            className="mx-auto aspect-video w-full max-w-[42rem]"
           />
           {update.paragraphs.map((text) => (
-            <p key={text} className="max-w-[42rem] text-ink">
+            <p key={text} className="text-ink">
               {text}
             </p>
           ))}
