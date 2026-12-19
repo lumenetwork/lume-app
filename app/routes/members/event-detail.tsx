@@ -6,7 +6,8 @@ import { servicesContext } from "~/context";
 import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
 import { isUuid } from "~/lib/desire-wall";
 import { canEditEvent, categoryLabel, eventChangeEmail, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
-import { cancelEvent, getEventForViewer, getEventRecord, rsvpMemberIds } from "~/lib/events.server";
+import { eventInvitation, rsvpConfirmationEmail } from "~/lib/event-emails";
+import { cancelEvent, eventHostNames, getEventForViewer, getEventRecord, rsvpMemberIds } from "~/lib/events.server";
 import { emailMembers } from "~/lib/notify.server";
 import { setRsvp } from "~/lib/rsvps.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
@@ -59,6 +60,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   if (intent === "rsvp") {
     const result = await setRsvp(sql, params.eventId, viewerId, form.get("going") === "1");
     if (!result.ok) return data({ error: result.error }, { status: result.status });
+    if (result.going && result.changed) await sendRsvpConfirmation(context, request, params.eventId);
     return { status: result.going ? "You're going." : "RSVP removed." };
   }
 
@@ -70,16 +72,44 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       return data({ error: "Only the event's hosts or an Admin can cancel it." }, { status: 403 });
     }
     if (await cancelEvent(sql, record.id)) {
-      const link = new URL(`/events/${record.id}`, request.url).toString();
+      const origin = new URL(request.url).origin;
+      const link = `${origin}/events/${record.id}`;
+      // Reloaded so the invitation's SEQUENCE comes after the cancellation.
+      const cancelled = (await getEventRecord(sql, record.id)) ?? record;
       const recipients = (await rsvpMemberIds(sql, record.id)).filter((id) => id !== viewerId);
-      await emailMembers(sql, services.sendEmail, recipients, { stream: "outbound", tag: "event-cancelled" }, () =>
-        eventChangeEmail("cancelled", record, link),
-      );
+      await emailMembers(sql, services.sendEmail, recipients, { stream: "outbound", tag: "event-cancelled" }, (recipient) => ({
+        ...eventChangeEmail("cancelled", record, link),
+        attachments: [eventInvitation(cancelled, recipient, "CANCEL", origin)],
+      }));
     }
     return { status: "Event cancelled. Members who RSVP'd have been emailed." };
   }
 
   return data({ error: "Unknown action." }, { status: 400 });
+}
+
+/**
+ * Emails the member who just RSVP'd the event's details and a calendar invitation, unless they've
+ * turned RSVP confirmations off. A failed send doesn't undo the RSVP.
+ */
+async function sendRsvpConfirmation(context: Route.ActionArgs["context"], request: Request, eventId: string) {
+  const services = context.get(servicesContext);
+  const viewerId = services.viewer!.userId;
+  const sql = services.db();
+  const event = await getEventRecord(sql, eventId);
+  if (!event) return;
+  const [hostNames, { zone }] = await Promise.all([
+    eventHostNames(sql, event),
+    getViewerZone(sql, viewerId, request.headers.get("Cookie")),
+  ]);
+  const origin = new URL(request.url).origin;
+  await emailMembers(
+    sql,
+    services.sendEmail,
+    [viewerId],
+    { stream: "notifications-stream", choice: "rsvp_confirmation", tag: "rsvp-confirmation" },
+    (recipient) => rsvpConfirmationEmail({ event, hostNames, recipient, zone, origin }),
+  );
 }
 
 export default function EventDetailPage({ loaderData, actionData }: Route.ComponentProps) {

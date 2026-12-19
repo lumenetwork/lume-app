@@ -256,12 +256,12 @@ export function eventChangeEmail(
   if (kind === "cancelled") {
     return {
       subject: `Cancelled: ${event.title}`,
-      textBody: `The event you RSVP'd to, "${event.title}", planned for ${formatEventWhen(event, event.timezone)}, has been cancelled.\n\n${link}\n`,
+      textBody: `The event you RSVP'd to, "${event.title}", planned for ${formatEventWhen(event, event.timezone)}, has been cancelled.\n\n${link}\n\nIf you added the event's invitation to your calendar, the attached cancellation removes it.\n`,
     };
   }
   return {
     subject: `New time: ${event.title}`,
-    textBody: `The event you RSVP'd to, "${event.title}", has a new time:\n\n${formatEventWhen(event, event.timezone)}\n\nSee the details and your own time zone here:\n${link}\n`,
+    textBody: `The event you RSVP'd to, "${event.title}", has a new time:\n\n${formatEventWhen(event, event.timezone)}\n\nSee the details and your own time zone here:\n${link}\n\nIf you added the event's invitation to your calendar, the attached one updates it.\n`,
   };
 }
 

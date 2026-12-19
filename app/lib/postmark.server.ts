@@ -16,7 +16,18 @@ export type PostmarkMessage = {
   replyTo?: string;
   stream: PostmarkStream;
   tag?: string;
+  attachments?: EmailAttachment[];
 };
+
+/** A file sent with a message. `content` is text, sent as UTF-8. */
+export type EmailAttachment = { name: string; contentType: string; content: string };
+
+/** Base64 of a string's UTF-8 bytes, as Postmark takes attachment content. */
+function utf8Base64(text: string): string {
+  let binary = "";
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
 
 export type PostmarkConfig = {
   serverToken: string | null;
@@ -98,6 +109,15 @@ function toPostmarkPayload(message: PostmarkMessage) {
     ...(message.replyTo ? { ReplyTo: message.replyTo } : {}),
     MessageStream: message.stream,
     ...(message.tag ? { Tag: message.tag } : {}),
+    ...(message.attachments?.length
+      ? {
+          Attachments: message.attachments.map((a) => ({
+            Name: a.name,
+            Content: utf8Base64(a.content),
+            ContentType: a.contentType,
+          })),
+        }
+      : {}),
   };
 }
 

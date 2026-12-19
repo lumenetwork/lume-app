@@ -86,8 +86,8 @@ describeDb("Desire Map and events against Postgres (M6, M7)", () => {
       const eventId = await createEvent(tx, host, input(new Date(Date.now() + 86_400_000)));
 
       expect((await getEventForViewer(tx, eventId, { id: guest, isAdmin: false }))!.event.meetingUrl).toBeNull();
-      expect(await setRsvp(tx, eventId, guest, true)).toEqual({ ok: true, going: true });
-      expect(await setRsvp(tx, eventId, guest, true)).toEqual({ ok: true, going: true });
+      expect(await setRsvp(tx, eventId, guest, true)).toEqual({ ok: true, going: true, changed: true });
+      expect(await setRsvp(tx, eventId, guest, true)).toEqual({ ok: true, going: true, changed: false });
       const [{ count }] = await tx<{ count: number }[]>`select count(*)::int as count from public.event_rsvps where event_id = ${eventId}`;
       expect(count).toBe(1);
       expect((await getEventForViewer(tx, eventId, { id: guest, isAdmin: false }))!.event.meetingUrl).toBe("https://zoom.us/j/secret");

@@ -32,6 +32,26 @@ describe("sendPostmarkEmail / sendPostmarkBatch", () => {
     expect(getDevOutbox()[0]?.stream).toBe("outbound");
   });
 
+  test("sends attachments as base64 of their UTF-8 text", async () => {
+    const fetchFn = vi.fn(async () => Response.json({ MessageID: "m1" }));
+    await sendPostmarkEmail(
+      {
+        from: "Lume Network <admin@lumenetwork.org>",
+        to: "member@example.org",
+        subject: "You're going",
+        textBody: "Hello!",
+        stream: "outbound",
+        attachments: [{ name: "invite.ics", contentType: "text/calendar; method=REQUEST", content: "SUMMARY:Café" }],
+      },
+      { serverToken: "token", allowDevOutbox: false },
+      fetchFn as unknown as typeof fetch,
+    );
+    const body = JSON.parse((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.Attachments).toEqual([
+      { Name: "invite.ics", ContentType: "text/calendar; method=REQUEST", Content: Buffer.from("SUMMARY:Café").toString("base64") },
+    ]);
+  });
+
   test("fails each send without a serverToken when the dev outbox isn't allowed", async () => {
     const message = {
       from: "Lume Network <admin@lumenetwork.org>",

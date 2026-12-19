@@ -1,6 +1,6 @@
 /**
- * An event as calendar apps get it (CAL-5): in the live ICS feeds, a single event's .ics, and the
- * event page's "Add to Google Calendar" and "Add to Outlook.com" links. Each carries a link to the
+ * An event as calendar apps get it (CAL-5): in the live ICS feeds, a single event's .ics, emailed
+ * invitations, and the "Add to Google Calendar" and "Add to Outlook.com" links. Each carries a link to the
  * event's page and never the meeting link, which only the page shows, and only to those allowed.
  */
 import { LOCATION_KINDS, type EventStatus } from "~/lib/events";
@@ -23,7 +23,8 @@ const LINK_DESCRIPTION_MAX = 1000;
 
 const eventPage = (event: CalendarAppEvent, origin: string) => `${origin}/events/${event.id}`;
 
-function location(event: CalendarAppEvent): string {
+/** "Online", or "In person · Toronto Public Library": how calendar apps and emails name the place. */
+export function eventLocation(event: Pick<CalendarAppEvent, "locationKind" | "venueText">): string {
   const kind = LOCATION_KINDS.find((l) => l.value === event.locationKind)?.label ?? "";
   return [kind, event.venueText ?? ""].filter(Boolean).join(" · ");
 }
@@ -42,7 +43,7 @@ export function toIcsEvent(event: CalendarAppEvent, origin: string): IcsEvent {
     description: description(event, origin),
     startsAt: event.startsAt,
     durationMinutes: event.durationMinutes,
-    location: location(event),
+    location: eventLocation(event),
     url: eventPage(event, origin),
     status: event.status,
     updatedAt: event.updatedAt,
@@ -56,7 +57,7 @@ export function googleCalendarUrl(event: CalendarAppEvent, origin: string): stri
     text: event.title,
     dates: `${toIcsUtc(event.startsAt)}/${toIcsUtc(endsAt(event))}`,
     details: description(event, origin, LINK_DESCRIPTION_MAX),
-    location: location(event),
+    location: eventLocation(event),
   });
   return `https://calendar.google.com/calendar/render?${params}`;
 }
@@ -73,7 +74,7 @@ export function outlookCalendarUrl(event: CalendarAppEvent, origin: string): str
     startdt: event.startsAt.toISOString(),
     enddt: endsAt(event).toISOString(),
     body: description(event, origin, LINK_DESCRIPTION_MAX),
-    location: location(event),
+    location: eventLocation(event),
   });
   return `https://outlook.live.com/calendar/0/deeplink/compose?${params}`;
 }

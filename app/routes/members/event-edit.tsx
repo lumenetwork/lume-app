@@ -13,6 +13,7 @@ import {
   scheduleChanged,
   type EventFormFields,
 } from "~/lib/events";
+import { eventInvitation } from "~/lib/event-emails";
 import { createEvent, getEventRecord, rsvpMemberIds, updateEvent } from "~/lib/events.server";
 import { emailMembers } from "~/lib/notify.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
@@ -85,11 +86,15 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     const before = await editableEvent(context, params.eventId);
     await updateEvent(sql, before.id, input);
     if (scheduleChanged(before, input)) {
-      const link = new URL(`/events/${before.id}`, request.url).toString();
+      const origin = new URL(request.url).origin;
+      const link = `${origin}/events/${before.id}`;
+      // Reloaded so the invitation carries the new time and a SEQUENCE after the old one's.
+      const after = (await getEventRecord(sql, before.id))!;
       const recipients = (await rsvpMemberIds(sql, before.id)).filter((id) => id !== viewerId);
-      await emailMembers(sql, services.sendEmail, recipients, { stream: "outbound", tag: "event-rescheduled" }, () =>
-        eventChangeEmail("rescheduled", { ...input, title: input.title }, link),
-      );
+      await emailMembers(sql, services.sendEmail, recipients, { stream: "outbound", tag: "event-rescheduled" }, (recipient) => ({
+        ...eventChangeEmail("rescheduled", { ...input, title: input.title }, link),
+        attachments: [eventInvitation(after, recipient, "REQUEST", origin)],
+      }));
     }
     throw redirect(`/events/${before.id}`);
   }

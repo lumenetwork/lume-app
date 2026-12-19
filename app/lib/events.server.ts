@@ -209,6 +209,19 @@ export async function cancelEvent(sql: Db, eventId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
+/** The names of an event's host and co-hosts, host first, for emails about it. */
+export async function eventHostNames(sql: Db, event: { hostId: string | null; cohostIds: string[] }): Promise<string[]> {
+  const ids = [event.hostId, ...event.cohostIds].filter((id): id is string => Boolean(id));
+  if (!ids.length) return [];
+  const rows = await sql<{ name: string }[]>`
+    select coalesce(nullif(display_name, ''), nullif(btrim(first_name || ' ' || last_name), ''), 'Lume member') as name
+    from public.profiles
+    where id = any(${ids}::uuid[])
+    order by array_position(${ids}::uuid[], id)
+  `;
+  return rows.map((r) => r.name);
+}
+
 /** Members who RSVP'd to an event, for change and cancellation emails. */
 export async function rsvpMemberIds(sql: Db, eventId: string): Promise<string[]> {
   const rows = await sql<{ profileId: string }[]>`

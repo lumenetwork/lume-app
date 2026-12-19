@@ -19,6 +19,12 @@ export function isPostmarkStream(value: unknown): value is PostmarkStream {
 
 export const EMAIL_CHOICES = [
   {
+    key: "rsvp_confirmation",
+    stream: "notifications-stream" as const,
+    label: "RSVP confirmations, with a calendar invitation",
+    help: "When you RSVP to an event: its details, and an invitation for your calendar.",
+  },
+  {
     key: "direct_message",
     stream: "notifications-stream" as const,
     label: "Direct messages while away",

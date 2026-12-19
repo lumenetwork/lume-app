@@ -13,7 +13,7 @@ export async function emailMembers(
   sendEmail: SendEmail,
   profileIds: readonly string[],
   options: { stream: PostmarkStream; choice?: EmailChoice; tag: string },
-  message: (recipient: EmailRecipient) => { subject: string; textBody: string },
+  message: (recipient: EmailRecipient) => Pick<PostmarkMessage, "subject" | "textBody" | "attachments">,
 ): Promise<number> {
   const recipients = await deliverableRecipients(sql, profileIds, options);
   let sent = 0;
@@ -24,7 +24,7 @@ export async function emailMembers(
   return sent;
 }
 
-export type EmailRecipient = { profileId: string; email: string; name: string };
+export type EmailRecipient = { profileId: string; email: string; name: string; firstName: string };
 
 /**
  * The active members among `profileIds` who can be emailed on `stream`: not suppressed on it and,
@@ -41,6 +41,7 @@ export async function deliverableRecipients(
   return sql<EmailRecipient[]>`
     select p.id as "profileId",
            p.email,
+           p.first_name as "firstName",
            coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as name
     from public.profiles p
     left join public.member_preferences mp on mp.profile_id = p.id

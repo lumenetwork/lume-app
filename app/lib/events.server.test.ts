@@ -77,8 +77,8 @@ describe("meeting links never leak (CAL-4)", () => {
 
 describe("setRsvp (CAL-4)", () => {
   test("is an idempotent insert for an open event", async () => {
-    const { db, queries } = createQueryStub([[{ open: true }]]);
-    expect(await setRsvp(db, EVENT, MEMBER, true)).toEqual({ ok: true, going: true });
+    const { db, queries } = createQueryStub([[{ open: true }], [{ "?column?": 1 }]]);
+    expect(await setRsvp(db, EVENT, MEMBER, true)).toEqual({ ok: true, going: true, changed: true });
     expect(queries[1]!.sql).toContain("on conflict (event_id, profile_id) do nothing");
   });
 
@@ -86,7 +86,7 @@ describe("setRsvp (CAL-4)", () => {
     const closed = createQueryStub([[{ open: false }]]);
     expect(await setRsvp(closed.db, EVENT, MEMBER, true)).toMatchObject({ ok: false, status: 409 });
     const leave = createQueryStub([[{ open: false }]]);
-    expect(await setRsvp(leave.db, EVENT, MEMBER, false)).toEqual({ ok: true, going: false });
+    expect(await setRsvp(leave.db, EVENT, MEMBER, false)).toEqual({ ok: true, going: false, changed: false });
   });
 
   test("404s an unknown event", async () => {

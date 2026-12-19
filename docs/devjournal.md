@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-19 | James (with Opus 5.5) | RSVPs send a confirmation with a calendar invitation
+
+RSVPing emails the member the event's details and an iCalendar invitation from admin@lumenetwork.org (`app/lib/event-emails.ts`), unless they turn off the new `rsvp_confirmation` email choice. Change and cancellation emails attach an updated or cancelling invitation with the same UID, so calendars that accepted it follow the event.
+
 ## 2026-12-19 | James (with Opus 5.5) | Profiles record when the member first joined
 
 `profiles.joined_at` is set when someone becomes a member: an invite redeemed, an application approved, or an archive claim, which takes the archive's join date (the earlier one wins). It's null for a returning member whose archive has no date. Read it there, not from `user_archive`.
