@@ -1,19 +1,18 @@
 /**
- * Date arithmetic and layout for the calendar's 3 Day and Monthly views (CAL-1). Dates are calendar
- * days as "YYYY-MM-DD" strings in the viewer's zone; only `viewRange` turns them into instants.
+ * Date arithmetic for the calendar's Monthly view (CAL-1). Dates are calendar days as "YYYY-MM-DD"
+ * strings in the viewer's zone; only `viewRange` turns them into instants.
  */
 import { zonedToInstant } from "~/lib/zoned-time";
 
-export type ScheduleLayout = "list" | "3day" | "month";
+export type ScheduleLayout = "list" | "month";
 
 export const LAYOUTS: { value: ScheduleLayout; label: string }[] = [
   { value: "list", label: "List" },
-  { value: "3day", label: "3 Day" },
   { value: "month", label: "Monthly" },
 ];
 
 export function parseLayout(value: string | null): ScheduleLayout {
-  return value === "3day" || value === "month" ? value : "list";
+  return value === "month" ? value : "list";
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -45,9 +44,6 @@ export function addMonths(key: string, months: number): string {
 /** "2027-03-01" for any day in March 2027. */
 export const monthStart = (key: string) => `${key.slice(0, 7)}-01`;
 
-/** The three days of the 3 Day view starting at `start`. */
-export const threeDays = (start: string) => [start, addDays(start, 1), addDays(start, 2)];
-
 /**
  * The Monthly view's grid for the month holding `key`: whole weeks, Sunday first, from the week of
  * the 1st to the week of the last day, so it has 4 to 6 rows. Days from the months either side fill
@@ -69,9 +65,8 @@ export function monthGrid(key: string): { date: string; inMonth: boolean }[][] {
   return weeks;
 }
 
-/** The days a view covers, first and last inclusive: the days it shows, for fetching its events. */
-export function viewDays(layout: Exclude<ScheduleLayout, "list">, date: string): { first: string; last: string } {
-  if (layout === "3day") return { first: date, last: addDays(date, 2) };
+/** The days the Monthly view shows for `date`'s month, first and last inclusive, for fetching its events. */
+export function monthDays(date: string): { first: string; last: string } {
   const weeks = monthGrid(date);
   return { first: weeks[0]![0]!.date, last: weeks.at(-1)![6]!.date };
 }
@@ -92,104 +87,4 @@ export function viewRange(days: { first: string; last: string }, zone: string): 
 export function clockMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);
   return hours! * 60 + minutes!;
-}
-
-export type DayBlock<T> = {
-  item: T;
-  /** Minutes after the day's midnight. A block ending on a later day ends at midnight (1440). */
-  start: number;
-  end: number;
-  /** Which of `lanes` side-by-side columns the block takes, so overlapping blocks don't cover each other. */
-  lane: number;
-  lanes: number;
-};
-
-/** A group of overlapping events that needs more lanes than fit: its last lane becomes "+N more". */
-export type DayOverflow<T> = { start: number; end: number; lane: number; lanes: number; items: T[] };
-
-/**
- * Places one day's events in side-by-side lanes, at most `maxLanes` wide. Events that overlap,
- * directly or through a chain of others, form a group sharing one lane count; each takes the first
- * lane free when it starts. In a group needing more lanes, the events from the last lane on are
- * gathered into one overflow, drawn across the group's time. Short events are drawn at least
- * `minLength` minutes tall, and count as that long here.
- */
-export function layoutDayCapped<T>(
-  items: { item: T; start: number; end: number }[],
-  maxLanes: number,
-  minLength = 30,
-): { blocks: DayBlock<T>[]; overflows: DayOverflow<T>[] } {
-  const groups = new Map<number, DayBlock<T>[]>();
-  let group = -1;
-  let groupEnd = -1;
-  for (const block of layoutDay(items, minLength)) {
-    if (block.start >= groupEnd) group++;
-    groupEnd = Math.max(groupEnd, block.end);
-    groups.set(group, [...(groups.get(group) ?? []), block]);
-  }
-  const blocks: DayBlock<T>[] = [];
-  const overflows: DayOverflow<T>[] = [];
-  for (const members of groups.values()) {
-    if (members[0]!.lanes <= maxLanes) {
-      blocks.push(...members);
-      continue;
-    }
-    const last = maxLanes - 1;
-    const hidden = members.filter((block) => block.lane >= last);
-    blocks.push(...members.filter((block) => block.lane < last).map((block) => ({ ...block, lanes: maxLanes })));
-    overflows.push({
-      start: Math.min(...hidden.map((block) => block.start)),
-      end: Math.max(...hidden.map((block) => block.end)),
-      lane: last,
-      lanes: maxLanes,
-      items: hidden.map((block) => block.item),
-    });
-  }
-  return { blocks, overflows };
-}
-
-/**
- * Places one day's events in side-by-side lanes. Events that overlap, directly or through a
- * chain of others, form a group sharing one lane count; each takes the first lane free when it
- * starts. Short events are drawn at least `minLength` minutes tall, and count as that long here.
- */
-export function layoutDay<T>(items: { item: T; start: number; end: number }[], minLength = 30): DayBlock<T>[] {
-  const sorted = [...items]
-    .map((entry) => ({ ...entry, end: Math.max(entry.end, entry.start + minLength) }))
-    .sort((a, b) => a.start - b.start || b.end - a.end);
-  const placed: DayBlock<T>[] = [];
-  let group: DayBlock<T>[] = [];
-  let laneEnds: number[] = [];
-  let groupEnd = -1;
-  const closeGroup = () => {
-    for (const block of group) block.lanes = laneEnds.length;
-    group = [];
-    laneEnds = [];
-  };
-  for (const entry of sorted) {
-    if (entry.start >= groupEnd) closeGroup();
-    let lane = laneEnds.findIndex((end) => end <= entry.start);
-    if (lane === -1) lane = laneEnds.length;
-    laneEnds[lane] = entry.end;
-    const block = { ...entry, lane, lanes: 1 };
-    group.push(block);
-    placed.push(block);
-    groupEnd = Math.max(groupEnd, entry.end);
-  }
-  closeGroup();
-  return placed;
-}
-
-/**
- * The hours the 3 Day view draws: from the earliest start to the latest end among its events,
- * in whole hours, and at least 9 AM to 5 PM so a quiet stretch still looks like a day.
- */
-export function hourRange(blocks: { start: number; end: number }[]): { first: number; last: number } {
-  let first = 9;
-  let last = 17;
-  for (const block of blocks) {
-    first = Math.min(first, Math.floor(block.start / 60));
-    last = Math.max(last, Math.ceil(block.end / 60));
-  }
-  return { first, last: Math.min(last, 24) };
 }

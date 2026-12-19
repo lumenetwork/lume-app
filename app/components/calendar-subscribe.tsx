@@ -4,6 +4,10 @@ import { useFetcher } from "react-router";
 function CopyRow({ label, url }: { label: string; url: string }) {
   const [copied, setCopied] = useState(false);
   const webcal = url.replace(/^https?:/, "webcal:");
+  // Neither link is documented by its vendor; both open a confirm-subscription screen. Google takes a
+  // webcal address; Outlook.com takes https. Encoding keeps the feed's own ?token= in the parameter.
+  const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
+  const outlook = `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(url)}`;
   return (
     <div className="space-y-1">
       <p className="text-sm font-medium text-ink">{label}</p>
@@ -16,6 +20,8 @@ function CopyRow({ label, url }: { label: string; url: string }) {
         >
           {copied ? "✓ Copied" : "Copy"}
         </button>
+        <a href={google} className="text-xs" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>
+        <a href={outlook} className="text-xs" target="_blank" rel="noopener noreferrer">Add to Outlook.com</a>
         <a href={webcal} className="text-xs">Open in calendar app</a>
         <a href={url} className="text-xs" download>Download .ics</a>
       </div>
@@ -38,7 +44,8 @@ export function CalendarSubscribe({ origin, tokenInfo }: { origin: string; token
       <div className="mt-3 space-y-3 text-sm text-ink">
         <p>
           Add Lume's events to Google Calendar, Apple Calendar or Outlook. They stay up to date as events are
-          added, moved or cancelled. Meeting links aren't included: open an event from your calendar to RSVP and get it.
+          added, moved or cancelled, though Google and Outlook can take hours to show a change. Meeting links
+          aren't included: open an event from your calendar to RSVP and get it.
         </p>
         {token ? (
           <div className="space-y-3 border border-accent/30 bg-accent/5 p-3">

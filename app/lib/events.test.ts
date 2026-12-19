@@ -8,7 +8,6 @@ import {
   formatEventWhen,
   generateFeedToken,
   hashFeedToken,
-  parseCalendarFilter,
   parseEventForm,
   parseFeedToken,
   scheduleChanged,
@@ -172,13 +171,5 @@ describe("feed tokens", () => {
     expect(parseFeedToken("../etc/passwd.ics")).toBeNull();
     expect(parseFeedToken("short.ics")).toBeNull();
     expect(parseFeedToken(null)).toBeNull();
-  });
-});
-
-describe("parseCalendarFilter", () => {
-  test("defaults to all", () => {
-    expect(parseCalendarFilter("external")).toBe("external");
-    expect(parseCalendarFilter("lume")).toBe("lume");
-    expect(parseCalendarFilter("x")).toBe("all");
   });
 });

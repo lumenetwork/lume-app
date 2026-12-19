@@ -235,9 +235,9 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 
 ### 4.10 Calendar, Salons & Events (`CAL`)
 
-- **CAL-1 Multi-view timezone-aware calendar (`limicon-app` port):** Month, Three-Day/Week, and Chronological List views (remembering each viewer's last view). All times store UTC `timestamptz` plus event IANA timezone and render in the viewer's local timezone with accurate DST handling.
+- **CAL-1 Multi-view timezone-aware calendar (`limicon-app` port):** Month and Chronological List views (remembering each viewer's last view). All times store UTC `timestamptz` plus event IANA timezone and render in the viewer's local timezone with accurate DST handling.
 - **CAL-2 Open member event creation:** Any active member can create and edit events (title, description, category: *Salon*, *Monthly Call*, *Circle Meeting*, *Local Chapter*, *In-Person Gathering*, *External*, Circle tag, co-hosts, video link or physical venue).
-- **CAL-3 Cross-posted / External Event flag:** A dedicated checkbox (*"Cross-posted / External Event — not an official Lume event"*) applies a distinct badge/card style and calendar filter toggle so external community offerings stay clearly distinguished from Lume-hosted events.
+- **CAL-3 Cross-posted / External Event flag:** A dedicated checkbox (*"Cross-posted / External Event — not an official Lume event"*) applies a distinct badge/card style so external community offerings stay clearly distinguished from Lume-hosted events.
 - **CAL-4 RSVPs & gated meeting links:** One-click RSVP/cancel, *My Schedule* personal list, and host attendee roster. Online meeting URLs display only to signed-in members/RSVPs.
 - **CAL-5 Live ICS feeds & calendar add links:** Single-event Google/Apple/Outlook/ICS buttons plus subscribable live ICS feeds (All Lume Events, per-Circle feed, and per-member tokenized *My Schedule* feed).
 - **CAL-6 Change notifications:** Postmark transactional emails automatically alert RSVPed members when an event changes date/time or is cancelled.

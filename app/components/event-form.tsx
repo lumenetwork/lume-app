@@ -139,7 +139,7 @@ export function EventForm({
           <input type="checkbox" name="isExternalCrosspost" checked={crosspost} onChange={(e) => setCrosspost(e.target.checked)} className="mt-1" />
           <span>
             <span className="font-medium text-ink">Cross-posted / external event</span>
-            <span className="block text-ink-muted">Hosted by another organization and shared here for Lume members. It gets its own badge and calendar filter.</span>
+            <span className="block text-ink-muted">Hosted by another organization and shared here for Lume members.</span>
           </span>
         </label>
         {crosspost && (

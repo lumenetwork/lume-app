@@ -248,7 +248,7 @@ Provision these external resources before deploying the corresponding phase to p
 
 #### M7: Timezone-Aware Calendar, Salons, Events & ICS Feeds (`CAL-1..7`)
 
-- **PRD scope:** 3-view timezone-aware calendar, open member event creation, Cross-Posted / External Event flag, RSVPs, gated meeting URLs, My Schedule, live ICS feeds, change/cancel Postmark alerts.
+- **PRD scope:** timezone-aware calendar (List and Monthly), open member event creation, Cross-Posted / External Event flag, RSVPs, gated meeting URLs, My Schedule, live ICS feeds, change/cancel Postmark alerts.
 - **Prerequisites:** `M2` (optional link from `M6`).
 - **Sibling port sources:**
   - `../limicon-app/app/lib/calendar.ts`
@@ -263,11 +263,11 @@ Provision these external resources before deploying the corresponding phase to p
   - `0007_events_and_rsvps.sql`: `events` (`id`, `title`, `description`, `category`, `starts_at`, `duration_minutes`, `timezone`, `location_kind`, `meeting_url`, `venue_text`, `is_external_crosspost`, `circle_id`, `host_id`, `status`, `origin_desire_ids`, `created_at`), `event_cohosts`, `event_rsvps`, `member_calendar_tokens`.
 - **Target `lume-app` files:** `app/lib/{calendar,zoned-time,ics}.ts`, `app/lib/{events,rsvps,viewer-zone}.server.ts`, `app/components/{schedule-calendar,calendar-subscribe,event-form}.tsx`, `app/routes/members/{calendar,event-detail,event-edit}.tsx`, `app/routes/calendar-ics.ts`.
 - **Implementation steps:**
-  1. Port `zoned-time.ts` and `calendar.ts` for UTC-to-viewer-timezone rendering (including DST boundaries) across Month, 3-Day/Week, and List views.
-  2. Build `/events/new` and `/events/:id/edit` open to any active member, including the **Cross-posted / External Event** checkbox rendering a distinct badge and calendar filter.
+  1. Port `zoned-time.ts` and `calendar.ts` for UTC-to-viewer-timezone rendering (including DST boundaries) across Monthly and List views.
+  2. Build `/events/new` and `/events/:id/edit` open to any active member, including the **Cross-posted / External Event** checkbox rendering a distinct badge.
   3. Implement 1-click RSVPs, gated meeting link display (active members/RSVPs only), *My Schedule*, and tokenized live ICS feeds (`/calendar.ics`, `/calendar/my/:token.ics`).
   4. Send `outbound` Postmark emails to RSVPed members when an event's time changes or cancels, and auto-link `origin_desire_ids` (`M6`) on creation.
-- **Tests & exit check:** Unit tests verify DST conversions and `.ics` RFC-5545 escaping; integration test ensures unauthenticated/non-RSVP requests never receive `meeting_url`; e2e creates an event, toggles Cross-Posted filter, RSVPs, and downloads `.ics`.
+- **Tests & exit check:** Unit tests verify DST conversions and `.ics` RFC-5545 escaping; integration test ensures unauthenticated/non-RSVP requests never receive `meeting_url`; e2e creates an event, RSVPs, and downloads `.ics`.
 
 #### M8: Admin Console v1 & Postmark Broadcast Campaigns (`ADM-1..4`, `EML-3`)
 

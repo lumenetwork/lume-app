@@ -1,28 +1,17 @@
 import { Link } from "react-router";
 
-import {
-  clockMinutes,
-  hourRange,
-  layoutDayCapped,
-  monthGrid,
-  threeDays,
-  type ScheduleLayout,
-} from "~/lib/calendar";
+import { clockMinutes, monthGrid, type ScheduleLayout } from "~/lib/calendar";
 import { categoryLabel } from "~/lib/events";
 import type { CalendarEvent } from "~/lib/events.server";
 import { instantToZoned } from "~/lib/zoned-time";
 
-type Placed = { event: CalendarEvent; date: string; start: number; end: number; time: string };
+type Placed = { event: CalendarEvent; date: string; start: number; time: string };
 
-/** Each event's day and minutes in the viewer's zone. An event running past midnight is drawn to the end of its first day. */
+/** Each event's start day and time in the viewer's zone. */
 function place(events: CalendarEvent[], zone: string): Placed[] {
   return events.map((event) => {
-    const startsAt = new Date(event.startsAt);
-    const start = instantToZoned(startsAt, zone);
-    const end = instantToZoned(new Date(startsAt.getTime() + event.durationMinutes * 60_000), zone);
-    const startMin = clockMinutes(start.time);
-    const endMin = end.date === start.date ? clockMinutes(end.time) : 1440;
-    return { event, date: start.date, start: startMin, end: Math.max(endMin, startMin + 15), time: start.time };
+    const start = instantToZoned(new Date(event.startsAt), zone);
+    return { event, date: start.date, start: clockMinutes(start.time), time: start.time };
   });
 }
 
@@ -33,11 +22,11 @@ function formatClock(time: string): string {
   return m ? `${hour}:${String(m).padStart(2, "0")} ${suffix}` : `${hour} ${suffix}`;
 }
 
-function formatDay(date: string, style: "long" | "short" = "long"): string {
+function formatDay(date: string): string {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
     timeZone: "UTC",
-    weekday: style === "long" ? "long" : "short",
-    month: style === "long" ? "long" : "short",
+    weekday: "long",
+    month: "long",
     day: "numeric",
   });
 }
@@ -96,79 +85,6 @@ function ListView({ placed }: { placed: Placed[] }) {
   );
 }
 
-const HOUR_PX = 48;
-
-function ThreeDayView({ placed, date, today }: { placed: Placed[]; date: string; today: string }) {
-  const days = threeDays(date);
-  const perDay = days.map((day) =>
-    layoutDayCapped(
-      placed.filter((p) => p.date === day).map((p) => ({ item: p.event, start: p.start, end: p.end })),
-      3,
-    ),
-  );
-  const { first, last } = hourRange(perDay.flatMap((d) => [...d.blocks, ...d.overflows]));
-  const hours = Array.from({ length: last - first }, (_, i) => first + i);
-  const top = (minutes: number) => ((minutes - first * 60) / 60) * HOUR_PX;
-
-  return (
-    <div className="overflow-x-auto bg-surface-alt">
-      <div className="grid min-w-[640px]" style={{ gridTemplateColumns: "56px repeat(3, 1fr)" }}>
-        <div />
-        {days.map((day) => (
-          <div key={day} className={`border-b border-l border-border-subtle px-2 py-2 text-center text-sm font-semibold ${day === today ? "text-accent" : "text-ink"}`}>
-            {formatDay(day, "short")}
-          </div>
-        ))}
-        <div className="relative" style={{ height: hours.length * HOUR_PX }}>
-          {hours.map((h) => (
-            <span key={h} className="absolute right-2 -translate-y-1/2 text-[11px] text-ink-muted" style={{ top: top(h * 60) }}>
-              {h === first ? "" : formatClock(`${String(h).padStart(2, "0")}:00`)}
-            </span>
-          ))}
-        </div>
-        {perDay.map(({ blocks, overflows }, i) => (
-          <div key={days[i]} className="relative border-l border-border-subtle" style={{ height: hours.length * HOUR_PX }}>
-            {hours.map((h) => (
-              <div key={h} className="absolute inset-x-0 border-t border-border-subtle" style={{ top: top(h * 60) }} />
-            ))}
-            {blocks.map((block) => (
-              <Link
-                key={block.item.id}
-                to={`/events/${block.item.id}`}
-                className={`absolute overflow-hidden border px-1.5 py-1 text-xs no-underline ${blockClass(block.item)}`}
-                style={{
-                  top: top(block.start),
-                  height: Math.max(top(block.end) - top(block.start) - 2, 18),
-                  left: `calc(${(block.lane / block.lanes) * 100}% + 2px)`,
-                  width: `calc(${100 / block.lanes}% - 4px)`,
-                }}
-              >
-                <span className="block font-semibold">{block.item.title}</span>
-                {block.item.isExternalCrosspost && <span className="block text-[10px]">Cross-posted</span>}
-              </Link>
-            ))}
-            {overflows.map((overflow) => (
-              <span
-                key={`${overflow.start}-${overflow.lane}`}
-                className="absolute border border-border-control bg-surface-alt px-1.5 py-1 text-xs text-ink"
-                style={{
-                  top: top(overflow.start),
-                  height: Math.max(top(overflow.end) - top(overflow.start) - 2, 18),
-                  left: `calc(${(overflow.lane / overflow.lanes) * 100}% + 2px)`,
-                  width: `calc(${100 / overflow.lanes}% - 4px)`,
-                }}
-                title={overflow.items.map((e) => e.title).join(", ")}
-              >
-                +{overflow.items.length} more
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function MonthView({ placed, date, today }: { placed: Placed[]; date: string; today: string }) {
   const weeks = monthGrid(date);
   const byDay = new Map<string, Placed[]>();
@@ -203,7 +119,7 @@ function MonthView({ placed, date, today }: { placed: Placed[]; date: string; to
   );
 }
 
-/** The calendar's List, 3 Day and Monthly views (CAL-1), all drawn in the viewer's time zone. */
+/** The calendar's List and Monthly views (CAL-1), both drawn in the viewer's time zone. */
 export function ScheduleCalendar({
   events,
   layout,
@@ -218,7 +134,6 @@ export function ScheduleCalendar({
   zone: string;
 }) {
   const placed = place(events, zone);
-  if (layout === "3day") return <ThreeDayView placed={placed} date={date} today={today} />;
   if (layout === "month") return <MonthView placed={placed} date={date} today={today} />;
   return <ListView placed={placed} />;
 }

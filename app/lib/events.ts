@@ -24,12 +24,6 @@ export type LocationKind = (typeof LOCATION_KINDS)[number]["value"];
 
 export type EventStatus = "scheduled" | "cancelled";
 
-/** Which events the calendar shows: all of them, only Lume's own, or only cross-posted external ones. */
-export type CalendarFilter = "all" | "lume" | "external";
-export function parseCalendarFilter(value: string | null): CalendarFilter {
-  return value === "lume" || value === "external" ? value : "all";
-}
-
 export function categoryLabel(value: string): string {
   return EVENT_CATEGORIES.find((c) => c.value === value)?.label ?? value;
 }

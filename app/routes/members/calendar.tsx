@@ -4,8 +4,7 @@ import { data, Link, useRevalidator } from "react-router";
 import { CalendarSubscribe } from "~/components/calendar-subscribe";
 import { ScheduleCalendar } from "~/components/schedule-calendar";
 import { servicesContext } from "~/context";
-import { addDays, addMonths, LAYOUTS, parseDate, parseLayout, viewDays, viewRange, type ScheduleLayout } from "~/lib/calendar";
-import { parseCalendarFilter, type CalendarFilter } from "~/lib/events";
+import { addMonths, LAYOUTS, monthDays, parseDate, parseLayout, viewRange, type ScheduleLayout } from "~/lib/calendar";
 import { getCalendarTokenInfo, listCalendarEvents, rotateCalendarToken } from "~/lib/events.server";
 import { ZONE_COOKIE } from "~/lib/viewer-zone";
 import { getViewerZone } from "~/lib/viewer-zone.server";
@@ -27,20 +26,19 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
   const { zone, source } = await getViewerZone(sql, viewerId, request.headers.get("Cookie"));
   const layout = parseLayout(url.searchParams.get("view"));
-  const filter = parseCalendarFilter(url.searchParams.get("filter"));
   const mine = url.searchParams.get("mine") === "1";
   const now = new Date();
   const today = instantToZoned(now, zone).date;
   const date = parseDate(url.searchParams.get("date")) ?? today;
 
   const range =
-    layout === "list" ? { from: now, to: null } : viewRange(viewDays(layout, date), zone);
+    layout === "list" ? { from: now, to: null } : viewRange(monthDays(date), zone);
   const [events, tokenInfo] = await Promise.all([
-    listCalendarEvents(sql, viewerId, { ...range, filter, mine, limit: layout === "list" ? 200 : 500 }),
+    listCalendarEvents(sql, viewerId, { ...range, mine, limit: layout === "list" ? 200 : 500 }),
     getCalendarTokenInfo(sql, viewerId),
   ]);
 
-  return { events, layout, filter, mine, date, today, zone, zoneSource: source, tokenInfo, origin: url.origin };
+  return { events, layout, mine, date, today, zone, zoneSource: source, tokenInfo, origin: url.origin };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -53,21 +51,20 @@ export async function action({ request, context }: Route.ActionArgs) {
   return data({ error: "Unknown action." }, { status: 400 });
 }
 
-function hrefWith(current: { layout: ScheduleLayout; date: string; filter: CalendarFilter; mine: boolean }, change: Partial<typeof current>) {
+function hrefWith(current: { layout: ScheduleLayout; date: string; mine: boolean }, change: Partial<typeof current>) {
   const next = { ...current, ...change };
   const params = new URLSearchParams();
   if (next.layout !== "list") params.set("view", next.layout);
   if (next.layout !== "list") params.set("date", next.date);
-  if (next.filter !== "all") params.set("filter", next.filter);
   if (next.mine) params.set("mine", "1");
   const query = params.toString();
   return query ? `/calendar?${query}` : "/calendar";
 }
 
 export default function CalendarPage({ loaderData }: Route.ComponentProps) {
-  const { events, layout, filter, mine, date, today, zone, zoneSource, tokenInfo, origin } = loaderData;
+  const { events, layout, mine, date, today, zone, zoneSource, tokenInfo, origin } = loaderData;
   const revalidator = useRevalidator();
-  const state = { layout, date, filter, mine };
+  const state = { layout, date, mine };
 
   // Tell the server the browser's zone, so members who haven't picked one see their own times.
   useEffect(() => {
@@ -79,13 +76,10 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
     if (zoneSource !== "profile" && browserZone !== zone) revalidator.revalidate();
   }, [zone, zoneSource, revalidator]);
 
-  const step = layout === "month" ? (n: number) => addMonths(date, n) : (n: number) => addDays(date, n * 3);
   const title =
     layout === "month"
       ? new Date(`${date.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" })
-      : layout === "3day"
-        ? new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" })
-        : mine ? "My Schedule" : "Upcoming events";
+      : mine ? "My Schedule" : "Upcoming events";
 
   const tab = (active: boolean) =>
     `rounded-full border px-3 py-1.5 text-sm font-medium no-underline hover:no-underline ${active ? "border-accent bg-accent text-on-accent hover:text-on-accent" : "border-border-control text-ink hover:border-ink hover:text-ink"}`;
@@ -112,17 +106,13 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
               {l.label}
             </Link>
           ))}
-          <Link to={hrefWith(state, { mine: !mine })} className={tab(mine)} aria-pressed={mine}>
-            My Schedule
-          </Link>
         </nav>
-        <nav aria-label="Event filter" className="flex flex-wrap gap-2 text-sm">
+        <nav aria-label="Which events" className="flex flex-wrap gap-2">
           {([
-            ["all", "All events"],
-            ["lume", "Lume events"],
-            ["external", "Cross-posted"],
+            [false, "All events"],
+            [true, "My Schedule"],
           ] as const).map(([value, label]) => (
-            <Link key={value} to={hrefWith(state, { filter: value })} className={tab(filter === value)} aria-current={filter === value ? "true" : undefined}>
+            <Link key={label} to={hrefWith(state, { mine: value })} className={tab(mine === value)} aria-current={mine === value ? "true" : undefined}>
               {label}
             </Link>
           ))}
@@ -133,9 +123,9 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
         <h2 className="text-heading-3 font-medium text-ink">{title}</h2>
         {layout !== "list" && (
           <div className="flex gap-2">
-            <Link to={hrefWith(state, { date: step(-1) })} className={tab(false)} aria-label="Previous">‹</Link>
+            <Link to={hrefWith(state, { date: addMonths(date, -1) })} className={tab(false)} aria-label="Previous month">‹</Link>
             <Link to={hrefWith(state, { date: today })} className={tab(false)}>Today</Link>
-            <Link to={hrefWith(state, { date: step(1) })} className={tab(false)} aria-label="Next">›</Link>
+            <Link to={hrefWith(state, { date: addMonths(date, 1) })} className={tab(false)} aria-label="Next month">›</Link>
           </div>
         )}
       </div>

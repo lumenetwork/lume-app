@@ -90,6 +90,26 @@ describeDb("Desire Wall and events against Postgres (M6, M7)", () => {
     });
   });
 
+  test("My Schedule keeps all of a member's history; the all-events feed goes back a year", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const host = await member(tx, "feed-window-host@example.org");
+      const other = await member(tx, "feed-window-other@example.org");
+      const day = 86_400_000;
+      const old = await createEvent(tx, host, input(new Date(Date.now() - 2 * 365 * day)));
+      const recent = await createEvent(tx, host, input(new Date(Date.now() - 300 * day)));
+      const othersOld = await createEvent(tx, other, input(new Date(Date.now() - 2 * 365 * day)));
+
+      const mine = (await listFeedEvents(tx, { profileId: host, mine: true })).map((e) => e.id);
+      expect(mine).toEqual(expect.arrayContaining([old, recent]));
+      expect(mine).not.toContain(othersOld);
+
+      const all = (await listFeedEvents(tx, { profileId: host, mine: false })).map((e) => e.id);
+      expect(all).toContain(recent);
+      expect(all).not.toContain(old);
+      expect(all).not.toContain(othersOld);
+    });
+  });
+
   test("feed tokens resolve to their member, stop after rotation, and stop on deactivation", async () => {
     await inRolledBackTransaction(async (tx) => {
       const owner = await member(tx, "feed-owner@example.org");

@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-18 | James (with Opus 5.5) | The calendar drops its 3 Day view and Cross-posted filter
+
+`/calendar` has List and Monthly views, and a separate All events / My Schedule selector. Cross-posted events keep their badge. The ICS feeds keep more history, since calendar apps delete events that leave a feed: My Schedule has no start date, all events go back a year. The subscribe panel adds Google and Outlook.com buttons.
+
 ## 2026-12-18 | James (with Opus 5.5) | Admins see sign-in activity at /admin/sign-ins
 
 The admin dashboard links to `/admin/sign-ins`, which lists `auth_events` newest first, 50 a page, in the Admin's time zone, filtered by part of an email and to failures only. Start there when someone can't sign in: a failure's detail is Supabase's error code, such as `otp_expired` or `over_email_send_rate_limit`.

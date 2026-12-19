@@ -1,19 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import {
-  addDays,
-  addMonths,
-  clockMinutes,
-  hourRange,
-  layoutDay,
-  layoutDayCapped,
-  monthGrid,
-  parseDate,
-  parseLayout,
-  threeDays,
-  viewDays,
-  viewRange,
-} from "./calendar";
+import { addDays, addMonths, monthDays, monthGrid, parseDate, parseLayout, viewRange } from "./calendar";
 
 describe("calendar dates", () => {
   test("accept only real dates and known layouts from the URL", () => {
@@ -22,14 +9,13 @@ describe("calendar dates", () => {
     expect(parseDate("2027-3-17")).toBeNull();
     expect(parseDate(null)).toBeNull();
     expect(parseLayout("month")).toBe("month");
-    expect(parseLayout("3day")).toBe("3day");
+    expect(parseLayout("3day")).toBe("list");
     expect(parseLayout("week")).toBe("list");
   });
 
   test("step across month and year ends", () => {
     expect(addDays("2027-02-27", 3)).toBe("2027-03-02");
     expect(addDays("2027-01-01", -1)).toBe("2026-12-31");
-    expect(threeDays("2027-03-30")).toEqual(["2027-03-30", "2027-03-31", "2027-04-01"]);
     expect(addMonths("2027-01-31", 1)).toBe("2027-02-01");
     expect(addMonths("2027-01-15", -1)).toBe("2026-12-01");
   });
@@ -53,9 +39,8 @@ describe("monthGrid", () => {
     expect(monthGrid("2027-05-01")).toHaveLength(6);
   });
 
-  test("tells the loader which days each view covers", () => {
-    expect(viewDays("3day", "2027-03-17")).toEqual({ first: "2027-03-17", last: "2027-03-19" });
-    expect(viewDays("month", "2027-03-17")).toEqual({ first: "2027-02-28", last: "2027-04-03" });
+  test("tells the loader which days the Monthly view covers", () => {
+    expect(monthDays("2027-03-17")).toEqual({ first: "2027-02-28", last: "2027-04-03" });
   });
 
   test("turn a view's days into instants in the viewer's zone, across a clock change", () => {
@@ -68,51 +53,5 @@ describe("monthGrid", () => {
     expect(viewRange({ first: "2027-09-05", last: "2027-09-05" }, "America/Santiago").from).toEqual(
       new Date("2027-09-05T04:00:00Z"),
     );
-  });
-});
-
-describe("layoutDay", () => {
-  const block = (name: string, start: string, end: string) => ({ item: name, start: clockMinutes(start), end: clockMinutes(end) });
-  const lanes = (blocks: ReturnType<typeof layoutDay<string>>) =>
-    Object.fromEntries(blocks.map((b) => [b.item, `${b.lane}/${b.lanes}`]));
-
-  test("gives a event on its own the full width", () => {
-    expect(lanes(layoutDay([block("a", "09:00", "10:00"), block("b", "10:00", "11:00")]))).toEqual({ a: "0/1", b: "0/1" });
-  });
-
-  test("puts overlapping events side by side, reusing a lane once it's free", () => {
-    const placed = layoutDay([
-      block("a", "09:00", "11:00"),
-      block("b", "09:30", "10:00"),
-      block("c", "10:00", "10:30"),
-      block("d", "13:00", "14:00"),
-    ]);
-    expect(lanes(placed)).toEqual({ a: "0/2", b: "1/2", c: "1/2", d: "0/1" });
-  });
-
-  test("gathers events beyond the lanes that fit into a +N more in the last lane", () => {
-    const { blocks, overflows } = layoutDayCapped(
-      [
-        block("a", "11:00", "12:00"),
-        block("b", "11:00", "12:00"),
-        block("c", "11:00", "12:00"),
-        block("d", "11:30", "13:00"),
-        block("e", "15:00", "16:00"),
-      ],
-      3,
-    );
-    expect(lanes(blocks)).toEqual({ a: "0/3", b: "1/3", e: "0/1" });
-    expect(overflows).toEqual([{ start: clockMinutes("11:00"), end: clockMinutes("13:00"), lane: 2, lanes: 3, items: ["c", "d"] }]);
-  });
-
-  test("draws a very short event at least half an hour tall", () => {
-    const [placed] = layoutDay([block("a", "09:00", "09:10")]);
-    expect(placed!.end).toBe(clockMinutes("09:30"));
-  });
-
-  test("spans the hours its events need, and at least nine to five", () => {
-    expect(hourRange([])).toEqual({ first: 9, last: 17 });
-    expect(hourRange([{ start: clockMinutes("06:30"), end: clockMinutes("20:15") }])).toEqual({ first: 6, last: 21 });
-    expect(hourRange([{ start: clockMinutes("22:00"), end: 1440 }])).toEqual({ first: 9, last: 24 });
   });
 });

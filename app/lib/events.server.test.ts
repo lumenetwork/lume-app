@@ -43,7 +43,7 @@ const record = {
 describe("meeting links never leak (CAL-4)", () => {
   test("calendar views and ICS feeds never select meeting_url", async () => {
     const list = createQueryStub([[]]);
-    await listCalendarEvents(list.db, MEMBER, { from: new Date(), to: null, filter: "all", mine: false });
+    await listCalendarEvents(list.db, MEMBER, { from: new Date(), to: null, mine: false });
     expect(list.queries[0]!.sql).not.toContain("meeting_url");
 
     const feed = createQueryStub([[]]);

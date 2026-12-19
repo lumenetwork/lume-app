@@ -3,7 +3,6 @@ import {
   generateFeedToken,
   hashFeedToken,
   withGatedMeetingUrl,
-  type CalendarFilter,
   type EventInput,
   type EventStatus,
 } from "~/lib/events";
@@ -38,9 +37,8 @@ const toCalendarEvent = (row: CalendarRow): CalendarEvent => ({ ...row, startsAt
 export async function listCalendarEvents(
   sql: Db,
   viewerId: string,
-  options: { from: Date; to: Date | null; filter: CalendarFilter; mine: boolean; limit?: number },
+  options: { from: Date; to: Date | null; mine: boolean; limit?: number },
 ): Promise<CalendarEvent[]> {
-  const crosspost = options.filter === "all" ? null : options.filter === "external";
   const rows = await sql<CalendarRow[]>`
     select e.id, e.title, e.category,
            e.starts_at as "startsAt",
@@ -60,7 +58,6 @@ export async function listCalendarEvents(
     left join public.profiles p on p.id = e.host_id
     where e.starts_at + make_interval(mins => e.duration_minutes) > ${options.from}
       and (${options.to}::timestamptz is null or e.starts_at < ${options.to}::timestamptz)
-      and (${crosspost}::boolean is null or e.is_external_crosspost = ${crosspost}::boolean)
       and (
         not ${options.mine}::boolean
         or e.host_id = ${viewerId}
@@ -266,8 +263,10 @@ export type FeedEvent = {
 };
 
 /**
- * Events for a live ICS feed (CAL-6): from 30 days ago onward, all of Lume's or only the member's
- * own schedule. Never selects the meeting link; the feed links to each event's page instead.
+ * Events for a live ICS feed (CAL-6): all of Lume's from a year ago onward, or the member's own
+ * schedule with no start date. Calendar apps delete subscribed events that leave the feed, so the
+ * window sets how much history subscribers keep. Past the limit the oldest events drop first.
+ * Never selects the meeting link; the feed links to each event's page instead.
  */
 export async function listFeedEvents(sql: Db, options: { profileId: string; mine: boolean }): Promise<FeedEvent[]> {
   const rows = await sql<FeedEvent[]>`
@@ -279,14 +278,13 @@ export async function listFeedEvents(sql: Db, options: { profileId: string; mine
            e.status,
            e.updated_at as "updatedAt"
     from public.events e
-    where e.starts_at > now() - interval '30 days'
-      and (
-        not ${options.mine}::boolean
-        or e.host_id = ${options.profileId}
+    where (${options.mine}::boolean and (
+        e.host_id = ${options.profileId}
         or exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${options.profileId})
         or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${options.profileId})
-      )
-    order by e.starts_at
+      ))
+      or (not ${options.mine}::boolean and e.starts_at > now() - interval '1 year')
+    order by e.starts_at desc
     limit 1000
   `;
   return rows.map((r) => ({ ...r, startsAt: new Date(r.startsAt), updatedAt: new Date(r.updatedAt) }));
