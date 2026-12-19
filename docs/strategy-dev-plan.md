@@ -53,7 +53,7 @@ flowchart TD
   M0 --> M2["M2: Auth, Claiming, Invites & Onboarding"]
   M2 --> M3["M3: Legacy SQL & SumApp Importers"]
   M2 --> M4["M4: Profiles, Private Address & Survey Builder"]
-  M2 --> M6["M6: Spatial Desire Wall"]
+  M2 --> M6["M6: Spatial Desire Map"]
   M2 --> M7["M7: Calendar, Salons & ICS Feeds"]
   M2 --> M9["M9: Circles, Setup Wizard & BlockNote Editor"]
   M2 --> M10["M10: 1:1 DMs, Circle Chats & Forum"]
@@ -83,7 +83,7 @@ flowchart TD
 
 | Phase | Sequential Foundation | Parallel Track A | Parallel Track B | Parallel Track C |
 |---|---|---|---|---|
-| **Phase 1** | `M0` → `M2` | `M1` (Postmark + Public Contact) → `M8` (Admin + Campaigns) | `M3` (Legacy SQL & SumApp) + `M4` (Profiles & Survey) → `M5` (Directory + Network Map) | `M6` (Desire Wall) & `M7` (Calendar + ICS) |
+| **Phase 1** | `M0` → `M2` | `M1` (Postmark + Public Contact) → `M8` (Admin + Campaigns) | `M3` (Legacy SQL & SumApp) + `M4` (Profiles & Survey) → `M5` (Directory + Network Map) | `M6` (Desire Map) & `M7` (Calendar + ICS) |
 | **Phase 2** | `M2` merged | `M9` (Circles + BlockNote Editor) | `M10` (1:1 DMs, Group Chats & Forum) | After `M9`+`M7`: `M11` (Dashboard) & `M12` (Agendas + `/decision`) in parallel |
 | **Phase 3** | `M7` + `M9` merged | `M13` (Learning Commons + FTS) → `M14` (Bunny Video + Transcripts + Dropbox CLI) → `M15` (Podcasts) | — | — |
 | **Phase 4** | Phase 3 merged | `M16A` (AI Query Bar + `pgvector`) | `M16B` (Admin Shared Email Inbox) | `M16C` (Membership Payments) |
@@ -232,7 +232,7 @@ Provision these external resources before deploying the corresponding phase to p
   4. Port `matching.ts` to power *"Peers exploring similar inquiries"* on `/directory` and `/network`.
 - **Tests & exit check:** Unit tests cover layout determinacy, hub exclusion, and matching scores; integration test verifies unclaimed `user_archive` rows **never** appear in `/directory` and expose zero email/address fields on `/network`; e2e filters directory, logs a connection, and toggles Alumni/Org map layers.
 
-#### M6: Spatial Desire Wall — Sticky-Note Wishing Canvas (`DES-1..6`)
+#### M6: Spatial Desire Map — Sticky-Note Wishing Canvas (`DES-1..6`)
 
 - **PRD scope:** Pan/zoom sticky-note whiteboard (`/desires`), `+1` resonance scaling, drag-to-connect arrows, detail/comments drawer, promote desire cluster to Salon/Circle, reusable Whiteboard Mode component.
 - **Prerequisites:** `M2`.

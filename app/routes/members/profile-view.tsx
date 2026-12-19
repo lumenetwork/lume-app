@@ -240,7 +240,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
             </ul>
           ) : (
             <p className="mt-2 text-sm text-ink-muted">
-              {member.firstName || member.displayName} hasn't posted to the <Link to="/desires">Desire Wall</Link> yet.
+              {member.firstName || member.displayName} hasn't posted to the <Link to="/desires">Desire Map</Link> yet.
             </p>
           )}
         </section>

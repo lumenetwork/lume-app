@@ -12,7 +12,7 @@ import type { Route } from "./+types/desires";
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Lume Network – Desire Wall" }];
+  return [{ title: "Lume Network – Desire Map" }];
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -93,7 +93,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-heading-1">Desire Wall</h1>
+          <h1 className="text-heading-1">Desire Map</h1>
           <p className="mt-1 max-w-2xl text-ink">
             Post what you wish the network would explore, +1 the wishes you share, and draw arrows between
             related ones. Popular desires grow, and any member can turn one into a Salon.

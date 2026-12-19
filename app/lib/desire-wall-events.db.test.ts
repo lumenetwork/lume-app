@@ -8,7 +8,7 @@ import { connectTestDb, testDbReachable } from "./test-db";
 
 const describeDb = (await testDbReachable()) ? describe : describe.skip;
 
-describeDb("Desire Wall and events against Postgres (M6, M7)", () => {
+describeDb("Desire Map and events against Postgres (M6, M7)", () => {
   const { inRolledBackTransaction } = connectTestDb();
 
   async function member(tx: Db, email: string, status = "active") {

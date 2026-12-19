@@ -33,7 +33,7 @@ export type DesireWallCanvasProps = {
 };
 
 /**
- * The Desire Wall's pan-and-zoom canvas (DES-1..3), reused wherever a wall appears (Whiteboard
+ * The Desire Map's pan-and-zoom canvas (DES-1..3), reused wherever a wall appears (Whiteboard
  * Mode, M10). Drag the background to pan, scroll or use the buttons to zoom, drag your own notes to
  * move them (saved when dropped), and click a note to open its drawer.
  */
@@ -180,7 +180,7 @@ export function DesireWallCanvas({
         ref={container}
         onPointerDown={startPan}
         className="relative h-[70vh] min-h-[420px] cursor-move touch-none overflow-hidden border border-border-subtle bg-surface-alt"
-        aria-label="Desire Wall canvas"
+        aria-label="Desire Map canvas"
         data-testid="desire-wall-canvas"
       >
         <div

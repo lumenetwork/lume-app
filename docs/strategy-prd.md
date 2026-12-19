@@ -21,7 +21,7 @@ Support practitioners, researchers, and curious peers with a deep interest in ad
 - **Holding expertise lightly:** Lume is neither a school teaching settled answers nor an arena for experts to debate superiority. It is a welcoming inquiry space where peers bring curiosity, hold models lightly, and let their ideas and practices be stretched on their growing edges.
 - **Four core platform pillars:**
   1. **To see ourselves & connect** — rich member profiles, a warm directory, and a living relationship and circle map.
-  2. **To self-organize** — low-friction sociocratic Circles, customizable Circle pages, a visual Desire Wall, and member-hosted Salons, local chapters, and practice groups.
+  2. **To self-organize** — low-friction sociocratic Circles, customizable Circle pages, a visual Desire Map, and member-hosted Salons, local chapters, and practice groups.
   3. **To make decisions & evaluate results** — transparent sociocratic agendas, consent-based decision logs, and scheduled decision review and resurfacing dates.
   4. **To act as collective memory & a knowledge resource** — a searchable Learning Commons uniting resources, Bunny Stream salon recordings, clickable timestamped transcripts, and dual public/private podcasts.
 - **Operational ethos:** Simplicity, accessibility, customizability, minimal tool sprawl, and sustainable charity operating costs (roughly \$20–\$50/month baseline across Cloudflare Workers Paid, Postmark, Bunny Stream, and Cloudflare R2/Supabase).
@@ -35,7 +35,7 @@ flowchart LR
   auth --> profile["Profile, Survey & Preferences"]
   profile --> dash["Dashboard & Community Feed"]
   dash --> dir["Directory, Network Map & Matching"]
-  dash --> desires["Desire Wall (Whiteboard Canvas)"]
+  dash --> desires["Desire Map (Whiteboard Canvas)"]
   dash --> circles["Circles Map & BlockNote Circle Zones"]
   circles --> gov["Meetings, Agendas & Decision Logs"]
   circles --> commons["Learning Commons, Bunny Video & Podcasts"]
@@ -56,7 +56,7 @@ Lume operates sociocratically with **Members** rather than a Stewards/Partners s
 | **Public Visitor** | Anyone without a session | Views public website pages, listens to the Public Salon Podcast (`/podcast.xml`), submits Contact inquiries, applies to join, redeems a member invite link, or claims a legacy account. | No access to member routes, directory, or member-only media. |
 | **Applicant (`pending`)** | Visitor who submitted a cold public application | Sees a pending-approval screen until an Admin approves or declines. | Cannot browse members, circles, or events. |
 | **Alumni / Unclaimed (`user_archive`)** | Roughly 900 historical members from the legacy SQL export and SumApp | No active session until claimed. Email, street address, and raw contact details stay strictly **Admin-only**. Never listed in the Member Directory. | Historical members with imported SumApp connections may appear on the **Network Map** under an optional **Alumni / Past Members** toggle (name and historical connection edges only, zero private contact details) and upgrade in-place to active **Member** nodes upon claiming. |
-| **Member (`active`)** | Claimed archive members, invite-link signups, and approved applicants | Full member access: edit profile/survey and privacy preferences, browse Directory & Network Map, message peers, post/vote/link on the Desire Wall, join or **create any Circle** via the Setup Wizard, RSVP to or host Events/Salons, contribute to meeting agendas, and browse/upload to the Learning Commons. | Primary day-one role. |
+| **Member (`active`)** | Claimed archive members, invite-link signups, and approved applicants | Full member access: edit profile/survey and privacy preferences, browse Directory & Network Map, message peers, post/vote/link on the Desire Map, join or **create any Circle** via the Setup Wizard, RSVP to or host Events/Salons, contribute to meeting agendas, and browse/upload to the Learning Commons. | Primary day-one role. |
 | **Circle Lead** | Member stewarding a specific Circle | Member capabilities plus edit rights over that Circle's BlockNote widget page, membership join policy (auto-join vs. approval), Circle chat visibility, and Circle meeting/decision logs. | Any active member who creates a Circle starts as its Circle Lead and may add co-leads. |
 | **Admin** | Platform stewards/operators | Full access inside `/admin`: approves/rejects applicants, manages active users, `user_archive`, and roles (with audit reasons), edits profile/survey schema and public site content, sends Postmark broadcast campaigns, views analytics, and reads/replies in the Admin-only Shared Email Inbox. | Admins can grant Admin to any active member and remove it from any Admin except the last active one; all role removals record a reason and actor. |
 | **Tech Steward** | Infrastructure/repo stewards | Process role holding GitHub `lumenetwork` org, Cloudflare, Supabase, Postmark, and Bunny secrets, migrations, and deploys; may also coordinate as a Circle inside the app. | Not granted by an in-app database flag alone. |
@@ -97,7 +97,7 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 | **4. Profiles, Survey Builder & Preferences** | TS/UI Port + Reuse | `CHSF Platform`, `limicon-app` | Port CHSF's schema-driven `survey_questions` / `survey_options` / `profile_answers` + inline Admin question editor + org affiliation UI; reuse `limicon-app` privacy toggles. |
 | **5. Directory, Network Map & Matching** | Direct TS/SVG Port | `CHSF Platform` | Port `network-map-layout.ts`, `network-map-config.ts`, `connections.ts`, `region-aliases.ts`, and `matching.ts` (`d3-force` golden-angle spiral, Louvain clustering, backbone filter, ambient float, inline SVG). Add Alumni & Org filter toggles. |
 | **6. Dashboard & Community Feed** | UX Port + New | `stewards-platform-staging` | Port WEAll's Bento dashboard shell; build Welcome 3 Recent Members greeting card, Admin-pinned pulse questions, community wall/polls, and Phase 4 Smart Query Bar. |
-| **7. Desire Wall (Wishing Canvas)** | Build from Scratch | *(data cues: `is-app` Wishes)* | Spatial pan/zoom sticky-note whiteboard: `+1` scaling, drag-to-connect arrows, expand comments drawer, cluster-to-Salon/Circle promotion, and Circle Whiteboard Mode. |
+| **7. Desire Map (Wishing Canvas)** | Build from Scratch | *(data cues: `is-app` Wishes)* | Spatial pan/zoom sticky-note whiteboard: `+1` scaling, drag-to-connect arrows, expand comments drawer, cluster-to-Salon/Circle promotion, and Circle Whiteboard Mode. |
 | **8. Circles, Circles Map & Widget Editor** | React/TS Port + UX Port | `CHSF Platform`, `stewards-platform-staging` | Port WEAll's Circles Map (`sociocracy`) + Guided Circle Setup Wizard, paired with CHSF's BlockNote (**MPL-2.0 core only**, custom `columns`/`column` blocks, 30s locks, `page_versions`) and live Circle widgets. |
 | **9. Messaging, Group Chats & Forum** | Direct Reuse + New | `limicon-app` | Direct reuse of `limicon-app` `chats.server.ts` (1:1 DMs private from Admins + group/circle chats + reactions); add threaded Forum supporting migrated posts and Whiteboard Mode. |
 | **10. Calendar, Salons & Events** | Direct Reuse + Port | `limicon-app`, `CHSF Platform` | Reuse `limicon-app` 3-view timezone-aware calendar, RSVPs, My Schedule, and ICS feeds (`calendar.ts`, `ics.ts`); add open member event creation and Cross-Posted / External Event flag. |
@@ -137,7 +137,7 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 - **ONB-1 Resumable multi-step flow:**
   1. Profile (pre-filled for claimed `user_archive` accounts). The Adult-Development Survey isn't part of onboarding; members answer it in profile settings.
   2. Member Introduction (writes an introductory paragraph and auto-posts a thread to the **Member Introductions** forum category).
-  3. Optional lightweight welcome tour pointing to the Directory, Network Map, Desire Wall, and Circles.
+  3. Optional lightweight welcome tour pointing to the Directory, Network Map, Desire Map, and Circles.
 - **ONB-2 Zero payment friction at launch:** Onboarding contains **no** payment step, tier selector, or PayPal/Stripe messaging (the legacy PayPal placeholder on `/sign-up` is removed). Every activated member receives a complimentary 1-year active membership term.
 
 ### 4.3 Legacy Data & Media Migration (`MIG`)
@@ -186,7 +186,7 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 - **NET-5 Optional Organization nodes toggle:** A filter toggle (**Show Organizations**) activates Organization nodes on the map alongside person-to-organization edges.
 - **NET-6 Tag, Circle & place filtering:** Filter/highlight nodes by survey tags (e.g., *STAGES*, *Action Inquiry*), Circle, or geographic region.
 - **MAT-1 Deterministic peer matching (`CHSF` port):** Computes ranked affinity scores across shared lineages, complementary offers/seeking tags, and Circle overlaps, surfacing *"Peers exploring similar inquiries"* and *"Potential collaborators"* on Connect and Dashboard.
-- **MAT-2 Semantic match enrichment (Phase 4):** Combines profile essays, Desire Wall entries, and Commons contributions via `pgvector` similarity for richer discovery.
+- **MAT-2 Semantic match enrichment (Phase 4):** Combines profile essays, Desire Map entries, and Commons contributions via `pgvector` similarity for richer discovery.
 
 ### 4.6 Dashboard & Blended Community Feed (`DSH`)
 
@@ -196,7 +196,7 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 - **DSH-4 Community wall & inline polls:** A unified community feed for brief reflections, salon feelers, and lightweight polls alongside notifications.
 - **DSH-5 Smart Community Query Bar (Phase 4):** Text and voice-input prompt box mediating natural-language queries over directory profiles, wishes, and Commons transcripts (e.g., *"Show me members who joined in the last year working with developmental coaching"* or *"Drop a desire onto the wall"*).
 
-### 4.7 Desire Wall — Spatial Wishing & Salon Incubation (`DES`)
+### 4.7 Desire Map — Spatial Wishing & Salon Incubation (`DES`)
 
 - **DES-1 Visual sticky-note canvas (`/desires`):** Interactive pan/zoom whiteboard where members post wishes, curiosities, and desired Lume offerings or Salon topics as sticky notes (title, brief description, optional category/color). Designed to surface collective energy visually rather than as a linear reply thread.
 - **DES-2 One-click `+1` resonance & visual scaling:** Members click **"I want this too (`+1`)"** on any sticky note; card size and visual prominence scale proportionally with `+1` count so high-energy desires stand out at a glance.
@@ -282,7 +282,7 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 - **ADM-1 Applications & member onboarding queue:** Review cold public applications, inspect answers, and approve/decline in one click with automated Postmark notification.
 - **ADM-2 People & `user_archive` manager:** Search across active members and all ~900 `user_archive` rows, send or batch-trigger account-claim invitations, edit sociocratic roles (with audit log), deactivate/reactivate accounts, and export CSVs.
 - **ADM-3 Schema & content controls:** Links into the inline Profile Survey builder, public/Circle page version histories, lock takeover controls, and Code of Conduct moderation reports.
-- **ADM-4 Platform analytics:** Tracks archive claim conversion, active monthly members, Circle engagement, event RSVPs, Desire Wall momentum, and Learning Commons / video views.
+- **ADM-4 Platform analytics:** Tracks archive claim conversion, active monthly members, Circle engagement, event RSVPs, Desire Map momentum, and Learning Commons / video views.
 - **EML-1 Postmark multi-stream setup (`limicon-app` port):** Single Postmark server on verified `lumenetwork.org` (DKIM + Return-Path CNAME in Cloudflare DNS alongside Google Workspace MX records from [`config-dns.md`](config-dns.md)), isolated across three streams:
   1. `outbound` (Transactional default — Supabase Auth SMTP sign-in email, plus claim links, approvals, event updates/cancellations and the Contact form)
   2. `notifications-stream` (Transactional opt-in — offline DMs, `@mentions`, desire-to-salon alerts, decision reviews)
@@ -325,9 +325,9 @@ All tables live in Supabase Postgres with UUID primary keys, UTC `timestamptz` t
   - 3-path Auth & Onboarding: Returning Member Account Claiming, Member Invite Links, Cold Application + Admin Approval Queue (no payment UI).
   - Schema-driven Profiles & Adult-Development Survey + inline Admin question editor + private address storage.
   - Friendly Active-Member Directory (with Org toggle) + CHSF Force-Directed Network Map (pre-populated SumApp edges + Alumni & Org toggles) + Member Matching v1.
-  - Spatial Desire Wall (`/desires` sticky notes, `+1` scaling, drag arrows, expand comments, schedule-to-event).
+  - Spatial Desire Map (`/desires` sticky notes, `+1` scaling, drag arrows, expand comments, schedule-to-event).
   - Timezone-aware Calendar & Events (open creation, Cross-Posted / External flag, RSVPs, ICS feeds) + Admin Console v1 + Postmark Broadcast Campaigns (retiring Mailchimp).
-- **Exit Criteria:** Returning members claim accounts in under 2 minutes with historical connections intact, browse active peers on the Directory & Network Map, post/vote on the Desire Wall, RSVP to Salons, and Admins send Postmark campaigns without Mailchimp.
+- **Exit Criteria:** Returning members claim accounts in under 2 minutes with historical connections intact, browse active peers on the Directory & Network Map, post/vote on the Desire Map, RSVP to Salons, and Admins send Postmark campaigns without Mailchimp.
 
 ### Phase 2 — Self-Organizing, Circles & Sociocratic Governance
 - **Scope:**

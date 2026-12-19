@@ -30,7 +30,7 @@ const navItems = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/directory", label: "Directory" },
   { to: "/network", label: "Network map" },
-  { to: "/desires", label: "Desire Wall" },
+  { to: "/desires", label: "Desire Map" },
   // Event pages belong to the calendar, so it stays current on them too.
   { to: "/calendar", label: "Calendar", alsoCurrentUnder: "/events" },
   { to: "/invites", label: "Invite a peer" },

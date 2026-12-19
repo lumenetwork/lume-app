@@ -174,7 +174,7 @@ const notFound: MutationResult = { ok: false, status: 404, error: "That desire w
 const forbidden: MutationResult = { ok: false, status: 403, error: "Only the note's author or an Admin can do that." };
 
 /**
- * Applies one Desire Wall change for `viewer`, checking the specific note: it must be on the global
+ * Applies one Desire Map change for `viewer`, checking the specific note: it must be on the global
  * wall and not archived; moving, editing and archiving need its author or an Admin.
  */
 export async function applyDesireWallMutation(

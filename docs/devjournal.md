@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-18 | James (with Opus 5.5) | The Desire Wall is now the Desire Map
+
+Members see "Desire Map" everywhere the Desire Wall was named. The code keeps its names: `/desires`, `desire-wall.ts`, the `desires` tables and `DES-*` requirements.
+
 ## 2026-12-18 | James (with Opus 5.5) | Month flips are instant; the members layout skips query-only reloads
 
 The Monthly view loads its neighbouring months in the background (`clientLoader` in `calendar.tsx`), each used once within a minute. The members layout's loader no longer reruns when only the query string changes without a form post, so don't put anything there that depends on a page's query.

@@ -1,5 +1,5 @@
 /**
- * The Desire Wall's rules (DES-1..6): note sizes from +1 counts, canvas bounds, link validation,
+ * The Desire Map's rules (DES-1..6): note sizes from +1 counts, canvas bounds, link validation,
  * arrow geometry, and parsing of the wall's form posts. Pure, so the canvas and the server agree.
  */
 
@@ -168,7 +168,7 @@ function optionalNumber(form: FormData, key: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** Parses one of the Desire Wall's form posts, by its `intent`. */
+/** Parses one of the Desire Map's form posts, by its `intent`. */
 export function parseDesireWallForm(form: FormData): Parsed {
   const intent = text(form, "intent");
   const desireId = text(form, "desireId");
@@ -234,6 +234,6 @@ export function parseDesireWallForm(form: FormData): Parsed {
       return { ok: true, value: { intent, commentId } };
     }
     default:
-      return { ok: false, error: "Unknown Desire Wall action." };
+      return { ok: false, error: "Unknown Desire Map action." };
   }
 }
