@@ -129,6 +129,19 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="panel p-6">
+          <h2 className="text-heading-3">Desire Map</h2>
+          <p className="mt-2 text-sm text-ink">
+            Post what you wish the network would explore, +1 the wishes you share, and draw arrows
+            between related ones. Desires can turn into Salons.
+          </p>
+          <p className="mt-4">
+            <Link to="/desires" draggable={false} className="btn">
+              Open Desire Map
+            </Link>
+          </p>
+        </section>
+
+        <section className="panel p-6">
           <h2 className="text-heading-3">Invite a peer</h2>
           <p className="mt-2 text-sm text-ink">
             Members you invite receive a personal sign-up link that activates their account right

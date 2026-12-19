@@ -32,7 +32,7 @@ export function VoteButton({ note, compact = false }: { note: DesireNote; compac
           voted ? "border-accent bg-accent text-white" : "border-ink/30 bg-surface/70 text-ink hover:border-accent"
         }`}
       >
-        +1 · {votes}
+        +1: {votes}
       </button>
     </fetcher.Form>
   );
