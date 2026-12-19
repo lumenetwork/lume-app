@@ -103,7 +103,7 @@ export function DesireDetailDrawer({
   return (
     <aside
       aria-label="Desire details"
-      className="w-full shrink-0 space-y-5 bg-surface-alt p-5 lg:w-[360px]"
+      className="w-full shrink-0 space-y-5 panel p-5 lg:w-[360px]"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -195,7 +195,7 @@ export function DesireDetailDrawer({
         <h3 className="text-sm font-semibold text-ink">Comments ({detail.comments.length})</h3>
         <ul className="space-y-3">
           {detail.comments.map((c) => (
-            <li key={c.id} className="bg-surface-alt/60 p-2.5 text-sm">
+            <li key={c.id} className="rounded-box bg-surface-alt/60 p-2.5 text-sm">
               <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                 <span><Link to={`/members/${c.authorId}`}>{c.authorName}</Link> · {formatDate(c.createdAt)}</span>
                 {(viewer.isAdmin || c.authorId === viewer.id) && (

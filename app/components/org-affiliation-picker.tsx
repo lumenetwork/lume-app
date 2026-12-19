@@ -108,7 +108,7 @@ export function OrgAffiliationPicker({
           {selected.map((item, idx) => (
             <div
               key={item.organizationId}
-              className="border border-border-subtle bg-surface-alt p-3"
+              className="border border-border-subtle panel p-3"
             >
               <input type="hidden" name="affiliationOrgId" value={item.organizationId} />
               <div className="flex items-center justify-between gap-2">
@@ -199,7 +199,7 @@ export function OrgAffiliationPicker({
       </div>
 
       {showCreate && (
-        <div className="space-y-3 border border-border-subtle bg-surface-alt p-4">
+        <div className="space-y-3 border border-border-subtle panel p-4">
           <p className="text-subhead">Add a new organization</p>
           {orgFetcher.data?.createOrgError && (
             <p role="alert" className="field-error">

@@ -35,7 +35,7 @@ export function EventForm({
   const [crosspost, setCrosspost] = useState(fields.isExternalCrosspost);
 
   return (
-    <Form method="post" className="space-y-5 bg-surface-alt p-6" noValidate>
+    <Form method="post" className="space-y-5 panel p-6" noValidate>
       <input type="hidden" name="originDesireIds" value={originDesires.map((d) => d.id).join(",")} />
       {originDesires.length > 0 && (
         <div className="border border-accent/20 bg-accent/5 p-3 text-sm">

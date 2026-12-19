@@ -22,7 +22,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 function Section({ title, empty, children }: { title: string; empty: boolean; children: React.ReactNode }) {
   if (empty) return null;
   return (
-    <section className="bg-surface-alt p-6">
+    <section className="panel p-6">
       <h2 className="text-heading-3">{title}</h2>
       <ul className="mt-4 divide-y divide-border-subtle">{children}</ul>
     </section>
@@ -35,7 +35,7 @@ export default function ActivityHistory({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-8">
-      <section className="bg-surface-alt p-8">
+      <section className="panel p-8">
         <h1 className="text-heading-1">Your history</h1>
         <p className="mt-2 text-ink">
           What you did in Lume before the relaunch, now attached to your profile.
@@ -47,7 +47,7 @@ export default function ActivityHistory({ loaderData }: Route.ComponentProps) {
       </section>
 
       {nothing && (
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <p className="text-sm text-ink">We didn&rsquo;t find posts, events or connections to bring over.</p>
         </section>
       )}

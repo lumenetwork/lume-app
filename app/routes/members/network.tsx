@@ -195,7 +195,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
         </p>
       )}
 
-      <div className="grid gap-3 bg-surface-alt p-4 md:grid-cols-3">
+      <div className="grid gap-3 panel p-4 md:grid-cols-3">
         <input
           type="search"
           value={query}
@@ -272,7 +272,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
 
         <aside
           aria-label="Selected network node details"
-          className="h-fit space-y-4 bg-surface-alt p-5"
+          className="h-fit space-y-4 panel p-5"
         >
           {!selectedNode ? (
             <p className="text-sm text-ink-muted">Click any node on the map to inspect its connections.</p>
@@ -299,7 +299,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
               )}
 
               {selectedNode.nodeKind === "alumni" && (
-                <p className="bg-surface-alt px-3 py-2 text-xs text-ink-muted">
+                <p className="panel px-3 py-2 text-xs text-ink-muted">
                   Historical member from SumApp / archive records. Contact emails and addresses are
                   strictly hidden until they claim their Lume account.
                 </p>

@@ -56,7 +56,7 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
 
   return (
     <div className="space-y-8">
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h1 className="text-heading-1">Invite a peer to Lume</h1>
         <p className="mt-2 text-sm text-ink">
           Share a single-use invitation link. Anyone joining with your link activates immediately
@@ -64,7 +64,7 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
         </p>
 
         {createdCode && (
-          <div role="status" className="mt-4 border border-accent/40 bg-surface-alt p-4">
+          <div role="status" className="mt-4 border border-accent/40 panel p-4">
             <p className="text-sm font-medium text-ink">Invitation created:</p>
             <p className="mt-1 font-mono text-sm break-all">
               {loaderData.origin}/join?invite={createdCode}
@@ -110,7 +110,7 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
         </Form>
       </section>
 
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h2 className="text-heading-3">Your invitations</h2>
         {loaderData.invites.length === 0 ? (
           <p className="mt-3 text-sm text-ink-muted">You haven’t created any invitations yet.</p>

@@ -96,7 +96,7 @@ export function PhotoCropper({
     <dialog
       ref={dialog}
       aria-labelledby={`${id}-title`}
-      className="m-auto w-[min(26rem,calc(100%-2rem))] bg-surface-alt p-5 text-ink backdrop:bg-black/60"
+      className="m-auto w-[min(26rem,calc(100%-2rem))] panel p-5 text-ink backdrop:bg-black/60"
       onCancel={(event) => {
         event.preventDefault();
         close(null);

@@ -129,7 +129,7 @@ export function NetworkSvgMap({
   const simById = new Map(layoutResult.nodes.map((n) => [n.id, n]));
 
   return (
-    <div className="relative overflow-hidden border border-border-subtle bg-surface-alt">
+    <div className="panel relative overflow-hidden border border-border-subtle">
       <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 border border-border-subtle bg-surface/95 p-1 ">
         <button
           type="button"

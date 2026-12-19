@@ -214,7 +214,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
         </p>
       )}
 
-      <div className="grid gap-3 bg-surface-alt p-4 md:grid-cols-[1fr_260px]">
+      <div className="grid gap-3 panel p-4 md:grid-cols-[1fr_260px]">
         <input
           type="search"
           value={query}
@@ -239,7 +239,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
       </div>
 
       {activeRecommendations.length > 0 && viewMode === "members" && (
-        <section className="border border-border-subtle bg-surface-alt p-5">
+        <section className="border border-border-subtle panel p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-heading-3">
               {topicMatches.length > 0
@@ -295,7 +295,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
         <div>
           {viewMode === "members" ? (
             filteredMembers.length === 0 ? (
-              <p className="bg-surface-alt p-6 text-sm text-ink-muted">
+              <p className="panel p-6 text-sm text-ink-muted">
                 No active members match that filter.
               </p>
             ) : (
@@ -379,13 +379,13 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
               </div>
             )
           ) : filteredOrgs.length === 0 ? (
-            <p className="bg-surface-alt p-6 text-sm text-ink-muted">
+            <p className="panel p-6 text-sm text-ink-muted">
               No affiliated organizations match your search yet.
             </p>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {filteredOrgs.map((org) => (
-                <article key={org.id} className="bg-surface-alt p-5">
+                <article key={org.id} className="panel p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="text-heading-3">{org.name}</h2>
@@ -436,7 +436,7 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
         {selectedMember && (
           <aside
             aria-label="Member details"
-            className="h-fit space-y-4 bg-surface-alt p-5 lg:sticky lg:top-6"
+            className="h-fit space-y-4 panel p-5 lg:sticky lg:top-6"
           >
             <div className="flex items-start justify-between gap-2">
               <div>

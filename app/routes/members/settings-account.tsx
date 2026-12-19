@@ -111,7 +111,7 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
         <span className="bg-accent px-3 py-1.5 text-white">Privacy &amp; Account</span>
       </div>
 
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h1 className="text-heading-1">Account & email preferences</h1>
         <p className="mt-2 text-sm text-ink-muted">Signed in as {loaderData.email}</p>
 

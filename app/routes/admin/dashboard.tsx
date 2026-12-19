@@ -23,7 +23,7 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-8">
-      <section className="bg-surface-alt p-8">
+      <section className="panel p-8">
         <h1 className="text-heading-1">Admin</h1>
         <p className="mt-2 text-ink">Review membership applications and keep an eye on who's joining.</p>
         <p className="mt-4 flex flex-wrap gap-3">
@@ -37,7 +37,7 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
       </section>
 
       <div className="grid gap-6 md:grid-cols-3">
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <h2 className="text-heading-3">Applications waiting</h2>
           <p className="mt-2 text-heading-1">{counts.pendingApplications}</p>
           <p className="mt-4">
@@ -46,17 +46,17 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
             </Link>
           </p>
         </section>
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <h2 className="text-heading-3">Active members</h2>
           <p className="mt-2 text-heading-1">{counts.activeMembers}</p>
         </section>
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <h2 className="text-heading-3">Joined in the last 30 days</h2>
           <p className="mt-2 text-heading-1">{counts.joinedLast30Days}</p>
         </section>
       </div>
 
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h2 className="text-heading-3">Contact form messages</h2>
         <p className="mt-2 text-sm text-ink">
           The newest messages from the public Contact page. Each is also emailed to the team; one marked

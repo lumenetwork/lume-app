@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-19 | James (with Opus 5.5) | Members' app boxes are lavender panels with 5px corners
+
+`surface-alt` is now a pale lavender. Put a page's sections, forms and lists in `.panel` (surface-alt with 5px corners) rather than `bg-surface-alt`; cards, notices, fields and calendar events take the same `rounded-box` corners.
+
 ## 2026-12-19 | James (with Opus 5.5) | The app now serves lumenetwork.org
 
 `lumenetwork.org` and `www` are Custom Domains of `lume-app`, set in the dashboard, so keep `routes` out of `wrangler.jsonc`. Supabase's Site URL and Postmark's webhooks use lumenetwork.org; workers.dev still serves the app. The old WordPress site stays reachable by IP until its hosting ends (`config-dns.md`).

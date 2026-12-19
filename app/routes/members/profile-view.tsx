@@ -39,7 +39,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
 
   return (
     <div className="space-y-6">
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="flex flex-wrap items-start gap-5">
             {member.avatarR2Key ? (
@@ -149,7 +149,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
       {tab === "about" && (
         <div className="space-y-6">
           {member.introduction && (
-            <section className="bg-surface-alt p-6">
+            <section className="panel p-6">
               <h2 className="text-heading-3">Introduction</h2>
               <p className="mt-2 whitespace-pre-line text-ink">{member.introduction}</p>
             </section>
@@ -158,7 +158,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
           {member.surveySections.map((section) => (
             <section
               key={section.questionId}
-              className="bg-surface-alt p-6"
+              className="panel p-6"
             >
               <h2 className="text-heading-3">{section.label}</h2>
               {section.selectedValues.length > 0 && (
@@ -185,7 +185,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
           ))}
 
           {!member.introduction && member.surveySections.length === 0 && (
-            <section className="bg-surface-alt p-6 text-sm text-ink-muted">
+            <section className="panel p-6 text-sm text-ink-muted">
               No additional profile details shared yet.
             </section>
           )}
@@ -193,7 +193,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
       )}
 
       {tab === "activity" && (
-        <section className="space-y-4 bg-surface-alt p-6">
+        <section className="space-y-4 panel p-6">
           <h2 className="text-heading-3">Circles &amp; Activity</h2>
           <p className="text-sm text-ink-muted">
             Participant in the Lume Network General Circle.
@@ -223,7 +223,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
       )}
 
       {tab === "desires" && (
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <h2 className="text-heading-3">Desires / Wishes</h2>
           {desires.length ? (
             <ul className="mt-3 divide-y divide-border-subtle">

@@ -170,7 +170,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
   const stepIndex = step === "profile" ? 1 : 2;
 
   return (
-    <div className="mx-auto max-w-2xl bg-surface-alt p-8">
+    <div className="mx-auto max-w-2xl panel p-8">
       <p className="text-subhead text-accent">
         {returning ? "Welcome back to Lume" : "Welcome to Lume"} · Step {stepIndex} of 2
       </p>

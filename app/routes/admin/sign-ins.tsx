@@ -119,7 +119,7 @@ export default function AdminSignIns({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-8">
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h1 className="text-heading-1">Sign-in activity</h1>
         <p className="mt-2 text-sm text-ink">
           Every sign-in email sent or refused, each sign-in by link, code or Google, each archive
@@ -127,7 +127,7 @@ export default function AdminSignIns({ loaderData }: Route.ComponentProps) {
         </p>
       </section>
 
-      <section className="space-y-4 bg-surface-alt p-6">
+      <section className="space-y-4 panel p-6">
         {/* A key per filter, so going back to an earlier one shows its own values. */}
         <Form
           method="get"

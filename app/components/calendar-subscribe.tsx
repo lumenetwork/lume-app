@@ -40,7 +40,7 @@ export function CalendarSubscribe({ origin, token }: { origin: string; token: st
   const mine = `${origin}/calendar/my/${token}.ics`;
 
   return (
-    <details className="bg-surface-alt p-4">
+    <details className="panel p-4">
       <summary className="cursor-pointer font-semibold text-ink">Subscribe in your calendar app</summary>
       <div className="mt-3 space-y-4 text-sm text-ink">
         <p>

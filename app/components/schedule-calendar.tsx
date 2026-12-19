@@ -54,7 +54,7 @@ function blockClass(event: CalendarEvent) {
 }
 
 function ListView({ placed }: { placed: Placed[] }) {
-  if (!placed.length) return <p className="bg-surface-alt p-6 text-ink-muted">No upcoming events here yet.</p>;
+  if (!placed.length) return <p className="panel p-6 text-ink-muted">No upcoming events here yet.</p>;
   const days = new Map<string, Placed[]>();
   for (const p of placed) days.set(p.date, [...(days.get(p.date) ?? []), p]);
   return (
@@ -62,7 +62,7 @@ function ListView({ placed }: { placed: Placed[] }) {
       {[...days].map(([date, items]) => (
         <section key={date}>
           <h3 className="mb-2 text-subhead">{formatDay(date)}</h3>
-          <ul className="divide-y divide-border-subtle bg-surface-alt">
+          <ul className="panel divide-y divide-border-subtle">
             {items.map(({ event, time }) => (
               <li key={event.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3">
                 <span className="w-20 shrink-0 text-sm font-medium text-ink">{formatClock(time)}</span>
@@ -91,7 +91,7 @@ function MonthView({ placed, date, today }: { placed: Placed[]; date: string; to
   for (const p of placed) byDay.set(p.date, [...(byDay.get(p.date) ?? []), p]);
   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return (
-    <div className="overflow-x-auto bg-surface-alt">
+    <div className="panel overflow-x-auto">
       <div className="grid min-w-[640px] grid-cols-7">
         {weekdays.map((d) => (
           <div key={d} className="border-b border-border-subtle py-2 text-center text-xs font-semibold text-ink-muted">{d}</div>
@@ -108,8 +108,8 @@ function MonthView({ placed, date, today }: { placed: Placed[]; date: string; to
               <ul className="space-y-1">
                 {items.slice(0, 3).map(({ event, time }) => (
                   // White beneath each chip, so today's stripes don't show through translucent fills.
-                  <li key={event.id} className="bg-surface">
-                    <Link to={`/events/${event.id}`} className={`block truncate border px-1 py-0.5 text-[11px] no-underline ${blockClass(event)}`} title={event.title}>
+                  <li key={event.id} className="rounded-box bg-surface">
+                    <Link to={`/events/${event.id}`} className={`block truncate rounded-box border px-1 py-0.5 text-[11px] no-underline ${blockClass(event)}`} title={event.title}>
                       {formatClock(time)} {event.title}
                     </Link>
                   </li>

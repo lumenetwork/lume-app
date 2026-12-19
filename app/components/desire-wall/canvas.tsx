@@ -179,7 +179,7 @@ export function DesireWallCanvas({
       <div
         ref={container}
         onPointerDown={startPan}
-        className="relative h-[70vh] min-h-[420px] cursor-move touch-none overflow-hidden border border-border-subtle bg-surface-alt"
+        className="relative h-[70vh] min-h-[420px] cursor-move touch-none overflow-hidden panel border border-border-subtle"
         aria-label="Desire Map canvas"
         data-testid="desire-wall-canvas"
       >

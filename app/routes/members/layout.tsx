@@ -39,7 +39,7 @@ const navItems = [
 ] as const;
 
 /** The members' app shell: the logo, the members' navigation and account actions on a hairline
- * rule, over pages on a white surface whose panels use surface-alt. `design-system` gives every
+ * rule, over pages on a white surface whose sections sit in `.panel` boxes. `design-system` gives every
  * page inside it the design system's type and components (app.css). */
 export default function MembersLayout({ loaderData }: Route.ComponentProps) {
   const location = useLocation();

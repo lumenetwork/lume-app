@@ -110,7 +110,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
       </div>
 
       {composing && (
-        <createFetcher.Form method="post" ref={createForm} className="max-w-xl space-y-3 bg-surface-alt p-5">
+        <createFetcher.Form method="post" ref={createForm} className="max-w-xl space-y-3 panel p-5">
           <input type="hidden" name="intent" value="create" />
           <input type="hidden" name="posX" value={landing.x} />
           <input type="hidden" name="posY" value={landing.y} />

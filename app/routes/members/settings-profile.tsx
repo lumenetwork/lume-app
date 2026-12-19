@@ -202,7 +202,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
         <PhotoCropper file={cropFile} shape="circle" onDone={(f) => void uploadCroppedAvatar(f)} />
       )}
 
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h1 className="text-heading-1">Your member profile</h1>
         <p className="mt-1 text-sm text-ink-muted">
           Shared with active members in the Directory and on your profile page.
@@ -470,7 +470,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
         </Form>
       </section>
 
-      <section className="border border-border-subtle bg-surface-alt p-6">
+      <section className="border border-border-subtle panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-heading-2">Private mailing address</h2>
           <span className="tag tag-neutral">

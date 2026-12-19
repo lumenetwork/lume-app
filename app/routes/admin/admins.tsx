@@ -47,7 +47,7 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
 
   return (
     <div className="space-y-8">
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h1 className="text-heading-1">Admins</h1>
         <p className="mt-2 text-sm text-ink">
           Admins can review applications and grant or remove Admin. Lume always keeps at least one.
@@ -125,7 +125,7 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
         )}
       </section>
 
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h2 className="text-heading-3">Recent role changes</h2>
         {roleChanges.length === 0 ? (
           <p className="mt-3 text-sm text-ink-muted">No roles have been granted or removed yet.</p>

@@ -60,7 +60,7 @@ function count(n: number, one: string, many: string): string | null {
 export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
   return (
     <div className="space-y-8">
-      <section className="bg-surface-alt p-8">
+      <section className="panel p-8">
         <h1 className="text-heading-1">
           Welcome, {loaderData.displayName}
         </h1>
@@ -82,7 +82,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
       {loaderData.history && <HistoryCard history={loaderData.history} />}
 
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <h2 className="text-heading-3">Directory &amp; matching</h2>
           <p className="mt-2 text-sm text-ink">
             Browse active practitioners, filter by adult-development lineages or organizations, and
@@ -95,7 +95,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
           </p>
         </section>
 
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <h2 className="text-heading-3">Network Map</h2>
           <p className="mt-2 text-sm text-ink">
             Explore connections across Lume, log how you know peers (1–4 depth), and optionally
@@ -108,7 +108,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
           </p>
         </section>
 
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <h2 className="text-heading-3">Invite a peer</h2>
           <p className="mt-2 text-sm text-ink">
             Members you invite receive a personal sign-up link that activates their account right
@@ -121,7 +121,7 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
           </p>
         </section>
 
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <h2 className="text-heading-3">Profile &amp; preferences</h2>
           <p className="mt-2 text-sm text-ink">
             Update your bio, cropped avatar, Adult-Development Survey answers, organizations, and
@@ -157,7 +157,7 @@ function HistoryCard({ history }: { history: ActivityHistorySummary }) {
   const firstJoined = history.firstJoined ? `You first joined Lume in ${history.firstJoined}. ` : "";
 
   return (
-    <section className="bg-surface-alt p-6">
+    <section className="panel p-6">
       <h2 className="text-heading-3">Welcome back</h2>
       {items.length > 0 ? (
         <>

@@ -159,7 +159,7 @@ export function AdminSurveyBuilderPanel({
   errorMessage?: string | null;
 }) {
   return (
-    <section className="space-y-6 border-2 border-accent/40 bg-surface-alt p-6">
+    <section className="space-y-6 border-2 border-accent/40 panel p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-heading-2">Admin Survey Builder</h2>
@@ -171,7 +171,7 @@ export function AdminSurveyBuilderPanel({
       </div>
 
       {statusMessage && (
-        <p role="status" className="bg-surface-alt px-4 py-2 text-sm text-ink">
+        <p role="status" className="panel px-4 py-2 text-sm text-ink">
           {statusMessage}
         </p>
       )}

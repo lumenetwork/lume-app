@@ -66,7 +66,7 @@ export default function AdminApplications({ loaderData, actionData }: Route.Comp
 
   return (
     <div className="space-y-8">
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h1 className="text-heading-1">Membership applications</h1>
         <p className="mt-2 text-sm text-ink">
           Approving someone activates their account straight away, with a complimentary first year,
@@ -84,7 +84,7 @@ export default function AdminApplications({ loaderData, actionData }: Route.Comp
         )}
       </section>
 
-      <section className="bg-surface-alt p-6">
+      <section className="panel p-6">
         <h2 className="text-heading-3">Waiting for review ({loaderData.pending.length})</h2>
         {loaderData.pending.length === 0 ? (
           <p className="mt-3 text-sm text-ink-muted">No applications are waiting.</p>
@@ -145,7 +145,7 @@ export default function AdminApplications({ loaderData, actionData }: Route.Comp
       </section>
 
       {loaderData.reviewed.length > 0 && (
-        <section className="bg-surface-alt p-6">
+        <section className="panel p-6">
           <h2 className="text-heading-3">Recently reviewed</h2>
           <ul className="mt-4 divide-y divide-border-subtle">
             {loaderData.reviewed.map((app) => (
