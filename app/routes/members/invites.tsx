@@ -57,7 +57,7 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
   return (
     <div className="space-y-8">
       <section className="panel p-6">
-        <h1 className="text-heading-1">Invite a peer to Lume</h1>
+        <h1 className="text-heading-1">Invite a peer to Lume (untested)</h1>
         <p className="mt-2 text-sm text-ink">
           Share a single-use invitation link. Anyone joining with your link activates immediately
           and sees your welcome note.

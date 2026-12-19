@@ -43,7 +43,7 @@ const navItems = [
   // Event pages belong to the calendar, so it stays current on them too.
   { to: "/calendar", label: "Calendar", alsoCurrentUnder: "/events" },
   // The Network Map and the Desire Map, switched between by tabs on each.
-  { to: "/network", label: "Maps", alsoCurrentUnder: "/desires" },
+  { to: "/network", label: "Mapping", alsoCurrentUnder: "/desires" },
   { to: "/invites", label: "Invite" },
 ] as const;
 

@@ -5,7 +5,7 @@ const maps = [
   { to: "/desires", label: "Desire Map" },
 ] as const;
 
-/** Switches between the members' maps, which share the "Maps" navigation item. */
+/** Switches between the members' maps, which share the "Mapping" navigation item. */
 export function MapTabs() {
   return (
     <nav aria-label="Maps" className="flex flex-wrap gap-2">
