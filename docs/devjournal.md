@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-19 | James (with Opus 5.5) | Network updates are posted in code
+
+`/network-updates` lists dated video posts, newest first, and the dashboard's Updates panel shows the latest. To post one, add an entry at the top of `app/lib/network-updates.ts` and deploy. The page has no navigation link.
+
 ## 2026-12-19 | James (with Opus 5.5) | Members' app boxes are lavender panels with 5px corners
 
 `surface-alt` is now a pale lavender. Put a page's sections, forms and lists in `.panel` (surface-alt with 5px corners) rather than `bg-surface-alt`; cards, notices, fields and calendar events take the same `rounded-box` corners.

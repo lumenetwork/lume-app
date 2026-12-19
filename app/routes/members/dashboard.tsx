@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import { servicesContext } from "~/context";
 import { type ActivityHistorySummary, getActivityHistorySummary } from "~/lib/activity-history.server";
+import { formatUpdateDate, networkUpdates } from "~/lib/network-updates";
 import { getUserRoles } from "~/lib/roles.server";
 import { requireOnboardedMember } from "~/middleware/services.server";
 import type { Route } from "./+types/dashboard";
@@ -58,6 +59,7 @@ function count(n: number, one: string, many: string): string | null {
 }
 
 export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
+  const latestUpdate = networkUpdates[0];
   return (
     <div className="space-y-8">
       <section className="panel p-8">
@@ -82,6 +84,21 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
       {loaderData.history && <HistoryCard history={loaderData.history} />}
 
       <div className="grid gap-6 md:grid-cols-2">
+        {latestUpdate && (
+          <section className="panel p-6">
+            <h2 className="text-heading-3">Updates</h2>
+            <p className="mt-2 text-sm text-ink">
+              <span className="text-ink-muted">{formatUpdateDate(latestUpdate.date)}:</span>{" "}
+              {latestUpdate.title}
+            </p>
+            <p className="mt-4">
+              <Link to="/network-updates" draggable={false} className="btn">
+                See updates
+              </Link>
+            </p>
+          </section>
+        )}
+
         <section className="panel p-6">
           <h2 className="text-heading-3">Directory &amp; matching</h2>
           <p className="mt-2 text-sm text-ink">

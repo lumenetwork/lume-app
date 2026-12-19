@@ -17,6 +17,8 @@ export default [
     route("welcome", "routes/members/welcome.tsx", { id: "welcome-index" }),
     route("welcome/:step", "routes/members/welcome.tsx", { id: "welcome-step" }),
     route("dashboard", "routes/members/dashboard.tsx"),
+    // Reached from the dashboard, not the navigation.
+    route("network-updates", "routes/members/network-updates.tsx"),
     route("directory", "routes/members/directory.tsx"),
     route("network", "routes/members/network.tsx"),
     route("desires", "routes/members/desires.tsx"),
