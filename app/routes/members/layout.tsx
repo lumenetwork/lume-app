@@ -2,6 +2,7 @@ import { Form, Link, NavLink, Outlet, useLocation, type ShouldRevalidateFunction
 
 import { Logo } from "~/components/logo";
 import { servicesContext } from "~/context";
+import { mediaUrl } from "~/lib/media";
 import { requireActiveMember } from "~/middleware/services.server";
 import type { Route } from "./+types/layout";
 
@@ -9,15 +10,24 @@ export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];
 
 export async function loader({ context }: Route.LoaderArgs) {
   const services = context.get(servicesContext);
-  const access = await services.access();
+  const [access, [profile]] = await Promise.all([
+    services.access(),
+    services.db()<{ avatarR2Key: string | null; firstName: string; lastName: string }[]>`
+      select avatar_r2_key as "avatarR2Key", first_name as "firstName", last_name as "lastName"
+      from public.profiles
+      where id = ${services.viewer!.userId}
+    `,
+  ]);
   return {
     email: services.viewer?.email ?? "",
     isAdmin: access.isAdmin,
+    avatarSrc: profile?.avatarR2Key ? mediaUrl(profile.avatarR2Key) : null,
+    initials: (profile?.firstName[0] ?? "") + (profile?.lastName[0] ?? ""),
   };
 }
 
 /**
- * The shell's data (email, Admin) can't change when only the query string does, so a link within
+ * The shell's data (email, Admin, the member's photo) can't change when only the query string does, so a link within
  * one page, such as the calendar's next month, loads only that page's data. A form post still
  * reloads it. Middleware still checks the session on every request.
  */
@@ -33,10 +43,14 @@ const navItems = [
   { to: "/desires", label: "Desire Map" },
   // Event pages belong to the calendar, so it stays current on them too.
   { to: "/calendar", label: "Calendar", alsoCurrentUnder: "/events" },
-  { to: "/invites", label: "Invite a peer" },
-  { to: "/settings/profile", label: "My profile" },
-  { to: "/settings/account", label: "My settings" },
+  { to: "/invites", label: "Invite" },
 ] as const;
+
+/** A round link in the header's account actions, ringed in the accent colour on its own page. */
+const accountLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border no-underline hover:border-accent hover:text-accent ${
+    isActive ? "border-accent text-accent ring-2 ring-accent ring-offset-2" : "border-border-subtle text-ink"
+  }`;
 
 /** The members' app shell: the logo, the members' navigation and account actions on a hairline
  * rule, over pages on a white surface whose sections sit in `.panel` boxes. `design-system` gives every
@@ -57,9 +71,18 @@ export default function MembersLayout({ loaderData }: Route.ComponentProps) {
                 Admin
               </Link>
             )}
-            <Link to="/" className="font-medium text-ink no-underline hover:text-accent">
-              Public website
-            </Link>
+            <NavLink to="/settings/profile" aria-label="My profile" title="My profile" className={accountLinkClass}>
+              {loaderData.avatarSrc ? (
+                <img src={loaderData.avatarSrc} alt="" className="size-full object-cover" />
+              ) : (
+                <span aria-hidden className="grid size-full place-items-center bg-accent/15 text-xs font-bold text-ink">
+                  {loaderData.initials}
+                </span>
+              )}
+            </NavLink>
+            <NavLink to="/settings/account" aria-label="My settings" title="My settings" className={accountLinkClass}>
+              <GearIcon />
+            </NavLink>
             <Form method="post" action="/sign-out">
               <button type="submit" className="btn btn-secondary btn-sm">
                 Sign out
@@ -96,5 +119,15 @@ export default function MembersLayout({ loaderData }: Route.ComponentProps) {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+/** A settings gear, drawn in the current text colour. */
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="size-[18px] fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
   );
 }
