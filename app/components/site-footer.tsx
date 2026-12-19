@@ -2,12 +2,6 @@ import { Link } from "react-router";
 
 import { navLinks } from "./site-header";
 
-/** Lume's policies, still hosted under its former name, Growth Edge Network. */
-const policies = [
-  { href: "https://growthedge.net/site/uploads/GEN-Privacy-Policy-2019.pdf", label: "Privacy Policy" },
-  { href: "https://growthedge.net/site/uploads/GEN-Cookies-Policy.pdf", label: "Cookies Policy" },
-] as const;
-
 export function SiteFooter() {
   return (
     <footer className="container-site text-sm">
@@ -23,18 +17,7 @@ export function SiteFooter() {
             ))}
           </ul>
         </nav>
-        <div className="flex flex-wrap justify-center gap-x-4">
-          <p>© {new Date().getFullYear()} Lume Network</p>
-          <ul className="flex gap-x-1">
-            {policies.map(({ href, label }) => (
-              <li key={href}>
-                <a href={href} className="text-ink hover:text-brand hover:no-underline">
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <p>© {new Date().getFullYear()} Lume Network</p>
       </div>
     </footer>
   );
