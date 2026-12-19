@@ -99,7 +99,7 @@ function MonthView({ placed, date, today }: { placed: Placed[]; date: string; to
         {weeks.flat().map(({ date: day, inMonth }) => {
           const items = (byDay.get(day) ?? []).sort((a, b) => a.start - b.start);
           return (
-            <div key={day} className={`min-h-[104px] border-b border-l border-border-subtle p-1.5 ${inMonth ? "" : "bg-[#fafafa] text-ink-muted"}`}>
+            <div key={day} className={`min-h-[104px] border-b border-l border-border-subtle p-1.5 ${inMonth ? "bg-surface" : "text-ink-muted"}`}>
               <div className={`mb-1 text-right text-xs ${day === today ? "font-bold text-accent" : ""}`}>{Number(day.slice(8))}</div>
               <ul className="space-y-1">
                 {items.slice(0, 3).map(({ event, time }) => (
