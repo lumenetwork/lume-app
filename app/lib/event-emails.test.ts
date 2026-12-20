@@ -24,7 +24,10 @@ describe("rsvpConfirmationEmail", () => {
     expect(email.textBody).toContain("Hi Ada,");
     expect(email.textBody).toContain("When: Thu, Jan 21, 2027, 9:00 AM – 10:30 AM PST");
     expect(email.textBody).toContain("Where: Online\nHost: Jen Berger");
-    expect(email.textBody).toContain(`The event page has the meeting link:\n${origin}/events/${event.id}`);
+    expect(email.textBody).toContain(`You can find the meeting link on the event page:\n${origin}/events/${event.id}`);
+    expect(email.textBody).toContain("we'll email you. To change your RSVP, use the event page. Answering this invitation's Yes / No / Maybe doesn't change it (for now).");
+    expect(email.textBody).toContain("You can turn off RSVP email confirmations on your settings page");
+    expect(email.textBody.trimEnd().endsWith(`${origin}/settings/account`)).toBe(true);
     expect(email.textBody).toContain("use the attached invitation, or Add to calendar on the event page.");
     // Calendar apps' links run to hundreds of characters; a plain-text email would show them whole.
     expect(email.textBody).not.toContain("calendar.google.com");
@@ -33,10 +36,11 @@ describe("rsvpConfirmationEmail", () => {
   });
 
   test("its HTML names the calendar links instead of showing them whole", () => {
-    expect(email.htmlBody).toContain(`<a href="${origin}/events/${event.id}" style="color:#542cff">Open the event page</a>, which has the meeting link.`);
+    expect(email.htmlBody).toContain(`<p>You can find the meeting link on <a href="${origin}/events/${event.id}" style="color:#542cff">the event page</a>.</p>`);
+    expect(email.htmlBody).not.toContain("<p>Lume Network</p>");
     expect(email.htmlBody).toMatch(/<a href="https:\/\/calendar\.google\.com\/calendar\/render\?[^"]+" style="color:#542cff">add it to Google Calendar<\/a>/);
     expect(email.htmlBody).toMatch(/<a href="https:\/\/outlook\.live\.com\/[^"]+" style="color:#542cff">Outlook\.com<\/a>/);
-    expect(email.htmlBody).toContain(`<a href="${origin}/settings/account" style="color:#542cff">My settings</a>`);
+    expect(email.htmlBody).toContain(`on your <a href="${origin}/settings/account" style="color:#542cff">settings page</a>.`);
   });
 
   test("escapes member-written text in the HTML", () => {
@@ -72,7 +76,8 @@ describe("rsvpConfirmationEmail", () => {
       zone: "America/Toronto",
       origin,
     });
-    expect(inPerson.textBody).toContain("Where: In person · Toronto Public Library\n\nDetails are on the event page:");
+    expect(inPerson.textBody).toContain("Where: In person · Toronto Public Library");
+    expect(inPerson.textBody).toContain("You can find the details on the event page:");
   });
 });
 

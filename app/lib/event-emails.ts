@@ -52,8 +52,9 @@ export function rsvpConfirmationEmail(input: {
   const where = eventLocation(event);
   const hostLabel = hostNames.length > 1 ? "Hosts" : "Host";
   const inPerson = event.locationKind === "in_person";
+  const findIt = `You can find the ${inPerson ? "details" : "meeting link"} on`;
   const updates = "If the time changes or the event is cancelled, we'll email you.";
-  const replies = "Answering the invitation's Yes / No / Maybe doesn't change it.";
+  const replies = "Answering this invitation's Yes / No / Maybe doesn't change it (for now).";
 
   // The text part, for mail apps that don't show HTML. It leaves out the calendar apps' links,
   // which run to hundreds of characters when shown whole; the event page has them.
@@ -61,12 +62,10 @@ export function rsvpConfirmationEmail(input: {
     greeting,
     `You're going to "${event.title}".`,
     `When: ${when}\nWhere: ${where}${hostNames.length ? `\n${hostLabel}: ${hostNames.join(", ")}` : ""}`,
-    `${inPerson ? "Details are on the event page:" : "The event page has the meeting link:"}\n${page}`,
     "To add it to your calendar, use the attached invitation, or Add to calendar on the event page.",
-    updates,
-    `To change your RSVP, use the event page. ${replies}`,
-    `You can turn off these confirmations in My settings:\n${settings}`,
-    "Lume Network",
+    `${findIt} the event page:\n${page}`,
+    `${updates} To change your RSVP, use the event page. ${replies}`,
+    `You can turn off RSVP email confirmations on your settings page:\n${settings}`,
   ].join("\n\n");
 
   const link = (href: string, text: string) => `<a href="${escapeHtml(href)}" style="color:#542cff">${escapeHtml(text)}</a>`;
@@ -76,12 +75,10 @@ export function rsvpConfirmationEmail(input: {
     `<p><strong>When:</strong> ${escapeHtml(when)}<br><strong>Where:</strong> ${escapeHtml(where)}${
       hostNames.length ? `<br><strong>${hostLabel}:</strong> ${escapeHtml(hostNames.join(", "))}` : ""
     }</p>`,
-    `<p>${link(page, "Open the event page")}${inPerson ? " for the details." : ", which has the meeting link."}</p>`,
     `<p>To add it to your calendar, use the attached invitation, or ${link(googleCalendarUrl(event, origin), "add it to Google Calendar")} or ${link(outlookCalendarUrl(event, origin), "Outlook.com")}.</p>`,
-    `<p>${escapeHtml(updates)}</p>`,
-    `<p>To change your RSVP, use the ${link(page, "event page")}. ${escapeHtml(replies)}</p>`,
-    `<p>You can turn off these confirmations in ${link(settings, "My settings")}.</p>`,
-    "<p>Lume Network</p>",
+    `<p>${findIt} ${link(page, "the event page")}.</p>`,
+    `<p>${escapeHtml(updates)} To change your RSVP, use the ${link(page, "event page")}. ${escapeHtml(replies)}</p>`,
+    `<p>You can turn off RSVP email confirmations on your ${link(settings, "settings page")}.</p>`,
   ].join("\n");
 
   return {
