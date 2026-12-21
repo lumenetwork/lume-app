@@ -15,7 +15,7 @@ How lume-app keeps data and accounts safe, in one place: what guards each kind o
 
 ## Secrets
 
-The repository is public: no secret goes in it, or in `wrangler.jsonc` `vars`.
+The repository is public: no secret goes in it. `cloudflare.config.ts` names each secret with `bindings.secret()` and holds only public values.
 
 | Secret | Lives in | Reaches | Replacing it |
 |---|---|---|---|

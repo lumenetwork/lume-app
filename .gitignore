@@ -22,7 +22,7 @@ Thumbs.db
 /build/
 
 # Cloudflare
-.mf
+/.cloudflare/
 .wrangler
 .dev.vars*
 worker-configuration.d.ts

@@ -15,7 +15,7 @@ This plan turns [`strategy-prd.md`](strategy-prd.md) into **16 ordered vertical 
 | Role | Responsibilities |
 |---|---|
 | **Tech Stewards (James & Naryan)** | Provision cloud accounts, Worker secrets, Hyperdrive, R2, Turnstile, DNS cutover, Google OAuth, Postmark streams, and Bunny Stream; review PRs; execute production migrations and legacy import runs one command at a time after `--dry-run` verification. |
-| **Feature Builders & Parallel AI Agents** | Implement vertical module slices (`M0`–`M16`) on isolated feature branches or git worktrees against local Supabase Postgres and local Vite/Wrangler dev servers. |
+| **Feature Builders & Parallel AI Agents** | Implement vertical module slices (`M0`–`M16`) on isolated feature branches or git worktrees against local Supabase Postgres and local Vite dev servers. |
 
 ### Codebase Architecture Conventions
 
@@ -31,13 +31,13 @@ This plan turns [`strategy-prd.md`](strategy-prd.md) into **16 ordered vertical 
 ### Parallel Worktree Contention Rules
 
 - **Module file isolation:** Each module owns its own `app/lib/<module>*`, `app/components/<module>/*`, and `app/routes/members/<module>*` paths.
-- **Shared coordination files:** `app/routes.ts`, `wrangler.jsonc`, and `package.json` are shared coordination files—keep route mounts in `app/routes.ts` to 1–3 line additions per slice.
+- **Shared coordination files:** `app/routes.ts`, `cloudflare.config.ts`, and `package.json` are shared coordination files—keep route mounts in `app/routes.ts` to 1–3 line additions per slice.
 - **Dependency quarantine:** Respect `.npmrc` (`min-release-age=3` and `strict-allow-scripts=true`). Any package with install scripts requires explicit review in `package.json` `allowScripts`.
 
 ### Definition of Done (Every Module Slice)
 
 1. Local migration applies cleanly from scratch; `supabase/tests/rls-backstop.test.ts` passes (every `public` table has RLS on and 0 policies).
-2. `npm test` (Vitest unit + integration), `npm run typecheck` (`wrangler types && react-router typegen && tsc -b`), and `npm run build` exit zero.
+2. `npm test` (Vitest unit + integration), `npm run typecheck` (`cf workers types && react-router typegen && tsc -b`), and `npm run build` exit zero.
 3. Playwright e2e smoke covers the module's primary user journey; zero flaky tests tolerated ([`strategy-testing.md`](strategy-testing.md)).
 4. Security checklist in [`strategy-security.md`](strategy-security.md) is satisfied and any new secret is documented in its Secrets table.
 5. Significant architectural decisions are recorded in [`devjournal.md`](devjournal.md).
@@ -97,7 +97,7 @@ Provision these external resources before deploying the corresponding phase to p
 | Phase | Platform | Provisioning & Configuration Checklist | Worker / GitHub Secrets |
 |---|---|---|---|
 | **Before Phase 1 (`M0`–`M2`, `M8`)** | **Cloudflare** | Done 2026-12-17 ([`config-cloudflare.md`](config-cloudflare.md)): Hyperdrive config `lume-db` (`HYPERDRIVE`) to Supabase's `us-east-1` session pooler, on Workers Free; R2 bucket `lume-media` (`MEDIA`); Turnstile widget; `placement` targeted at `aws:us-east-1`; CI deploy token. Upgrade to **Workers Paid** (\$5/month) only when Free's daily request or query limits get close. | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, GitHub `CLOUDFLARE_API_TOKEN` |
-| **Before Phase 1** | **Supabase** | Done ([`config-supabase.md`](config-supabase.md)): **Authentication → SMTP** through Postmark's `outbound` stream; the sign-in email template, redirect URLs and 6-digit codes. **Still to do:** Pro plan (daily backups) or scheduled `pg_dump`, now that real member data is in; Google OAuth client & callback URLs (Google sign-in is off); raise the auth email rate limit before bulk claim emails. | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (`wrangler.jsonc` `vars`), GitHub `SUPABASE_DB_URL` |
+| **Before Phase 1** | **Supabase** | Done ([`config-supabase.md`](config-supabase.md)): **Authentication → SMTP** through Postmark's `outbound` stream; the sign-in email template, redirect URLs and 6-digit codes. **Still to do:** Pro plan (daily backups) or scheduled `pg_dump`, now that real member data is in; Google OAuth client & callback URLs (Google sign-in is off); raise the auth email rate limit before bulk claim emails. | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (in `cloudflare.config.ts`), GitHub `SUPABASE_DB_URL` |
 | **Before Phase 1** | **Postmark** | Done ([`config-postmark.md`](config-postmark.md)): server on verified `lumenetwork.org` (DKIM TXT + Return-Path CNAME in Cloudflare DNS, [`config-dns.md`](config-dns.md)); streams `outbound` (default transactional), `notifications-stream` and `broadcast` (default broadcast); the SubscriptionChange webhook on each. **Still to do:** broadcast approval, if Postmark requires it before newsletters. | `POSTMARK_SERVER_TOKEN`, `POSTMARK_WEBHOOK_AUTH` |
 | **Before Phase 1 Go-Live** | **DNS Cutover** | Done: nameservers moved to Cloudflare on 2026-12-14, with the domain still registered at Dynadot; on 2026-12-19 the Worker took over `lumenetwork.org` and `www.lumenetwork.org` as Custom Domains, and Supabase's Site URL and Postmark's webhook URLs moved to lumenetwork.org ([`config-cloudflare.md`](config-cloudflare.md) → Domain). **Still to do:** cancel the old hosting ([`config-dns.md`](config-dns.md) → Still to do). | — |
 | **Before Phase 3 (`M14`–`M15`)** | **Bunny Stream** | Create Bunny Stream library; enable Embed Token Auth + CDN Token Auth; disable MP4 fallback; enable built-in **Auto-Transcription**; register encode/caption webhook URL; add Bunny player origin to CSP `frame-src`. | `BUNNY_LIBRARY_ID`, `BUNNY_API_KEY`, `BUNNY_TOKEN_KEY`, `BUNNY_WEBHOOK_SECRET` |
@@ -126,10 +126,10 @@ Provision these external resources before deploying the corresponding phase to p
   - `../CHSF Platform/src/lib/protect.ts`
 - **Migrations & tables:**
   - `0001_foundation_rls.sql`: Creates `ensure_rls` event trigger enabling RLS on every new `public` table automatically, plus `media_objects` (`id`, `r2_key`, `uploader_id`, `scope` (`'public' | 'members' | 'circle' | 'private'`), `scope_ref_id`, `mime_type`, `byte_size`, `created_at`).
-- **Target `lume-app` files:** `wrangler.jsonc`, `supabase/config.toml`, `supabase/tests/rls-backstop.test.ts`, `app/context.ts`, `app/middleware/services.server.ts`, `app/lib/db.server.ts`, `app/lib/supabase.server.ts`, `app/lib/security-headers.ts`, `app/lib/turnstile.server.ts`, `app/lib/image-upload.server.ts`, `app/routes/media.ts`, `scripts/seed-local.ts`, `.github/workflows/ci.yml`, `playwright.config.ts`.
+- **Target `lume-app` files:** `cloudflare.config.ts`, `supabase/config.toml`, `supabase/tests/rls-backstop.test.ts`, `app/context.ts`, `app/middleware/services.server.ts`, `app/lib/db.server.ts`, `app/lib/supabase.server.ts`, `app/lib/security-headers.ts`, `app/lib/turnstile.server.ts`, `app/lib/image-upload.server.ts`, `app/routes/media.ts`, `scripts/seed-local.ts`, `.github/workflows/ci.yml`, `playwright.config.ts`.
 - **Implementation steps:**
   1. Port `supabase/config.toml` and `0001_foundation_rls.sql` so local Postgres matches hosted Supabase (`config-supabase.md`).
-  2. Wire `HYPERDRIVE` and `MEDIA_BUCKET` bindings in `wrangler.jsonc`; build `app/context.ts` and `app/middleware/services.server.ts` with `db()` and security/CSP headers.
+  2. Wire `HYPERDRIVE` and `MEDIA_BUCKET` bindings in `cloudflare.config.ts`; build `app/context.ts` and `app/middleware/services.server.ts` with `db()` and security/CSP headers.
   3. Build `app/lib/turnstile.server.ts` combining Turnstile verification (fail-closed when keys are missing outside local test mode) and Worker rate limiting.
   4. Port `/media/<key>` R2 route and magic-byte upload validator enforcing `media_objects` scope before streaming bytes.
   5. Add `rls-backstop.test.ts`, Playwright harness, and GitHub Actions CI (`npm test`, `npm run typecheck`, `npm run build`, e2e).

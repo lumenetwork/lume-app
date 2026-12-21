@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 4173;
 
 // The e2e suite runs against the built Worker in workerd (`vite preview`), matching production
-// closely. `npm run test:e2e` runs `npm run build` first.
+// closely. `npm run test:e2e` runs `npm run build:preview` first.
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: !!process.env.CI,

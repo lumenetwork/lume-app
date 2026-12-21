@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-21 | James (with Opus 5.6) | The `cf` CLI replaces Wrangler
+
+`cloudflare.config.ts` replaces `wrangler.jsonc`. After pulling, run `npm install`, and copy `.wrangler/state` to `.cloudflare/state` to keep local uploads. Declare each new public setting there with `setting(...)`: `.dev.vars` can't override a plain text one, so your local app would use the live site's value (`config-cloudflare.md` → Settings and modes).
+
 ## 2026-12-19 | James (with Opus 5.5) | RSVPs send a confirmation with a calendar invitation
 
 RSVPing emails the member the event's details and an iCalendar invitation from admin@lumenetwork.org (`app/lib/event-emails.ts`), unless they turn off the new `rsvp_confirmation` email choice. Change and cancellation emails attach an updated or cancelling invitation with the same UID, so calendars that accepted it follow the event.

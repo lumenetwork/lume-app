@@ -1,4 +1,5 @@
-# Copy to .dev.vars (git-ignored) for local development.
+# Copy to .dev.vars (git-ignored) for local development. Only names that cloudflare.config.ts
+# declares reach the app, and local builds have no other source for them.
 
 # Local Supabase API from `npm run db:start` (ports +60 above Supabase defaults).
 SUPABASE_URL=http://127.0.0.1:54381

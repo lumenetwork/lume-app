@@ -59,6 +59,8 @@ jobs:
       - run: npx supabase db start
       - run: npm test
       - run: npm run build
+      # Checks the build and cloudflare.config.ts as a deploy would, without credentials or uploading.
+      - run: npx cf deploy --prebuilt --mode production --dry-run
 
   e2e:
     name: End-to-end tests
@@ -132,6 +134,6 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       - if: ${{ steps.latest.outputs.latest == 'true' }}
-        run: npx wrangler deploy
+        run: npx cf deploy --prebuilt --mode production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
