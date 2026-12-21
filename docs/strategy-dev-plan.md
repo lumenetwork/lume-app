@@ -339,19 +339,19 @@ Provision these external resources before deploying the corresponding phase to p
 
 #### M11: Bento Dashboard & Blended Community Feed (`DSH-1..4`)
 
-- **PRD scope:** Personalized Bento Dashboard, Welcome 3+ Recent Members quick-DM card, Admin-pinned community pulse questions (collapsing once answered), community wall & inline polls.
+- **PRD scope:** Personalized Bento Dashboard, Recent arrivals panel, Admin-pinned community pulse questions (collapsing once answered), community wall & inline polls.
 - **Prerequisites:** `M6`, `M7`, `M9`, `M10`.
 - **Sibling port sources:**
   - `../stewards-platform-staging/src/pages/stewards/dashboard.astro`
   - `../limicon-app/app/lib/updates.server.ts`
 - **Migrations & tables:**
   - `0011_dashboard_and_pulse.sql`: `community_posts`, `community_polls`, `community_poll_votes`, `community_questions` (`pinned`, `expires_at`), `community_question_answers`, `dashboard_layouts`.
-- **Target `lume-app` files:** `app/lib/dashboard.server.ts`, `app/components/dashboard/{bento-grid,welcome-new-members,pinned-questions,community-feed}.tsx`, `app/routes/members/dashboard.tsx`.
+- **Target `lume-app` files:** `app/lib/dashboard.server.ts`, `app/lib/recent-arrivals.server.ts`, `app/components/dashboard/{bento-grid,pinned-questions,community-feed}.tsx`, `app/routes/members/dashboard.tsx`.
 - **Implementation steps:**
   1. Compose `/dashboard` Bento panels (Upcoming Salons, My Circles, Unread Messages, Recent Desires, Action Items).
-  2. Build **Welcome New Members** card querying members who joined/claimed since `viewer.last_seen_at` with 1-click greeting DM popup.
+  2. Keep the **Recent arrivals** panel (built: `listRecentArrivals` in `app/lib/recent-arrivals.server.ts`), ordered by `profiles.onboarding_completed_at`.
   3. Build Admin-pinned pulse questions (max 3 active) that collapse per viewer upon answering and unlock collective answers, plus wall posts and inline polls.
-- **Tests & exit check:** Integration tests verify answered pulse questions stay collapsed per user; e2e opens `/dashboard`, answers a pinned question, votes in a poll, and opens a new-member greeting DM.
+- **Tests & exit check:** Integration tests verify answered pulse questions stay collapsed per user; e2e opens `/dashboard`, answers a pinned question, and votes in a poll.
 
 #### M12: Sociocratic Governance — Meeting Agendas, `/decision` Tool & Action Items (`GOV-1..5`)
 

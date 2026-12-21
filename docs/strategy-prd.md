@@ -96,7 +96,7 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 | **3. Legacy SQL, SumApp & Media Migration** | Build from Scratch | — | Custom idempotent importers for legacy Lume SQL (~900 members, forum threads, intros, events, resources), 3-year SumApp graph, and ~300 GB Dropbox + ~29 GB Google Drive batch media transfer to Bunny Stream & R2. |
 | **4. Profiles, Survey Builder & Preferences** | TS/UI Port + Reuse | `CHSF Platform`, `limicon-app` | Port CHSF's schema-driven `survey_questions` / `survey_options` / `profile_answers` + inline Admin question editor + org affiliation UI; reuse `limicon-app` privacy toggles. |
 | **5. Directory, Network Map & Matching** | Direct TS/SVG Port | `CHSF Platform` | Port `network-map-layout.ts`, `network-map-config.ts`, `connections.ts`, `region-aliases.ts`, and `matching.ts` (`d3-force` golden-angle spiral, Louvain clustering, backbone filter, ambient float, inline SVG). Add Alumni & Org filter toggles. |
-| **6. Dashboard & Community Feed** | UX Port + New | `stewards-platform-staging` | Port WEAll's Bento dashboard shell; build Welcome 3 Recent Members greeting card, Admin-pinned pulse questions, community wall/polls, and Phase 4 Smart Query Bar. |
+| **6. Dashboard & Community Feed** | UX Port + New | `stewards-platform-staging` | Port WEAll's Bento dashboard shell; build the Recent arrivals panel, Admin-pinned pulse questions, community wall/polls, and Phase 4 Smart Query Bar. |
 | **7. Desire Map (Wishing Canvas)** | Build from Scratch | *(data cues: `is-app` Wishes)* | Spatial pan/zoom sticky-note whiteboard: `+1` scaling, drag-to-connect arrows, expand comments drawer, cluster-to-Salon/Circle promotion, and Circle Whiteboard Mode. |
 | **8. Circles, Circles Map & Widget Editor** | React/TS Port + UX Port | `CHSF Platform`, `stewards-platform-staging` | Port WEAll's Circles Map (`sociocracy`) + Guided Circle Setup Wizard, paired with CHSF's BlockNote (**MPL-2.0 core only**, custom `columns`/`column` blocks, 30s locks, `page_versions`) and live Circle widgets. |
 | **9. Messaging, Group Chats & Forum** | Direct Reuse + New | `limicon-app` | Direct reuse of `limicon-app` `chats.server.ts` (1:1 DMs private from Admins + group/circle chats + reactions); add threaded Forum supporting migrated posts and Whiteboard Mode. |
@@ -191,7 +191,7 @@ All features uphold [`strategy-security.md`](strategy-security.md):
 ### 4.6 Dashboard & Blended Community Feed (`DSH`)
 
 - **DSH-1 Bento Dashboard (`/dashboard`):** Modular home view displaying Upcoming Salons/Events (in the viewer's local time zone), My Circles, Recent Learning Commons resources, Unread Messages, and Assigned Action Items.
-- **DSH-2 Welcome new members widget:** Highlights 3+ members who joined or claimed accounts since the viewer's last visit with avatars, short bios, and a 1-click popup to send a warm greeting DM.
+- **DSH-2 Recent arrivals:** A panel under the dashboard's welcome that gives members a sense of who is showing up. It lists the 6 members who most recently finished the welcome steps (3 on phones), new and returning alike, each with their photo or initials, arrival date, location and short bio, linked to their profile. The date drops off after two weeks, so a quiet stretch still shows people. Members who turned off "show in directory" are left out.
 - **DSH-3 Admin-pinned pulse questions:** Admins can pin up to 3 community questions at the top of the feed (e.g., *"What themes would you love in our next 5 salons?"*). Answering a pinned question collapses it for that member while revealing collective responses.
 - **DSH-4 Community wall & inline polls:** A unified community feed for brief reflections, salon feelers, and lightweight polls alongside notifications.
 - **DSH-5 Smart Community Query Bar (Phase 4):** Text and voice-input prompt box mediating natural-language queries over directory profiles, wishes, and Commons transcripts (e.g., *"Show me members who joined in the last year working with developmental coaching"* or *"Drop a desire onto the wall"*).
@@ -334,7 +334,7 @@ All tables live in Supabase Postgres with UUID primary keys, UTC `timestamptz` t
   - Seeded General Circle + Open Guided Circle Setup Wizard + Circles Map.
   - CHSF BlockNote (**MPL-2.0 core**) Circle & Public Site Page Editor with custom columns, live widgets, 30-second locks, and version restore.
   - 1:1 Direct Messaging + Group & Circle Chats + Threaded Forum (surfacing migrated legacy threads + Whiteboard Mode).
-  - Bento Dashboard + Blended Community Feed (Welcome 3 Recent Members greeting card, Admin-pinned pulse questions, community wall & polls).
+  - Bento Dashboard + Blended Community Feed (Recent arrivals panel, Admin-pinned pulse questions, community wall & polls).
   - Sociocratic Meeting Workspace (collaborative agendas/minutes, inline `/decision` block, resurfacing Decision Logs, Circle Meeting Logs, Action Items).
 - **Exit Criteria:** Any member can spin up a Circle with customized widgets, run a sociocratic meeting with consent decisions that resurface on their review date, and chat 1:1 or in Circles.
 
