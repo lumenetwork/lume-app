@@ -2,8 +2,12 @@ import { Link } from "react-router";
 
 import { GearIcon } from "~/components/gear-icon";
 import { servicesContext } from "~/context";
+import { initialsOf } from "~/lib/initials";
+import { mediaUrl } from "~/lib/media";
 import { formatUpdateDate, networkUpdates } from "~/lib/network-updates";
+import { listRecentArrivals, type RecentArrival } from "~/lib/recent-arrivals.server";
 import { getUserRoles } from "~/lib/roles.server";
+import { getViewerZone } from "~/lib/viewer-zone.server";
 import { requireOnboardedMember } from "~/middleware/services.server";
 import type { Route } from "./+types/dashboard";
 
@@ -13,7 +17,7 @@ export function meta({}: Route.MetaArgs) {
   return [{ title: "Lume Network – Dashboard" }];
 }
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ request, context }: Route.LoaderArgs) {
   const services = context.get(servicesContext);
   const userId = services.viewer!.userId;
   const sql = services.db();
@@ -46,8 +50,11 @@ export async function loader({ context }: Route.LoaderArgs) {
   `;
 
   const roles = await getUserRoles(sql, userId);
+  const { zone } = await getViewerZone(sql, userId, request.headers.get("Cookie"));
+  const recentArrivals = await listRecentArrivals(sql, zone);
 
   return {
+    recentArrivals,
     displayName: profile?.displayName || profile?.firstName || services.viewer?.email || "Member",
     location: profile?.location ?? null,
     activationSource: profile?.activationSource ?? null,
@@ -86,6 +93,8 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
           <p className="mt-2 text-sm text-ink-muted">Roles: {loaderData.roles.join(", ")}</p>
         )}
       </section>
+
+      {loaderData.recentArrivals.length > 0 && <RecentArrivals arrivals={loaderData.recentArrivals} />}
 
       <div className="grid gap-6 md:grid-cols-2">
         {latestUpdate && (
@@ -183,6 +192,53 @@ export default function MemberDashboard({ loaderData }: Route.ComponentProps) {
         </section>
       </div>
     </div>
+  );
+}
+
+/** The latest members to arrive, each linked to their profile. Phones show only the first three. */
+function RecentArrivals({ arrivals }: { arrivals: RecentArrival[] }) {
+  return (
+    <section className="panel p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 className="text-heading-3"><PanelEmoji>🌞</PanelEmoji>Recent arrivals</h2>
+        <Link to="/directory" draggable={false} className="text-sm link">
+          See everyone
+        </Link>
+      </div>
+      <ul className="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+        {arrivals.map((member, index) => (
+          <li key={member.id} className={index < 3 ? undefined : "max-sm:hidden"}>
+            <Link
+              to={`/members/${member.id}`}
+              draggable={false}
+              className="group flex items-start gap-3 rounded-box text-ink no-underline"
+            >
+              {member.avatarR2Key ? (
+                <img
+                  src={mediaUrl(member.avatarR2Key)}
+                  alt=""
+                  className="size-14 shrink-0 rounded-full border border-border-subtle object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid size-14 shrink-0 place-items-center rounded-full bg-accent/15 text-subhead"
+                >
+                  {initialsOf(member.displayName)}
+                </span>
+              )}
+              <span className="min-w-0 text-sm">
+                <span className="block truncate text-base font-bold group-hover:underline">{member.displayName}</span>
+                <span className="block truncate text-ink-muted">
+                  {[member.arrived, member.location].filter(Boolean).join(" · ")}
+                </span>
+                {member.shortBio && <span className="mt-1 line-clamp-2">{member.shortBio}</span>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
