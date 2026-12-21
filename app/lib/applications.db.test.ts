@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { getOwnApplicationStatus, listPendingApplications, reviewApplication } from "./applications.server";
+import {
+  getAdminCounts,
+  getOwnApplicationStatus,
+  listPendingApplications,
+  reviewApplication,
+} from "./applications.server";
 import { resolvePostSignIn } from "./auth.server";
 import type { Db } from "./db.server";
 import { connectTestDb, testDbReachable } from "./test-db";
@@ -91,6 +96,45 @@ describeDb("reviewing applications against Postgres", () => {
       expect(result).toMatchObject({ ok: false });
       const [app] = await tx`select status from public.applications where id = ${applicationId}`;
       expect(app).toEqual({ status: "pending" });
+    });
+  });
+});
+
+describeDb("the admin dashboard's counts against Postgres", () => {
+  const { inRolledBackTransaction } = connectTestDb();
+
+  test("a returning member counts as activated when they claim, and a renewal doesn't count again", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      // The local database may hold other members, so compare with the counts before.
+      const before = await getAdminCounts(tx);
+      const email = "counts-claimer@example.org";
+      const [user] = await tx<{ id: string }[]>`
+        insert into auth.users (id, email, aud, role)
+        values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated')
+        returning id
+      `;
+      await tx`
+        insert into public.user_archive (legacy_id, email, display_name, legacy_joined_at)
+        values ('counts-test', ${email}, 'Rae Morgan', '2015-03-01')
+      `;
+      await resolvePostSignIn(tx, { id: user!.id, email });
+
+      const claimed = await getAdminCounts(tx);
+      expect(claimed.activeMembers).toBe(before.activeMembers + 1);
+      expect(claimed.activatedLast30Days).toBe(before.activatedLast30Days + 1);
+
+      await tx`
+        update public.membership_periods
+        set starts_at = now() - interval '1 year', ends_at = now()
+        where profile_id = ${user!.id}
+      `;
+      await tx`
+        insert into public.membership_periods (profile_id, ends_at, kind)
+        values (${user!.id}, now() + interval '1 year', 'annual_contribution')
+      `;
+      const renewed = await getAdminCounts(tx);
+      expect(renewed.activeMembers).toBe(before.activeMembers + 1);
+      expect(renewed.activatedLast30Days).toBe(before.activatedLast30Days);
     });
   });
 });

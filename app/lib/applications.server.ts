@@ -67,16 +67,23 @@ export async function listRecentlyReviewedApplications(sql: Db, limit = 20): Pro
 export type AdminCounts = {
   pendingApplications: number;
   activeMembers: number;
-  joinedLast30Days: number;
+  activatedLast30Days: number;
 };
 
+/**
+ * The admin dashboard's counts. An account's activation is the start of its first membership term,
+ * which claiming, redeeming an invite and approval all grant. `profiles.joined_at` is when the
+ * member first joined Lume, often years earlier for one who claimed an archive record.
+ */
 export async function getAdminCounts(sql: Db): Promise<AdminCounts> {
   const [row] = await sql<AdminCounts[]>`
     select
       (select count(*)::int from public.applications where status = 'pending') as "pendingApplications",
       (select count(*)::int from public.profiles where status = 'active') as "activeMembers",
-      (select count(*)::int from public.profiles
-        where status = 'active' and joined_at > now() - interval '30 days') as "joinedLast30Days"
+      (select count(*)::int from public.profiles p
+        where p.status = 'active'
+          and (select min(mp.starts_at) from public.membership_periods mp where mp.profile_id = p.id)
+              > now() - interval '30 days') as "activatedLast30Days"
   `;
   return row!;
 }

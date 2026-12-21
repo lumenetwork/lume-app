@@ -51,8 +51,8 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
           <p className="mt-2 text-heading-1">{counts.activeMembers}</p>
         </section>
         <section className="panel p-6">
-          <h2 className="text-heading-3">Joined in the last 30 days</h2>
-          <p className="mt-2 text-heading-1">{counts.joinedLast30Days}</p>
+          <h2 className="text-heading-3">Activated in the last 30 days</h2>
+          <p className="mt-2 text-heading-1">{counts.activatedLast30Days}</p>
         </section>
       </div>
 
