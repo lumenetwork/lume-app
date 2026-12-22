@@ -54,7 +54,7 @@ Before a deploy, CI runs only step 1, and only if there are new migrations. It r
 
 Each copy is locked with two public keys, in [`recipients.txt`](../scripts/backup/recipients.txt). Either matching private key opens it. If both were lost, nobody could ever open the backups, so two people hold one each.
 
-A holder keeps two things in a password manager: their private key, and a way into Backblaze that doesn't depend on email. That means the password and recovery codes, because admin@lumenetwork.org stops working if we lose the domain or Cloudflare, which may be the emergency we're in.
+A holder keeps two things in a password manager: their private key, and a way into Backblaze that doesn't depend on email. That means the password, the authenticator setup code and some backup codes, because admin@lumenetwork.org stops working if we lose the domain or Cloudflare, which may be the emergency we're in.
 
 The keys are post-quantum, so a copy stolen today should stay locked even if future computers can break today's usual encryption.
 

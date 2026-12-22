@@ -8,7 +8,7 @@ The accounts, keys and settings behind the backups that [`strategy-backups.md`](
 
 | Piece | Value | Notes |
 |---|---|---|
-| Backblaze account | admin@lumenetwork.org, in **US West** | Two-factor sign-in. Used only for setup, practice and real restores. |
+| Backblaze account | admin@lumenetwork.org, in **US West** | Two-factor sign-in with an authenticator app. Used only for setup, practice and real restores. |
 | Bucket | `lume-backups`, private | Object Lock: 30 days from upload, compliance mode, so no key can erase a file sooner. Encrypted at rest (SSE-B2). |
 | What expires | `database/` 90 days after upload, `media/` 90 days after a file is deleted from R2 | Lifecycle rules. `archive/` has none, so erase it by hand. |
 | Monitor | healthchecks.io, one check | Expects a report daily at 09:23 UTC, with 6 hours' grace. |
@@ -49,7 +49,13 @@ It prints a long public key (`age1pq1…`) and a private key (`AGE-SECRET-KEY-PQ
 
 ### 2. Backblaze
 
-Create the account, choosing **US West**, which can't be changed later. Turn on two-factor sign-in, and give each key holder the password and their own recovery codes.
+Create the account, choosing **US West**, which can't be changed later. An account has one email address and one login, so the key holders share it.
+
+Set up two-factor sign-in with an **authenticator app**. Backblaze otherwise emails its codes to admin@lumenetwork.org, which may be down in an emergency.
+
+1. Each key holder saves the password and the same authenticator setup code in their own password manager, so both can always sign in.
+2. Split the 10 backup codes between the holders. Each code works once.
+3. Each holder signs in once, to check that nothing asks for email.
 
 Then make a master application key in the console, open a shell with Backblaze's tool, and paste these in. Nothing is saved when you exit.
 
