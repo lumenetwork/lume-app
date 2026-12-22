@@ -32,7 +32,7 @@ Settings → General → Pull Requests.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to `main` and every pull request: `changes` detects docs-only PRs (`scripts/is-docs-only.mjs`); `check` runs `npm ci`, `npm run typecheck`, `npx supabase db start`, `npm test` (including `supabase/tests/rls-backstop.test.ts`), `npm run build`, and a `cf deploy` dry run of that build; and `e2e` runs Playwright Chromium tests against the built `workerd` preview. On a push to `main` that passes both, `deploy` applies new migrations to the hosted database and deploys the Worker ([`process-deploy.md`](process-deploy.md)). A newer push to a pull request cancels the older run. Runs for pushes to `main` go one at a time, in push order; a newer push replaces a run still waiting.
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request: `changes` detects docs-only PRs (`scripts/is-docs-only.mjs`); `check` runs `npm ci`, `npm run typecheck`, `npx supabase db start`, `npm test` (including `supabase/tests/rls-backstop.test.ts`), `npm run build:hosted`, and a `cf deploy` dry run of that build; and `e2e` runs Playwright Chromium tests against the built `workerd` preview. On a push to `main` that passes both, `deploy` applies new migrations to the hosted database and deploys the Worker ([`process-deploy.md`](process-deploy.md)). A newer push to a pull request cancels the older run. Runs for pushes to `main` go one at a time, in push order; a newer push replaces a run still waiting.
 
 ### Environments
 

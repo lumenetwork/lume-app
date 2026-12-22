@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-21 | James (with Opus 5.6) | Only `npm run build:hosted` builds for the live site
+
+`npm run build` now makes a local build with your `.dev.vars` settings. The live settings are only in `npm run build:hosted`, which `npm run deploy` and CI use. The e2e suite refuses to run against anything but lume-app's local Supabase, CI's deploys overwrite dashboard changes, and `npm run secret:put NAME` saves a Worker secret.
+
 ## 2026-12-21 | James (with Opus 5.6) | Local ports move to 23800–23899
 
 The dev server is now http://localhost:23800, e2e and preview 23801, and Supabase 23880–23889 (Mailpit 23884). After pulling, run `npm run db:stop`, then `npm run db:start`, and change the port in your `.dev.vars` `SUPABASE_URL` to 23881. The old ports clashed with limicon-app's and with temporary connections.

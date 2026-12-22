@@ -31,19 +31,17 @@ The build uses `@cloudflare/vite-plugin` 2.x, which writes to `.cloudflare/outpu
 
 | Mode | Used by | Public settings come from |
 |---|---|---|
-| `production` | `npm run build`, `npm run deploy`, CI's deploy | The values in `cloudflare.config.ts` |
+| `hosted` | `npm run build:hosted`, `npm run deploy`, CI's deploy | The values in `cloudflare.config.ts` |
+| `production` | `npm run build`, `npm run preview`, `npm run test:e2e` | `.dev.vars` |
 | `development` | `npm run dev` | `.dev.vars` |
-| `preview` | `npm run build:preview`, `npm run preview`, `npm run test:e2e` | `.dev.vars` |
 
-Every build runs on the machine you run it from. The mode decides whether it's meant for deploying or for running there.
+`production` is Vite's name for any optimized build; only `hosted` is for the live site. Every build runs on the machine you run it from.
 
-Add a new public setting with `setting(...)` and a new secret with `bindings.secret()`, and add both to `.dev.vars.example`. A plain `bindings.text(...)` would give local development the production value.
-
-Only a production build is named `lume-app`; the others are named `lume-app-local`, so deploying one by mistake can't replace the live Worker.
+- **Adding a public setting:** declare it with `setting(...)` and add it to `.dev.vars.example`. A plain `bindings.text(...)` would give local runs the live value.
+- **Adding a secret:** save it with `npm run secret:put NAME`, declare it with `bindings.secret()`, and add it to `.dev.vars.example`. Save it first: a deploy fails while a declared secret is missing.
+- **Keeping the two apart:** deploys refuse any build but a hosted one, only a hosted build is named `lume-app`, and `vite preview` refuses to serve one. The e2e suite won't start unless the app it's testing uses lume-app's local Supabase ([`e2e/global-setup.ts`](../e2e/global-setup.ts)).
 
 `cf` commands that manage storage and other resources, such as `cf r2 objects delete`, act on the live account unless you add `--local`.
-
-`vite preview` serves whatever was built last, so `vite.config.ts` makes it refuse a production build, which would sign people in against the live Supabase project from a local page.
 
 ## Logs
 

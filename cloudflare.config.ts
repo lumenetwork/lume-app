@@ -3,21 +3,24 @@ import { bindings, defineConfig } from "cf/config";
 /**
  * Cloudflare Worker configuration.
  * https://developers.cloudflare.com/cf/projects/cloudflare-config/
+ *
+ * Only a build in `hosted` mode (`npm run build:hosted`, for deploys) holds the live site's settings.
+ * Every other build takes them from `.dev.vars` and has none without it, so a local run or test
+ * can't reach the live accounts and email by mistake.
  */
 export default defineConfig(({ mode }) => {
-  // A public setting. Production builds carry the value written here. `.dev.vars` can only fill
-  // bindings declared as secrets, so every other mode (`npm run dev`, `npm run preview`)
-  // declares the setting as one, and local code never falls back to a production value.
-  const setting = (production: string) =>
-    mode === "production" ? bindings.text(production) : bindings.secret();
+  const hosted = mode === "hosted";
+  // A public setting. A hosted build carries the value written here. `.dev.vars` can fill only
+  // bindings declared as secrets, so every other build declares the setting as one.
+  const setting = (value: string) => (hosted ? bindings.text(value) : bindings.secret());
 
   return {
     // The Lume Network Cloudflare account, so deploys can't land in anyone's personal account.
     accountId: "4685bc02ce72ce8db09cb47e66d35b0f",
     worker: {
-      // Only a production build is named for the live Worker, so deploying any other build by mistake
-      // can't replace the site.
-      name: mode === "production" ? "lume-app" : "lume-app-local",
+      // Only a hosted build has the live Worker's name, so deploying any other by mistake can't
+      // replace the site.
+      name: hosted ? "lume-app" : "lume-app-local",
       compatibilityDate: "2026-12-15",
       // postgres.js needs Node's net, tls and crypto APIs.
       compatibilityFlags: ["nodejs_compat"],
