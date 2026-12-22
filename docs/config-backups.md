@@ -9,7 +9,7 @@ The accounts, keys and settings behind the backups that [`strategy-backups.md`](
 | Piece | Value | Notes |
 |---|---|---|
 | Backblaze account | admin@lumenetwork.org, in **US West** | Two-factor sign-in. Used only for setup, practice and real restores. |
-| Bucket | `lume-backups`, private | Object Lock: 30 days, compliance mode, so nobody can erase a file sooner. Encrypted at rest (SSE-B2). |
+| Bucket | `lume-backups`, private | Object Lock: 30 days from upload, compliance mode, so no key can erase a file sooner. Encrypted at rest (SSE-B2). |
 | What expires | `database/` 90 days after upload, `media/` 90 days after a file is deleted from R2 | Lifecycle rules. `archive/` has none, so erase it by hand. |
 | Monitor | healthchecks.io, one check | Expects a report daily at 09:23 UTC, with 6 hours' grace. |
 | Database user | `lume_backup` | Reads everything, changes nothing. Created by a migration, without a password. |
@@ -27,6 +27,12 @@ In GitHub's `backup` environment, which admits only `main`:
 | `HEALTHCHECK_URL` | The check's ping address | Report a good or failed night |
 
 To replace one, make the new one, update the secret, run the job by hand, then delete the old one.
+
+### If one leaks
+
+- **A holder's private key:** change the Backblaze passwords first, since the thief also needs the files. Then replace the key. It still opens older copies, and the lock stops us erasing the newest for 30 days.
+- **`BACKUP_DB_URL`:** change its password, and treat it as a leak of members' data.
+- **If members' data may be exposed,** it's good practice to tell the board the same day. GDPR allows 72 hours to report a serious leak.
 
 ## Setting up
 

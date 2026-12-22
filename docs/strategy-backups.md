@@ -14,7 +14,7 @@ It also copies the database just before any deploy that changes its structure.
 |---|---|
 | The most we could lose | One day of changes |
 | How far back we can go | Any of the last 90 days |
-| Soonest anyone can erase a copy | 30 days after it's made |
+| Soonest anyone can erase a copy | 30 days after it's made, unless they close the whole Backblaze account |
 | Cost | $0 at our size |
 
 | If this happens | This saves us |
@@ -44,10 +44,11 @@ Before a deploy, CI runs only step 1, and only if there are new migrations. It r
 
 ### Why these pieces
 
-- **Our own copies, even if we pay for Supabase.** Free has no backups. Pro's go back 7 days, leave out photos and [are deleted with the project](https://supabase.com/docs/guides/platform/backups).
-- **Backblaze, not R2.** The Cloudflare token our deploys use can change R2 buckets, including removing their locks. If it leaked, photos and backups could go together. Backblaze's lock can't be removed, even by us, and its keys can be limited to uploading.
+- **Our own copies, even if we pay for Supabase.** Free has no backups. Pro's go back 7 days, leave out photos and [are deleted with the project](https://supabase.com/docs/guides/platform/backups). Pro ($25 a month) becomes worth it when the database nears 500 MB. Its backups would then be the quicker fix for everyday mistakes.
+- **Backblaze, not R2.** The Cloudflare token our deploys use can change R2 buckets, including removing their locks. If it leaked, photos and backups could go together. Backblaze's keys can be limited to uploading, and it's free at our size. Amazon S3 would also work, but Supabase already keeps our database on Amazon.
+- **A lock in compliance mode, not governance.** In governance mode, a powerful enough key can erase a locked file. In compliance mode no key can, not even ours, so we can't undo our own mistakes for 30 days either.
 - **`pg_dump`, not `supabase db dump`.** Supabase's command needs a user that can write, and leaves out `ensure_rls`, the trigger that protects new tables.
-- **90 daily copies, not a mix of daily and weekly.** Thinning them out would save pennies. One rule is easier to explain, and every copy can be restored with its photos. The 90 days are our choice; the law doesn't name a number.
+- **90 daily copies, not a mix of daily and weekly.** One rule is easier to explain, and every copy can be restored with its photos.
 
 ## Keys and key holders
 
@@ -60,15 +61,15 @@ The keys are post-quantum, so a copy stolen today should stay locked even if fut
 ## Security
 
 - **This repo is public, so the job's logs are too.** It prints fixed messages, never data, and never uploads an artifact. Database errors show only their code.
-- **Each password does one thing:** read the database, upload to Backblaze, or read the photos ([`config-backups.md`](config-backups.md) → Secrets).
 - **Photos aren't encrypted by us,** since members already see each other's. Revisit that if R2 ever holds something more private.
+- **The Backblaze login is the most powerful one.** Closing the account is [the way around the lock](https://www.backblaze.com/docs/cloud-storage-object-lock). Each photo is also locked only for the 30 days after its upload, so the login, or a master key, could erase older ones. The originals are still in R2, so losing both would take two break-ins.
 - **What's left:** someone who can push to `main` could change the job. They could also deploy code that reads the live database, so this adds little.
 
 **AI agents** often run on computers signed in to GitHub and Cloudflare, and could be tricked by text they read. So:
 
 - They never get the private keys or the Backblaze login. Don't sign in to Backblaze in a browser an agent can control.
 - They write and rehearse the restore code with made-up data. People run it on real data.
-- A person reads every change to `backup.yml` and `scripts/backup/`, above all `recipients.txt`.
+- It's good practice for a person to read any change to `backup.yml` and `scripts/backup/`, above all `recipients.txt`.
 
 ## Privacy
 
@@ -78,22 +79,15 @@ These are GDPR's basics as we read them, not legal advice.
 - **After restoring an older copy,** the restore script deletes again whoever was deleted since. `deleted_accounts` lists them, by ID only.
 - **The privacy notice,** when it's written, should mention the 90 days, and list Backblaze and GitHub, whose computers hold an unencrypted copy while the job runs.
 
-**If a password or key leaks:**
-
-- **A private key:** change the Backblaze passwords first, since the thief also needs the files. Then replace the key. It still opens older copies, and the lock stops us erasing the newest for 30 days.
-- **`BACKUP_DB_URL`:** change its password, and treat it as a leak of members' data.
-- If members' data may be exposed, tell the board the same day. GDPR allows 72 hours to report a serious leak.
+If a password or key leaks, see [`config-backups.md`](config-backups.md) → If one leaks.
 
 ## Looking after it
 
 | When | What to do |
 |---|---|
-| Twice a year | Practice a real restore ([`process-restore.md`](process-restore.md) → Practicing). Only this proves the keys and instructions work. Update age and rclone in the [Dockerfile](../scripts/backup/Dockerfile) at the same time. |
+| Now and then; twice a year is good practice | Practice a real restore ([`process-restore.md`](process-restore.md) → Practicing). Only this proves the keys and instructions work. Update age and rclone in the [Dockerfile](../scripts/backup/Dockerfile) at the same time. |
 | Anything in `scripts/backup/` changes | `npm run backup:rehearse`, which backs up and restores made-up data on your computer |
-| We add a schema, or start using Supabase's Storage, Vault or Cron | The job fails until `lib.ts` says whether to copy it |
 | We add an R2 bucket | Add it to the job. Nothing reminds us. |
 | The app starts deleting photos | Delete the `media_objects` row before the file, or step 2 reports a loss |
 | Supabase moves us to a new major Postgres version | Match it in the Dockerfile. Until then the job fails. |
 | The database nears 100 MB | Nightly copies would use about 3 GB of the Free plan's 5 GB of monthly traffic. It was 15 MB on 2026-12-21. |
-
-**Supabase Pro** ($25 a month) becomes worth it when the database nears 500 MB, or if the Free plan's pausing of quiet projects becomes a real risk. Its backups would be the quicker fix for everyday mistakes, with these as the independent copy.

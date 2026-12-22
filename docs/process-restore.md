@@ -76,7 +76,7 @@ To bring back photos the app itself deleted, add `--b2-version-at "2026-12-20 10
 
 ## Practicing
 
-Twice a year, a key holder and whoever would do the restoring:
+It's good practice to do this about twice a year. A key holder and whoever would do the restoring:
 
 1. Restore the newest backup into a temporary project, following this doc exactly. Fix the doc wherever it's wrong.
 2. Look at a few tables in the SQL Editor. Is recent activity there?
