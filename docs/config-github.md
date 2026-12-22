@@ -42,6 +42,8 @@ Settings → Environments. An environment's secrets reach only jobs that name it
 |---|---|---|---|
 | `production` | `main` only | `CLOUDFLARE_API_TOKEN` ([`config-cloudflare.md`](config-cloudflare.md) → Deploy token), `SUPABASE_DB_URL` ([`config-supabase.md`](config-supabase.md) → Changing the database password) | CI's **Migrate and deploy** job |
 
+The backup job will use a second environment, `backup`, once it's set up ([`config-backups.md`](config-backups.md)). The repository variable `BACKUPS_ENABLED` switches it on.
+
 Adding a required reviewer would make each deploy wait for approval.
 
 ## Actions

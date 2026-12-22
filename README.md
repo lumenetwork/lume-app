@@ -20,6 +20,7 @@ npm run test:db    # Supabase RLS backstop tests (requires `npm run db:start`)
 npm run test:e2e   # build and run Playwright tests against workerd
 npm run preview    # optimized build with .dev.vars settings, served locally by the Workers runtime
 npm run deploy     # deploy by hand, when CI can't; a push to main normally deploys (docs/process-deploy.md)
+npm run backup:rehearse  # back up and restore made-up data in throwaway databases (needs Docker; about 2.5 minutes)
 npm run migrate:legacy-wordpress -- --sql path/to/dump.sql  # old site's members and Gathering registrations: dry-run summary (pass --execute with DATABASE_URL to write)
 npm run migrate:sumapp -- --members m.csv --edges e.csv   # dry-run summary (pass --execute with DATABASE_URL to write)
 ```

@@ -26,6 +26,8 @@ The repository is public: no secret goes in it. `cloudflare.config.ts` names eac
 | `POSTMARK_SERVER_TOKEN` | Worker secrets (`.dev.vars` locally) | Postmark `/email` and `/email/batch` | Regenerate token in Postmark server API Tokens and update Worker secret |
 | `POSTMARK_WEBHOOK_AUTH` | Worker secrets (`.dev.vars` locally) | Basic Auth check on `/webhooks/postmark/suppressions` | Update Basic credentials in Postmark webhook URL and Worker secret |
 
+The backup job has its own secrets, none of which can change live data ([`config-backups.md`](config-backups.md) → Secrets).
+
 Add a row for each secret as it's created.
 
 ## Accounts
@@ -52,7 +54,7 @@ Every way a dependency version changes keeps a 3-day quarantine on new releases,
 
 ## Known gaps
 
-- **No database backups.** The Supabase Free plan has none, and real member data is in it ([`config-supabase.md`](config-supabase.md) → Free plan limits).
+- **No database backups.** The Supabase Free plan has none, and real member data is in it. Our own are built but not switched on ([`strategy-backups.md`](strategy-backups.md)).
 - **No alerts.** Errors and failed email sends are logged to Workers Logs for 7 days, but nothing tells anyone ([`config-cloudflare.md`](config-cloudflare.md) → Logs).
 - **Personal data kept indefinitely.** Expired sign-up drafts (`application_drafts`), Contact form messages (`contact_submissions`) and sign-in and claim attempts (`auth_events`, with emails) are never deleted. An `auth_events` row also outlives the deleted account it names.
 - **Changes aren't audited.** Members' writes set `app.actor` (`app/lib/db.server.ts`), but nothing records it; only role changes are logged, in `role_audit_log`, and sign-in and claim attempts, in `auth_events`.

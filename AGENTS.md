@@ -23,6 +23,7 @@ lume-app is Lume Network's public website (lumenetwork.org) and its members' app
 Each entry names the work that calls for reading the doc.
 
 - [`devjournal.md`](docs/devjournal.md): catching up on significant code changes and architectural decisions, or adding an entry.
+- [`config-backups.md`](docs/config-backups.md): setting up backups, or the Backblaze account, its bucket and keys, healthchecks.io, or the backup job's secrets and on/off switch.
 - [`config-cloudflare.md`](docs/config-cloudflare.md): the Cloudflare account, its members and plan, the lumenetwork.org Custom Domains and the workers.dev address, Hyperdrive, R2, Turnstile, reading the Worker's logs, or the CI deploy token.
 - [`config-dns.md`](docs/config-dns.md): lumenetwork.org's DNS records, email authentication (SPF, DKIM, DMARC), the move to Cloudflare, or reaching or restoring the old WordPress site.
 - [`config-github.md`](docs/config-github.md): GitHub settings, branch protection, CI, Dependabot.
@@ -30,9 +31,11 @@ Each entry names the work that calls for reading the doc.
 - [`config-supabase.md`](docs/config-supabase.md): the Supabase organization and project, its members and region, the Free plan's limits, applying migrations to the hosted database, or changing its password.
 - [`process-commit.md`](docs/process-commit.md): making a commit.
 - [`process-deploy.md`](docs/process-deploy.md): how a push to `main` goes live, the secrets and settings deploys need, a failed deploy or rollback, or deploying by hand.
+- [`process-restore.md`](docs/process-restore.md): getting lost data back from a backup, rebuilding the database, or practicing either.
 - [`reference-iswebapp.md`](docs/reference-iswebapp.md): borrowing conventions, patterns or tooling from the IS Web App (`is-app`).
 - [`reference-limiconapp.md`](docs/reference-limiconapp.md): borrowing stack setup, patterns or tooling from limicon-app, which runs on the same Cloudflare and Supabase stack.
 - [`Lume Transformation Architecture.pdf`](docs/Lume%20Transformation%20Architecture.pdf): visual map of the platform's roles, modules, and flows.
+- [`strategy-backups.md`](docs/strategy-backups.md): how the database and photos are backed up, and why; changing `scripts/backup/` or `backup.yml`; adding a database schema or R2 bucket; deleting photos or members' data.
 - [`strategy-deployment.md`](docs/strategy-deployment.md): changing what a loader returns or what an action, form or `intent` accepts; or how open tabs learn of a new build: the build ID, `/version`, the new-version banner and resuming a navigation a deploy cut off.
 - [`strategy-design-system.md`](docs/strategy-design-system.md): styling any page or component, and which pages use the design system and which keep lumenetwork.org's look; the brand's colour tokens, type, CSS components and wording rules.
 - [`strategy-dev-plan.md`](docs/strategy-dev-plan.md): module-by-module build order, sibling file port map, migrations, and parallel agent workflow.

@@ -1,0 +1,7 @@
+# The public keys every backup is encrypted to. Either holder's private key opens every backup.
+# These are safe to publish; the private keys never go in the repo, in a chat or near an AI agent.
+#
+# Backups refuse to run until there are two, both post-quantum (age1pq...). To make one, and what to
+# do when a holder changes: docs/config-backups.md, Key holders.
+#
+# Put each key on its own line, under a comment naming its holder.

@@ -1,0 +1,87 @@
+name: Backup
+
+# Copies the live database and photos to Backblaze, encrypted, and checks that the copy restores
+# (docs/strategy-backups.md). Setting it up: docs/config-backups.md.
+#
+# Off until the repository variable BACKUPS_ENABLED is `true`.
+#
+# This repository is public, so anyone can read these logs. Never add an upload-artifact step here,
+# or print anything from the database.
+
+on:
+  schedule:
+    - cron: "23 9 * * *" # 09:23 UTC, night in the Americas; :23 dodges the :00 rush
+  workflow_dispatch: {} # by hand: gh workflow run backup.yml
+  workflow_call: # from ci.yml, before a deploy; only the database, and only if there are new migrations
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Back up
+    if: ${{ vars.BACKUPS_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Holds the backup secrets, and admits only main.
+    environment: backup
+    env:
+      BACKUP_DESTINATION: b2:lume-backups
+      BACKUP_PHOTOS_SOURCE: r2:lume-media
+      # `github.event_name` is the caller's, so it's `push` when ci.yml calls this.
+      BEFORE_DEPLOY: ${{ github.event_name == 'push' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: echo "BACKUP_WORK_DIR=$RUNNER_TEMP/backup" >> "$GITHUB_ENV"
+
+      # Needs only Node and Docker, so no npm package's code runs while the secrets are in reach.
+      - name: Copy the database
+        run: node scripts/backup/backup.ts copy ${{ env.BEFORE_DEPLOY == 'true' && '--if-migrating' || '' }}
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          RCLONE_CONFIG_B2_TYPE: b2
+          RCLONE_CONFIG_B2_ACCOUNT: ${{ secrets.B2_KEY_ID }}
+          RCLONE_CONFIG_B2_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+
+      # The remaining steps run even if an earlier one failed, so one problem can't hide another.
+      - name: Mirror the photos
+        if: ${{ !cancelled() && env.BEFORE_DEPLOY != 'true' }}
+        run: node scripts/backup/backup.ts photos
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          RCLONE_CONFIG_B2_TYPE: b2
+          RCLONE_CONFIG_B2_ACCOUNT: ${{ secrets.B2_KEY_ID }}
+          RCLONE_CONFIG_B2_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_REGION: auto
+          # The Lume Network account, as in cloudflare.config.ts.
+          RCLONE_CONFIG_R2_ENDPOINT: https://4685bc02ce72ce8db09cb47e66d35b0f.r2.cloudflarestorage.com
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+
+      - name: Install the Supabase CLI
+        if: ${{ !cancelled() && env.BEFORE_DEPLOY != 'true' }}
+        run: npm ci
+      - name: Check that the copy restores
+        if: ${{ !cancelled() && env.BEFORE_DEPLOY != 'true' }}
+        run: node scripts/backup/backup.ts check
+
+      # healthchecks.io emails us on /fail, or when it hears nothing. A failed deploy backup stops the
+      # deploy, which GitHub reports to whoever pushed.
+      - name: Report success
+        if: ${{ success() && env.BEFORE_DEPLOY != 'true' }}
+        run: curl -fsS -m 10 --retry 5 -o /dev/null "$HEALTHCHECK_URL"
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+      - name: Report failure
+        if: ${{ failure() && env.BEFORE_DEPLOY != 'true' }}
+        run: curl -fsS -m 10 --retry 5 -o /dev/null "$HEALTHCHECK_URL/fail"
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}

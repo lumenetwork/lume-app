@@ -84,12 +84,21 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # A backup of the live database, if this push brings it new migrations. It runs beside the tests,
+  # so it doesn't slow the deploy. Skipped until backups are switched on (docs/config-backups.md).
+  backup:
+    name: Before migrating
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.BACKUPS_ENABLED == 'true' }}
+    uses: ./.github/workflows/backup.yml
+    # Without this, the backup job's secrets would be empty, with no error.
+    secrets: inherit
+
   # Each push to main that passes both test jobs goes live: its migrations first, then the Worker,
   # so the schema and the code that needs it change together (docs/process-deploy.md).
   deploy:
     name: Migrate and deploy
-    needs: [check, e2e]
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check.result == 'success' && needs.e2e.result == 'success' }}
+    needs: [check, e2e, backup]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check.result == 'success' && needs.e2e.result == 'success' && (needs.backup.result == 'success' || needs.backup.result == 'skipped') }}
     runs-on: ubuntu-latest
     # The environment holds the production secrets and admits only main.
     environment: production

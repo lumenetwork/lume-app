@@ -9,6 +9,13 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+  # The backup toolbox's Postgres image. Dependabot can't see the age and rclone versions there.
+  - package-ecosystem: docker
+    directory: "/scripts/backup"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
