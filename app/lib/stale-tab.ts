@@ -57,6 +57,35 @@ export function documentLoadPath(stale: boolean, navigation: PendingNavigation):
   return stale ? pageNavigationTarget(navigation) : null;
 }
 
+/**
+ * Whether the latest thing the tab asked the server for was sending a form, by page or by fetcher.
+ * It stays true once the form's response is in, until the next page navigation.
+ */
+export function lastRequestWasSubmission(
+  previous: boolean,
+  navigation: PendingNavigation,
+  fetchers: { formMethod?: string }[],
+): boolean {
+  const sends = (formMethod?: string) => formMethod !== undefined && formMethod.toUpperCase() !== "GET";
+  if (sends(navigation.formMethod) || fetchers.some((fetcher) => sends(fetcher.formMethod))) return true;
+  return navigation.state === "idle" ? previous : false;
+}
+
+/**
+ * Whether an error page should reload by itself. Only a stale tab gains from it, and only once for
+ * its build, so a page that keeps failing can't keep reloading. After a form was sent, a silent
+ * reload could look as though it had saved.
+ */
+export function shouldReloadErrorPage(tab: {
+  stale: boolean;
+  afterSubmission: boolean;
+  build: string;
+  /** The build this tab last reloaded an error page from, if any. */
+  reloadedFrom: string | null;
+}): boolean {
+  return tab.stale && !tab.afterSubmission && tab.reloadedFrom !== tab.build;
+}
+
 /** A page navigation remembered while it loads, in case a reload cuts it off. */
 export type RememberedNavigation = { from: string; to: string; at: number };
 

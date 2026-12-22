@@ -75,7 +75,8 @@ jobs:
       - run: |
           grep -v '^SUPABASE_' .dev.vars.example > .dev.vars
           npx supabase status -o env --override-name api.url=SUPABASE_URL --override-name auth.publishable_key=SUPABASE_PUBLISHABLE_KEY | grep '^SUPABASE_' >> .dev.vars
-      - run: npx playwright install --with-deps --only-shell chromium
+      # The headless shell, and full Chromium for e2e/back-after-deploy.spec.ts.
+      - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()

@@ -57,6 +57,43 @@ test.describe("page loads in workerd", () => {
     await expect(page).toHaveURL("/about");
   });
 
+  test("an error on a replaced build reloads the page by itself, but only once", async ({ page }) => {
+    await page.route("**/version?*", (route) => route.fulfill({ json: { build: "2099-01-01T00:00:00.000Z" } }));
+    await page.route(/\/(about|contact)\.data/, (route) => route.fulfill({ status: 500, body: "" }));
+    const documents: string[] = [];
+    page.on("request", (r) => {
+      if (r.resourceType() === "document" && r.frame() === page.mainFrame()) documents.push(new URL(r.url()).pathname);
+    });
+    await page.goto("/");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+
+    await page.getByRole("link", { name: "About" }).first().click();
+    await expect(page.getByRole("heading", { name: "A global forum for members" })).toBeVisible();
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    expect(documents).toEqual(["/", "/about"]);
+
+    // The same build again, as when a deploy hasn't reached every server: the member decides.
+    await page.getByRole("link", { name: "Contact" }).first().click();
+    await expect(page.getByRole("button", { name: "Reload" }).first()).toBeVisible();
+    expect(documents).toEqual(["/", "/about"]);
+  });
+
+  test("an error after sending a form on a replaced build waits for the member to reload", async ({ page }) => {
+    await page.route("**/version?*", (route) => route.fulfill({ json: { build: "2099-01-01T00:00:00.000Z" } }));
+    await page.goto("/contact");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await page.route("**/contact.data*", (route) => route.fulfill({ status: 500, body: "" }));
+
+    await page.getByPlaceholder("First Name *").fill("E2E");
+    await page.getByPlaceholder("Last Name *").fill("Tester");
+    await page.getByPlaceholder("Email *").fill("e2e-stale@example.org");
+    await page.getByPlaceholder("Message *").fill("Never sent.");
+    await page.getByRole("button", { name: "Submit" }).click();
+
+    await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+    await expect(page.getByText("this page is still running the old one")).toBeVisible();
+  });
+
   test("/version reports the live build", async ({ request }) => {
     const res = await request.get("/version?build=old");
     expect(res.headers()["cache-control"]).toBe("no-store");

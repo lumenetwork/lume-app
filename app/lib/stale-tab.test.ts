@@ -5,11 +5,13 @@ import {
   DISMISS_FOR_MS,
   documentLoadPath,
   isStaleBuild,
+  lastRequestWasSubmission,
   navigationToResume,
   pageNavigationTarget,
   parseDismissedAt,
   RESUME_WITHIN_MS,
   shouldCheckVersion,
+  shouldReloadErrorPage,
   shouldShowNewVersionBanner,
 } from "./stale-tab";
 
@@ -77,6 +79,34 @@ describe("loading the next page whole", () => {
 
   test("do nothing while no navigation is underway", () => {
     expect(pageNavigationTarget({ state: "idle" })).toBeNull();
+  });
+});
+
+describe("reloading an error page", () => {
+  const failed = { stale: true, afterSubmission: false, build: tab, reloadedFrom: null };
+
+  test("reload a stale tab's error, once for its build", () => {
+    expect(shouldReloadErrorPage(failed)).toBe(true);
+    expect(shouldReloadErrorPage({ ...failed, reloadedFrom: "2026-12-16T10:00:00.000Z" })).toBe(true);
+    expect(shouldReloadErrorPage({ ...failed, reloadedFrom: tab })).toBe(false);
+  });
+
+  test("leave a current tab's error, and one that follows a form, alone", () => {
+    expect(shouldReloadErrorPage({ ...failed, stale: false })).toBe(false);
+    expect(shouldReloadErrorPage({ ...failed, afterSubmission: true })).toBe(false);
+  });
+
+  test("know a form was the last thing sent, by page or by fetcher, until the next page", () => {
+    const idle = { state: "idle" } as const;
+    expect(lastRequestWasSubmission(false, { state: "submitting", formMethod: "POST", location }, [])).toBe(true);
+    expect(lastRequestWasSubmission(false, idle, [{ formMethod: "post" }])).toBe(true);
+    expect(lastRequestWasSubmission(true, idle, [])).toBe(true);
+    expect(lastRequestWasSubmission(true, { state: "loading", location }, [])).toBe(false);
+  });
+
+  test("don't take a search form or a background load for a submission", () => {
+    expect(lastRequestWasSubmission(false, { state: "loading", formMethod: "GET", location }, [])).toBe(false);
+    expect(lastRequestWasSubmission(false, { state: "idle" }, [{}])).toBe(false);
   });
 });
 
