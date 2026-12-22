@@ -27,6 +27,9 @@ export default defineConfig(({ mode }) => {
       entrypoint: "./workers/app.ts",
       // Run next to the Supabase database in North Virginia to minimize query round-trips.
       placement: { mode: "targeted", region: "aws:us-east-1" },
+      // Version URLs would keep old versions public, security holes included, running on live data.
+      // They default to on wherever workers.dev is on.
+      previewUrls: false,
       observability: {
         enabled: true,
         traces: { enabled: true },
