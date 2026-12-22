@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 4173;
+const port = 23801;
 
 // The e2e suite runs against the built Worker in workerd (`vite preview`), matching production
 // closely. `npm run test:e2e` runs `npm run build:preview` first.

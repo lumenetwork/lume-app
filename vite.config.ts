@@ -32,5 +32,9 @@ export default defineConfig(({ command, isPreview }) => {
     resolve: {
       tsconfigPaths: true,
     },
+    // Local sign-in emails link only to these ports (supabase/config.toml), so a server whose port
+    // is taken stops instead of moving to another.
+    server: { port: 23800, strictPort: true },
+    preview: { port: 23801, strictPort: true },
   };
 });

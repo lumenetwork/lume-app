@@ -41,7 +41,7 @@ test.describe("the calendar in workerd", () => {
 
   test("the Monthly view's next month opens from its prefetch, without asking the server", async ({ page, context }) => {
     await signInWithLink(admin, page.request, email);
-    await context.addCookies([{ name: "tz", value: "UTC", url: "http://localhost:4173" }]);
+    await context.addCookies([{ name: "tz", value: "UTC", url: "http://localhost:23801" }]);
 
     const isCalendarData = (url: string) => new URL(url).pathname === "/calendar.data";
     const isPrefetch = (url: string) => new URL(url).searchParams.has("prefetch");
@@ -106,7 +106,7 @@ test.describe("the calendar in workerd", () => {
 
   test("the subscribe panel always shows working feed links, and a reset replaces them", async ({ page, context }) => {
     await signInWithLink(admin, page.request, email);
-    await context.addCookies([{ name: "tz", value: "UTC", url: "http://localhost:4173" }]);
+    await context.addCookies([{ name: "tz", value: "UTC", url: "http://localhost:23801" }]);
     await page.goto("/calendar");
     await expect(page.locator("html[data-hydrated]")).toBeAttached();
     await page.getByText("Subscribe in your calendar app").click();

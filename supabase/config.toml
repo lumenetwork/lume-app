@@ -1,11 +1,14 @@
 #:schema https://supabase.com/schemas/config/v1.json
 # Local Supabase configuration for lume-app.
-# Every port sits +60 above Supabase's defaults so it runs cleanly alongside sibling projects.
+# lume-app's local ports are all in 23800-23899: the dev server on 23800, e2e and preview on 23801
+# (vite.config.ts), and Supabase on 23880-23889, each with its default port's last digit. That's clear
+# of sibling projects and below the ports Windows (49152+) and Linux (32768+) lend to temporary
+# connections, any of which can take a port before Supabase starts.
 project_id = "lume-app"
 
 [api]
 enabled = true
-port = 54381
+port = 23881
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
@@ -14,15 +17,15 @@ max_rows = 1000
 enabled = false
 
 [db]
-port = 54382
-shadow_port = 54380
+port = 23882
+shadow_port = 23880
 health_timeout = "2m"
 major_version = 17
 orioledb_version = ""
 
 [db.pooler]
 enabled = false
-port = 54389
+port = 23889
 pool_mode = "transaction"
 default_pool_size = 20
 max_client_conn = 100
@@ -45,13 +48,13 @@ enabled = true
 
 [studio]
 enabled = false
-port = 54383
+port = 23883
 api_url = "http://127.0.0.1"
 openai_api_key = "env(OPENAI_API_KEY)"
 
 [local_smtp]
 enabled = true
-port = 54384
+port = 23884
 
 [storage]
 enabled = true
@@ -73,9 +76,9 @@ max_indexes = 5
 
 [auth]
 enabled = true
-site_url = "http://localhost:5173"
+site_url = "http://localhost:23800"
 # `**` admits the callback's query string (`?type=email&invite=…`), which sign-in emails need.
-additional_redirect_urls = ["http://localhost:5173/auth/callback**", "http://localhost:4173/auth/callback**"]
+additional_redirect_urls = ["http://localhost:23800/auth/callback**", "http://localhost:23801/auth/callback**"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
@@ -161,12 +164,12 @@ skip_nonce_check = true
 [edge_runtime]
 enabled = false
 policy = "per_worker"
-inspector_port = 8083
+inspector_port = 23888
 deno_version = 2
 
 [analytics]
 enabled = false
-port = 54387
+port = 23887
 backend = "postgres"
 
 [experimental.pgdelta]

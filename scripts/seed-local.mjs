@@ -320,13 +320,13 @@ try {
 
   console.log(`Seeded the local database.
 
-Sign in at http://localhost:5173/sign-in, then open the link from ${status.MAILPIT_URL}:
+Sign in at http://localhost:23800/sign-in, then open the link from ${status.MAILPIT_URL}:
   ada@example.org     Admin
   ben@example.org     Circle Lead
   chloe@, dev@, emi@example.org   members
   frank@example.org   pending applicant
   gita@example.org    no account yet: signing in leads to claiming her archive record
-Invite code: ${INVITE_CODE} (http://localhost:5173/join?invite=${INVITE_CODE})`);
+Invite code: ${INVITE_CODE} (http://localhost:23800/join?invite=${INVITE_CODE})`);
 } finally {
   await sql.end();
 }

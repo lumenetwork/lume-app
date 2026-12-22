@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
           // connection is IPv6-only, and Hyperdrive can't reach it.
           id: "39adcfef0f744de0a4957970259655cc",
           // The local Supabase database from `npm run db:start`.
-          dev: { connectionString: "postgresql://postgres:postgres@127.0.0.1:54382/postgres" },
+          dev: { connectionString: "postgresql://postgres:postgres@127.0.0.1:23882/postgres" },
         }),
         // Uploaded images and files, served by the app at /media/<key>.
         MEDIA: bindings.r2({ name: "lume-media" }),

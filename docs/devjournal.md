@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-21 | James (with Opus 5.6) | Local ports move to 23800–23899
+
+The dev server is now http://localhost:23800, e2e and preview 23801, and Supabase 23880–23889 (Mailpit 23884). After pulling, run `npm run db:stop`, then `npm run db:start`, and change the port in your `.dev.vars` `SUPABASE_URL` to 23881. The old ports clashed with limicon-app's and with temporary connections.
+
 ## 2026-12-21 | James (with Opus 5.6) | The `cf` CLI replaces Wrangler
 
 `cloudflare.config.ts` replaces `wrangler.jsonc`. After pulling, run `npm install`, and copy `.wrangler/state` to `.cloudflare/state` to keep local uploads. Declare each new public setting there with `setting(...)`: `.dev.vars` can't override a plain text one, so your local app would use the live site's value (`config-cloudflare.md` → Settings and modes).
