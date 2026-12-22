@@ -71,6 +71,9 @@ describeDb("deleting a member's account", () => {
 
       await tx`delete from auth.users where id = ${leaver!.id}`;
 
+      // Restoring an older backup reads this list, to delete the account again.
+      expect(await tx`select 1 from public.deleted_accounts where user_id = ${leaver!.id}`).toHaveLength(1);
+
       const [eventAfter] = await tx`select host_id from public.events where id = ${event!.id}`;
       expect(eventAfter).toEqual({ host_id: null });
       expect(await tx`select 1 from public.event_rsvps where event_id = ${event!.id}`).toHaveLength(1);

@@ -216,6 +216,8 @@ describeDb("row-level security backstop", () => {
         values (${user!.id}, 'probe-token')
       `;
 
+      await tx`insert into public.deleted_accounts (user_id) values (gen_random_uuid())`;
+
       const tables = await tx<{ tablename: string }[]>`
         select tablename from pg_tables where schemaname = 'public'
       `;
