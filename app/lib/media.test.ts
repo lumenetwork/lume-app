@@ -6,7 +6,6 @@ import {
   looksLikeImage,
   looksLikeMedia,
   MEDIA_TYPES,
-  mediaKeyFromUrl,
 } from "./media";
 
 describe("media helpers", () => {
@@ -16,10 +15,7 @@ describe("media helpers", () => {
     expect(MEDIA_TYPES.htm).toBeUndefined();
   });
 
-  test("parses valid media keys and rejects path traversal", () => {
-    const key = "12345678-1234-4123-8123-1234567890ab.png";
-    expect(mediaKeyFromUrl(`/media/${key}`)).toBe(key);
-    expect(mediaKeyFromUrl("/media/../secret.png")).toBeNull();
+  test("reads a file's extension whatever its case", () => {
     expect(extensionOf("Photo.PNG")).toBe("png");
   });
 

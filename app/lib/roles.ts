@@ -8,7 +8,6 @@ import { isUuid } from "~/lib/uuid";
 
 export const ADMIN_ROLE = "admin";
 export const CIRCLE_LEAD_ROLE = "circle_lead";
-export const TECH_STEWARD_ROLE = "tech_steward";
 
 export const REMOVAL_REASON_MAX = 300;
 

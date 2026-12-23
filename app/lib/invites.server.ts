@@ -88,7 +88,7 @@ export async function getValidInviteByCode(
 export async function createInvite(
   sql: Db,
   { createdBy, note, inviterStrength }: { createdBy: string; note: string; inviterStrength: 1 | 2 | 3 | 4 | null },
-): Promise<{ ok: true; code: string; expiresAt: Date } | { ok: false; error: string }> {
+): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
   const [{ open }] = await sql<[{ open: number }]>`
     select count(*)::int as open from public.invites i where i.created_by = ${createdBy} and ${isOpen(sql)}
   `;
@@ -100,12 +100,11 @@ export async function createInvite(
   }
 
   const code = generateInviteCode();
-  const expiresAt = new Date(Date.now() + INVITE_LIFETIME_DAYS * 86_400_000);
   await sql`
     insert into public.invites (code, created_by, note, inviter_strength, expires_at)
-    values (${code}, ${createdBy}, ${note}, ${inviterStrength}, ${expiresAt})
+    values (${code}, ${createdBy}, ${note}, ${inviterStrength}, now() + ${INVITE_LIFETIME_DAYS}::int * interval '1 day')
   `;
-  return { ok: true, code, expiresAt };
+  return { ok: true, code };
 }
 
 export type CreatorInviteRow = {

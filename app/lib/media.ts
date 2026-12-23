@@ -38,11 +38,6 @@ export function mediaUrl(key: string): string {
   return `/media/${key}`;
 }
 
-export function mediaKeyFromUrl(url: string): string | null {
-  const match = /^\/media\/([^/?#]+)$/.exec(url);
-  return match && MEDIA_KEY.test(match[1]!) ? match[1]! : null;
-}
-
 export function extensionOf(filename: string): string {
   return /\.([a-z0-9]+)$/i.exec(filename)?.[1]?.toLowerCase() ?? "";
 }
