@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  LONG_ANSWER_MAX,
   OTHER_OPTION_SENTINEL,
   parseAdminSurveyMutation,
   parseSurveyAnswersFromFormData,
@@ -91,6 +92,32 @@ describe("parseSurveyAnswersFromFormData", () => {
       ok: true,
       answers: { [growingEdge!.id]: { textValue: answer } },
     });
+  });
+
+  test("a single choice keeps one, and Other text only when Other is chosen", () => {
+    const one = { ...SAMPLE_QUESTIONS[0]!, kind: "single_select" as const };
+    const answer = (chosen: string[], other: string) => {
+      const form = new FormData();
+      for (const value of chosen) form.append(`survey:${one.id}`, value);
+      form.set(`survey_other:${one.id}`, other);
+      const parsed = parseSurveyAnswersFromFormData([one], form);
+      return parsed.ok && parsed.answers[one.id];
+    };
+    expect(answer(["Integral", "Sociocracy"], "left over")).toEqual({ selectedValues: ["Integral"], textValue: "", otherText: "" });
+    expect(answer([OTHER_OPTION_SENTINEL], "Somatics")).toEqual({ selectedValues: [], textValue: "", otherText: "Somatics" });
+  });
+
+  test("refuses a text answer that's missing or over its limit", () => {
+    const required = { ...SAMPLE_QUESTIONS[1]!, required: true };
+    const refused = (text: string) => {
+      const form = new FormData();
+      form.set(`survey:${required.id}`, text);
+      const parsed = parseSurveyAnswersFromFormData([required], form);
+      return !parsed.ok && parsed.errors[required.id];
+    };
+    expect(refused(" ")).toBe('Please answer "Growing Edge".');
+    expect(refused("x".repeat(LONG_ANSWER_MAX + 1))).toBe(`Keep "Growing Edge" under ${LONG_ANSWER_MAX} characters.`);
+    expect(refused("x".repeat(LONG_ANSWER_MAX))).toBe(false);
   });
 
   test("rejects missing required visible question answers", () => {
