@@ -43,4 +43,11 @@ describe("invites helpers", () => {
     form.set("note", "Hi");
     expect(parseCreateInviteForm(form).ok).toBe(false);
   });
+
+  test("counts a note's line breaks as the page does", () => {
+    const note = "a\n".repeat(249) + "zz";
+    const form = new FormData();
+    form.set("note", note.replaceAll("\n", "\r\n"));
+    expect(parseCreateInviteForm(form)).toMatchObject({ ok: true, value: { note } });
+  });
 });
