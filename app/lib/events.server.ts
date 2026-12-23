@@ -5,6 +5,7 @@ import {
   type EventInput,
   type EventStatus,
 } from "~/lib/events";
+import { memberName } from "~/lib/member-name.server";
 
 /** An event as calendar views list it. Never carries the meeting link. */
 export type CalendarEvent = {
@@ -47,7 +48,7 @@ export async function listCalendarEvents(
            e.is_external_crosspost as "isExternalCrosspost",
            e.status,
            e.host_id as "hostId",
-           coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as "hostName",
+           ${memberName(sql)} as "hostName",
            (select count(*)::int from public.event_rsvps r where r.event_id = e.id) as "rsvpCount",
            exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${viewerId}) as "viewerRsvp",
            (e.host_id is not distinct from ${viewerId}::uuid
@@ -126,14 +127,14 @@ export async function getEventForViewer(sql: Db, eventId: string, viewer: { id: 
   if (!record) return null;
 
   const people = await sql<(EventPerson & { role: "host" | "cohost" | "rsvp" })[]>`
-    select p.id, coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as name, 'host' as role
+    select p.id, ${memberName(sql)} as name, 'host' as role
     from public.profiles p where p.id = ${record.hostId}
     union all
-    select p.id, coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as name, 'cohost' as role
+    select p.id, ${memberName(sql)} as name, 'cohost' as role
     from public.event_cohosts c join public.profiles p on p.id = c.profile_id
     where c.event_id = ${eventId}
     union all
-    select p.id, coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as name, 'rsvp' as role
+    select p.id, ${memberName(sql)} as name, 'rsvp' as role
     from public.event_rsvps r join public.profiles p on p.id = r.profile_id and p.status = 'active'
     where r.event_id = ${eventId}
   `;
@@ -213,10 +214,10 @@ export async function eventHostNames(sql: Db, event: { hostId: string | null; co
   const ids = [event.hostId, ...event.cohostIds].filter((id): id is string => Boolean(id));
   if (!ids.length) return [];
   const rows = await sql<{ name: string }[]>`
-    select coalesce(nullif(display_name, ''), nullif(btrim(first_name || ' ' || last_name), ''), 'Lume member') as name
-    from public.profiles
-    where id = any(${ids}::uuid[])
-    order by array_position(${ids}::uuid[], id)
+    select ${memberName(sql)} as name
+    from public.profiles p
+    where p.id = any(${ids}::uuid[])
+    order by array_position(${ids}::uuid[], p.id)
   `;
   return rows.map((r) => r.name);
 }

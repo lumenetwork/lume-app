@@ -1,6 +1,7 @@
 import type { ReviewInput } from "~/lib/applications";
 import type { Db } from "~/lib/db.server";
 import { isoDay } from "~/lib/iso-day";
+import { accountName } from "~/lib/member-name.server";
 
 export type PendingApplication = {
   id: string;
@@ -30,7 +31,7 @@ export async function listPendingApplications(sql: Db): Promise<PendingApplicati
     select a.id,
            a.profile_id as "profileId",
            p.email,
-           coalesce(nullif(p.display_name, ''), p.email) as "displayName",
+           ${accountName(sql)} as "displayName",
            a.location,
            a.country_code as "countryCode",
            a.introduction,
@@ -48,7 +49,7 @@ export async function listRecentlyReviewedApplications(sql: Db, limit = 20): Pro
   const rows = await sql<(Omit<ReviewedApplication, "reviewedAt"> & { reviewedAt: Date | null })[]>`
     select a.id,
            p.email,
-           coalesce(nullif(p.display_name, ''), p.email) as "displayName",
+           ${accountName(sql)} as "displayName",
            a.status,
            a.reviewed_at as "reviewedAt",
            nullif(r.display_name, '') as "reviewerName",
@@ -115,7 +116,7 @@ export async function reviewApplication(
              p.status as "profileStatus",
              p.email,
              p.first_name as "firstName",
-             coalesce(nullif(p.display_name, ''), p.email) as "displayName"
+             ${accountName(tx)} as "displayName"
       from public.applications a
       join public.profiles p on p.id = a.profile_id
       where a.id = ${input.applicationId}

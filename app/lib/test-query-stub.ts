@@ -17,7 +17,9 @@ const asFragment = (value: unknown) =>
 export function createQueryStub(responses: unknown[][] = []): { db: Db; queries: RecordedQuery[] } {
   const queries: RecordedQuery[] = [];
 
-  function tag(strings: TemplateStringsArray, ...inputs: unknown[]) {
+  function tag(strings: TemplateStringsArray | string, ...inputs: unknown[]) {
+    // `sql("name")` is an identifier.
+    if (typeof strings === "string") return { [FRAGMENT]: { sql: strings, values: [] } };
     const values: unknown[] = [];
     const sql = strings
       .map((text, i) => {

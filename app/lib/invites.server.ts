@@ -9,6 +9,7 @@ import {
   normalizeInviteCode,
   type InviteStatus,
 } from "~/lib/invites";
+import { accountName } from "~/lib/member-name.server";
 
 const INVITE_COOKIE_NAME = "lume_invite";
 
@@ -62,7 +63,7 @@ export async function getValidInviteByCode(
            i.code,
            i.note,
            i.created_by as "inviterId",
-           coalesce(nullif(p.display_name, ''), p.email) as "inviterName",
+           ${accountName(sql)} as "inviterName",
            i.inviter_strength as "inviterStrength",
            i.expires_at as "expiresAt"
     from public.invites i

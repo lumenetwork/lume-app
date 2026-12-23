@@ -1,5 +1,6 @@
 import type { Db } from "~/lib/db.server";
 import { isoDay } from "~/lib/iso-day";
+import { accountName } from "~/lib/member-name.server";
 import { ADMIN_ROLE, checkRoleChange, type RoleInfo } from "~/lib/roles";
 
 export async function listRoles(sql: Db): Promise<RoleInfo[]> {
@@ -31,7 +32,7 @@ export type MemberAdminStatus = {
 export async function listActiveMembersAdminStatus(sql: Db): Promise<MemberAdminStatus[]> {
   return sql<MemberAdminStatus[]>`
     select p.id,
-           coalesce(nullif(p.display_name, ''), p.email) as "displayName",
+           ${accountName(sql)} as "displayName",
            p.email,
            exists (
              select 1 from public.user_roles ur
@@ -39,7 +40,7 @@ export async function listActiveMembersAdminStatus(sql: Db): Promise<MemberAdmin
            ) as "isAdmin"
     from public.profiles p
     where p.status = 'active'
-    order by "isAdmin" desc, lower(coalesce(nullif(p.display_name, ''), p.email))
+    order by "isAdmin" desc, lower(${accountName(sql)})
   `;
 }
 
@@ -58,10 +59,10 @@ export type RoleChange = {
 export async function listRecentRoleChanges(sql: Db, limit = 20): Promise<RoleChange[]> {
   const rows = await sql<(Omit<RoleChange, "date"> & { createdAt: Date })[]>`
     select l.id,
-           coalesce(nullif(m.display_name, ''), m.email) as "memberName",
+           ${accountName(sql, "m")} as "memberName",
            l.role_name as "roleName",
            l.action,
-           coalesce(nullif(a.display_name, ''), a.email) as "actorName",
+           ${accountName(sql, "a")} as "actorName",
            l.reason,
            l.created_at as "createdAt"
     from public.role_audit_log l

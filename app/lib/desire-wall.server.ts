@@ -6,6 +6,7 @@ import {
   type DesireStatus,
   type DesireWallMutation,
 } from "~/lib/desire-wall";
+import { memberName } from "~/lib/member-name.server";
 
 export type DesireScope = { scope: "global" } | { scope: "circle" | "topic"; scopeRefId: string };
 
@@ -53,7 +54,7 @@ export async function loadDesireWall(
   const rows = await sql<(Omit<DesireNote, "createdAt"> & { createdAt: Date })[]>`
     select d.id,
            d.author_id as "authorId",
-           coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as "authorName",
+           ${memberName(sql)} as "authorName",
            d.title, d.body, d.category, d.color,
            d.pos_x as "posX", d.pos_y as "posY",
            d.status,
@@ -84,14 +85,14 @@ export async function loadDesireWall(
 /** The supporters and comments shown in a note's side drawer. */
 export async function loadDesireDetail(sql: Db, desireId: string): Promise<DesireDetail> {
   const supporters = await sql<{ id: string; name: string }[]>`
-    select p.id, coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as name
+    select p.id, ${memberName(sql)} as name
     from public.desire_votes v
     join public.profiles p on p.id = v.profile_id and p.status = 'active'
     where v.desire_id = ${desireId}
     order by v.created_at
   `;
   const comments = await sql<(Omit<DesireComment, "createdAt"> & { createdAt: Date })[]>`
-    select c.id, c.author_id as "authorId", coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as "authorName", c.body, c.created_at as "createdAt"
+    select c.id, c.author_id as "authorId", ${memberName(sql)} as "authorName", c.body, c.created_at as "createdAt"
     from public.desire_comments c
     join public.profiles p on p.id = c.author_id and p.status = 'active'
     where c.desire_id = ${desireId}
