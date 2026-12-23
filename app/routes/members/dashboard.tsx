@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { GearIcon } from "~/components/gear-icon";
+import { getDashboardMember } from "~/lib/dashboard.server";
 import { initialsOf } from "~/lib/initials";
 import { isoDay } from "~/lib/iso-day";
 import { mediaUrl } from "~/lib/media";
@@ -20,46 +21,20 @@ export function meta({}: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { sql, viewerId, email } = signedIn(context);
 
-  const [profile] = await sql<{
-    displayName: string;
-    firstName: string;
-    location: string | null;
-    activationSource: string | null;
-    joinedAt: Date | null;
-    returning: boolean;
-  }[]>`
-    select display_name as "displayName",
-           first_name as "firstName",
-           location,
-           activation_source as "activationSource",
-           joined_at as "joinedAt",
-           exists (select 1 from public.user_archive where claimed_by_user_id = p.id) as returning
-    from public.profiles p
-    where id = ${viewerId}
-    limit 1
-  `;
-
-  const [period] = await sql<{ endsAt: Date; kind: string }[]>`
-    select ends_at as "endsAt", kind
-    from public.membership_periods
-    where profile_id = ${viewerId}
-    order by ends_at desc
-    limit 1
-  `;
-
+  const member = await getDashboardMember(sql, viewerId);
   const roles = await getUserRoles(sql, viewerId);
   const { zone } = await getViewerZone(sql, viewerId, request.headers.get("Cookie"));
   const recentArrivals = await listRecentArrivals(sql, zone);
 
   return {
     recentArrivals,
-    displayName: profile?.displayName || profile?.firstName || email || "Member",
-    location: profile?.location ?? null,
-    activationSource: profile?.activationSource ?? null,
-    membershipEndsAt: period ? isoDay(period.endsAt) : null,
+    displayName: member.displayName || member.firstName || email || "Member",
+    location: member.location,
+    activationSource: member.activationSource,
+    membershipEndsAt: member.membershipEndsAt && isoDay(member.membershipEndsAt),
     roles,
-    returning: profile?.returning ?? false,
-    firstJoinedYear: profile?.joinedAt ? String(profile.joinedAt.getUTCFullYear()) : null,
+    returning: member.returning,
+    firstJoinedYear: member.joinedAt && String(member.joinedAt.getUTCFullYear()),
   };
 }
 

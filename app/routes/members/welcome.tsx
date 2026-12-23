@@ -4,13 +4,13 @@ import { CountryOptions, Labelled } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { readText } from "~/lib/form-fields";
-import { fullName } from "~/lib/names";
 import { notFound } from "~/lib/not-found";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
-import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/organizations.server";
+import { getArchiveOrganizationSuggestion } from "~/lib/organizations.server";
 import { pick } from "~/lib/pick";
 import { SHORT_BIO_MAX } from "~/lib/profile-limits";
-import { deleteSignUpDraft, getSignUpDraft } from "~/lib/sign-up-drafts.server";
+import { getSignUpDraft } from "~/lib/sign-up-drafts.server";
+import { getWelcomeProfile, saveWelcomeIntroduction, saveWelcomeProfile } from "~/lib/welcome.server";
 import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/welcome";
 
@@ -38,52 +38,20 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     throw redirect("/dashboard");
   }
 
-  const [profile] = await sql<{
-    firstName: string;
-    lastName: string;
-    location: string | null;
-    countryCode: string | null;
-    timeZone: string | null;
-    shortBio: string | null;
-    introduction: string | null;
-    activationSource: string | null;
-  }[]>`
-    select first_name as "firstName",
-           last_name as "lastName",
-           location,
-           country_code as "countryCode",
-           time_zone as "timeZone",
-           short_bio as "shortBio",
-           introduction,
-           activation_source as "activationSource"
-    from public.profiles
-    where id = ${viewerId}
-    limit 1
-  `;
-
+  const profile = await getWelcomeProfile(sql, viewerId);
   const orgSuggestion =
     step === "profile" ? await getArchiveOrganizationSuggestion(sql, viewerId) : null;
   // A returning member who filled in /sign-up before we recognized them gets what they wrote
   // there, which is newer than their archive record.
   const draft = await getSignUpDraft(sql, email);
 
-  const base = profile ?? {
-    firstName: "",
-    lastName: "",
-    location: "",
-    countryCode: "US",
-    timeZone: "",
-    shortBio: "",
-    introduction: "",
-  };
-
   return {
     step: step as "profile" | "introduction",
     // A claimed archive record prefilled the profile and introduction steps.
-    returning: profile?.activationSource === "archive_claim",
+    returning: profile.activationSource === "archive_claim",
     fromSignUp: Boolean(draft),
     orgSuggestion,
-    profile: draft ? { ...base, ...draft } : base,
+    profile: { ...profile, ...draft },
   };
 }
 
@@ -112,24 +80,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
         { status: 400 },
       );
     }
-    const { firstName, lastName, location, countryCode, timeZone } = parsed.value;
-    await sql.begin(async (tx) => {
-      await tx`
-        update public.profiles
-        set first_name = ${firstName},
-            last_name = ${lastName},
-            display_name = ${fullName(parsed.value)},
-            location = ${location},
-            country_code = ${countryCode},
-            time_zone = ${timeZone},
-            profile_completed_at = coalesce(profile_completed_at, now()),
-            updated_at = now()
-        where id = ${viewerId}
-      `;
-      if (orgSuggestion && orgChoice === "add") {
-        await addOrganizationByName(tx, viewerId, orgSuggestion);
-      }
-    });
+    await saveWelcomeProfile(sql, viewerId, parsed.value, orgChoice === "add" ? orgSuggestion : null);
     throw redirect("/welcome/introduction");
   }
 
@@ -141,19 +92,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
         { status: 400 },
       );
     }
-    await sql.begin(async (tx) => {
-      await tx`
-        update public.profiles
-        set short_bio = ${parsed.shortBio},
-            introduction = ${parsed.introduction},
-            introduction_completed_at = coalesce(introduction_completed_at, now()),
-            onboarding_completed_at = coalesce(onboarding_completed_at, now()),
-            updated_at = now()
-        where id = ${viewerId}
-      `;
-      // The sign-up draft has done its job of prefilling these steps.
-      await deleteSignUpDraft(tx, email);
-    });
+    await saveWelcomeIntroduction(sql, { profileId: viewerId, email }, parsed);
     throw redirect("/dashboard");
   }
 

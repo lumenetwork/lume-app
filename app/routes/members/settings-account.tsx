@@ -3,8 +3,9 @@ import { data, Form, redirect, useNavigation } from "react-router";
 import { TextField } from "~/components/form-fields";
 import { FieldError, StatusMessage } from "~/components/messages";
 import { deactivateAccount, isOnlyAdmin } from "~/lib/deactivation.server";
-import { DEFAULT_EMAIL_CHOICES, EMAIL_CHOICES, readEmailChoices } from "~/lib/email-choices";
+import { EMAIL_CHOICES, readEmailChoices } from "~/lib/email-choices";
 import { isChecked } from "~/lib/form-fields";
+import { getMemberPreferences, saveMemberPreferences } from "~/lib/member-preferences.server";
 import { pick } from "~/lib/pick";
 import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/settings-account";
@@ -18,30 +19,10 @@ export function meta({}: Route.MetaArgs) {
 export async function loader({ context }: Route.LoaderArgs) {
   const { sql, viewerId, email } = signedIn(context);
 
-  const [prefs] = await sql<{
-    showInDirectory: boolean;
-    allowDirectMessages: boolean;
-    showActivity: boolean;
-    emailChoices: string[];
-  }[]>`
-    select show_in_directory as "showInDirectory",
-           allow_direct_messages as "allowDirectMessages",
-           show_activity as "showActivity",
-           email_choices as "emailChoices"
-    from public.member_preferences
-    where profile_id = ${viewerId}
-    limit 1
-  `;
-
-  const soleAdmin = await isOnlyAdmin(sql, viewerId);
-
   return {
     email: email ?? "",
-    showInDirectory: prefs?.showInDirectory ?? true,
-    allowDirectMessages: prefs?.allowDirectMessages ?? true,
-    showActivity: prefs?.showActivity ?? true,
-    emailChoices: prefs?.emailChoices ?? DEFAULT_EMAIL_CHOICES,
-    soleAdmin,
+    ...(await getMemberPreferences(sql, viewerId)),
+    soleAdmin: await isOnlyAdmin(sql, viewerId),
   };
 }
 
@@ -69,25 +50,12 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   if (intent !== "preferences") return data({ error: "Unknown action." }, { status: 400 });
 
-  const showInDirectory = isChecked(form, "showInDirectory");
-  const allowDirectMessages = isChecked(form, "allowDirectMessages");
-  const showActivity = isChecked(form, "showActivity");
-  const emailChoices = readEmailChoices(form.getAll("emailChoice"));
-
-  await sql`
-    insert into public.member_preferences (
-      profile_id, show_in_directory, allow_direct_messages, show_activity, email_choices, updated_at
-    )
-    values (
-      ${viewerId}, ${showInDirectory}, ${allowDirectMessages}, ${showActivity}, ${emailChoices}::text[], now()
-    )
-    on conflict (profile_id) do update
-    set show_in_directory = excluded.show_in_directory,
-        allow_direct_messages = excluded.allow_direct_messages,
-        show_activity = excluded.show_activity,
-        email_choices = excluded.email_choices,
-        updated_at = now()
-  `;
+  await saveMemberPreferences(sql, viewerId, {
+    showInDirectory: isChecked(form, "showInDirectory"),
+    allowDirectMessages: isChecked(form, "allowDirectMessages"),
+    showActivity: isChecked(form, "showActivity"),
+    emailChoices: readEmailChoices(form.getAll("emailChoice")),
+  });
 
   return data({ saved: true });
 }
@@ -97,7 +65,7 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
   const saved = pick(actionData, "saved");
   const error = pick(actionData, "error");
   const deactivateError = pick(actionData, "deactivateError");
-  const enabledSet = new Set(loaderData.emailChoices);
+  const enabledSet = new Set<string>(loaderData.emailChoices);
 
   return (
     <div className="space-y-8">

@@ -55,6 +55,8 @@ const welcomeProfileSchema = z.object({
   timeZone: timeZoneField("Select your time zone."),
 });
 
+export type WelcomeProfile = z.output<typeof welcomeProfileSchema>;
+
 /** Parses the first welcome step. */
 export function parseWelcomeProfileForm(form: FormData) {
   const fields = {
@@ -72,6 +74,8 @@ const welcomeIntroSchema = z.object({
   shortBio: shortBioField.transform((bio) => bio || null),
   introduction: introductionField.min(10, "Tell the community a little about yourself (at least 10 characters)."),
 });
+
+export type WelcomeIntro = z.output<typeof welcomeIntroSchema>;
 
 /** Parses the second welcome step. Its one error is shown above both fields. */
 export function parseWelcomeIntroForm(form: FormData):
