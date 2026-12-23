@@ -89,6 +89,8 @@ export async function action({ request, context }: Route.ActionArgs) {
     return { addressSaved: true };
   }
 
+  if (intent !== "save_profile") return data({ error: "Unknown action." }, { status: 400 });
+
   const questions = await listSurveyQuestions(sql, { includeHidden: false });
   const parsedProfile = parseProfileEditForm(form);
   const parsedSurvey = parseSurveyAnswersFromFormData(questions, form);
@@ -199,6 +201,8 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
         </div>
 
         <StatusMessage className="notice mt-4">{profileSaved && "Profile and survey responses saved."}</StatusMessage>
+
+        <FieldError className="mt-4">{pick(actionData, "error")}</FieldError>
 
         <Form method="post" className="mt-6 space-y-8">
           <input type="hidden" name="intent" value="save_profile" />
