@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { data, Link, useFetcher, useRevalidator } from "react-router";
 
 import { CalendarSubscribe } from "~/components/calendar-subscribe";
+import { pillLink } from "~/components/pill-link";
 import { ScheduleCalendar } from "~/components/schedule-calendar";
 import { addMonths, LAYOUTS, monthDays, parseDate, parseLayout, viewRange, type ScheduleLayout } from "~/lib/calendar";
 import { getOrCreateCalendarToken, listCalendarEvents, resetCalendarToken } from "~/lib/events.server";
@@ -151,9 +152,6 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
       ? new Date(`${date.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" })
       : mine ? "My Schedule" : "Upcoming events";
 
-  const tab = (active: boolean) =>
-    `rounded-full border px-3 py-1.5 text-sm font-medium no-underline hover:no-underline ${active ? "border-accent bg-accent text-on-accent hover:text-on-accent" : "border-border-control text-ink hover:border-ink hover:text-ink"}`;
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -172,7 +170,7 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Calendar view" className="flex flex-wrap gap-2">
           {LAYOUTS.map((l) => (
-            <Link key={l.value} to={hrefWith(state, { layout: l.value })} className={tab(layout === l.value)} aria-current={layout === l.value ? "page" : undefined}>
+            <Link key={l.value} to={hrefWith(state, { layout: l.value })} className={pillLink(layout === l.value)} aria-current={layout === l.value ? "page" : undefined}>
               {l.label}
             </Link>
           ))}
@@ -182,7 +180,7 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
             [false, "All events"],
             [true, "My Schedule"],
           ] as const).map(([value, label]) => (
-            <Link key={label} to={hrefWith(state, { mine: value })} className={tab(mine === value)} aria-current={mine === value ? "true" : undefined}>
+            <Link key={label} to={hrefWith(state, { mine: value })} className={pillLink(mine === value)} aria-current={mine === value ? "true" : undefined}>
               {label}
             </Link>
           ))}
@@ -193,9 +191,9 @@ export default function CalendarPage({ loaderData }: Route.ComponentProps) {
         <h2 className="text-heading-3 font-medium text-ink">{title}</h2>
         {layout !== "list" && (
           <div className="flex gap-2">
-            <Link to={previousMonth} className={tab(false)} aria-label="Previous month">‹</Link>
-            <Link to={hrefWith(state, { date: today })} className={`${tab(false)} today-stripes`}>Today</Link>
-            <Link to={nextMonth} className={tab(false)} aria-label="Next month">›</Link>
+            <Link to={previousMonth} className={pillLink(false)} aria-label="Previous month">‹</Link>
+            <Link to={hrefWith(state, { date: today })} className={`${pillLink(false)} today-stripes`}>Today</Link>
+            <Link to={nextMonth} className={pillLink(false)} aria-label="Next month">›</Link>
           </div>
         )}
       </div>

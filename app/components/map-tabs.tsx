@@ -1,5 +1,7 @@
 import { NavLink } from "react-router";
 
+import { pillLink } from "~/components/pill-link";
+
 const maps = [
   { to: "/network", label: "Network Map" },
   { to: "/desires", label: "Desire Map" },
@@ -14,13 +16,7 @@ export function MapTabs() {
           key={map.to}
           to={map.to}
           draggable={false}
-          className={({ isActive }) =>
-            `rounded-full border px-3 py-1.5 text-sm font-medium no-underline hover:no-underline ${
-              isActive
-                ? "border-accent bg-accent text-on-accent hover:text-on-accent"
-                : "border-border-control text-ink hover:border-ink hover:text-ink"
-            }`
-          }
+          className={({ isActive }) => pillLink(isActive)}
         >
           {map.label}
         </NavLink>
