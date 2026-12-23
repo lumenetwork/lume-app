@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { clockMinutes, monthGrid, type ScheduleLayout } from "~/lib/calendar";
 import { categoryLabel } from "~/lib/events";
 import type { CalendarEvent } from "~/lib/events.server";
+import { groupBy } from "~/lib/group-by";
 import { instantToZoned } from "~/lib/zoned-time";
 
 type Placed = { event: CalendarEvent; date: string; start: number; time: string };
@@ -55,8 +56,7 @@ function blockClass(event: CalendarEvent) {
 
 function ListView({ placed }: { placed: Placed[] }) {
   if (!placed.length) return <p className="panel p-6 text-ink-muted">No upcoming events here yet.</p>;
-  const days = new Map<string, Placed[]>();
-  for (const p of placed) days.set(p.date, [...(days.get(p.date) ?? []), p]);
+  const days = groupBy(placed, (p) => p.date);
   return (
     <div className="space-y-6">
       {[...days].map(([date, items]) => (
@@ -87,8 +87,7 @@ function ListView({ placed }: { placed: Placed[] }) {
 
 function MonthView({ placed, date, today }: { placed: Placed[]; date: string; today: string }) {
   const weeks = monthGrid(date);
-  const byDay = new Map<string, Placed[]>();
-  for (const p of placed) byDay.set(p.date, [...(byDay.get(p.date) ?? []), p]);
+  const byDay = groupBy(placed, (p) => p.date);
   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return (
     <div className="panel overflow-x-auto">

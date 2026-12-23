@@ -1,121 +1,50 @@
 import type { Db } from "~/lib/db.server";
+import { groupBy } from "~/lib/group-by";
 import {
+  type AdminSurveyMutation,
   remapRenamedOptionInValues,
   slugifyQuestionKey,
-  type AdminSurveyMutation,
   type SurveyAnswerValue,
   type SurveyOptionItem,
   type SurveyQuestionItem,
-  type SurveyQuestionKind,
 } from "~/lib/survey";
-
-type QuestionRow = {
-  id: string;
-  questionKey: string;
-  kind: SurveyQuestionKind;
-  label: string;
-  helpText: string;
-  placeholder: string;
-  allowOther: boolean;
-  required: boolean;
-  hidden: boolean;
-  isBuiltIn: boolean;
-  sortOrder: number;
-};
-
-type OptionRow = {
-  id: string;
-  questionId: string;
-  label: string;
-  sortOrder: number;
-  hidden: boolean;
-};
 
 export async function listSurveyQuestions(
   sql: Db,
-  options: { includeHidden?: boolean } = {},
+  { includeHidden = false }: { includeHidden?: boolean } = {},
 ): Promise<SurveyQuestionItem[]> {
-  const includeHidden = Boolean(options.includeHidden);
-
-  const questions = includeHidden
-    ? await sql<QuestionRow[]>`
-        select id,
-               question_key as "questionKey",
-               kind,
-               label,
-               help_text as "helpText",
-               placeholder,
-               allow_other as "allowOther",
-               required,
-               hidden,
-               is_built_in as "isBuiltIn",
-               sort_order as "sortOrder"
-        from public.survey_questions
-        order by sort_order asc, created_at asc
-      `
-    : await sql<QuestionRow[]>`
-        select id,
-               question_key as "questionKey",
-               kind,
-               label,
-               help_text as "helpText",
-               placeholder,
-               allow_other as "allowOther",
-               required,
-               hidden,
-               is_built_in as "isBuiltIn",
-               sort_order as "sortOrder"
-        from public.survey_questions
-        where hidden = false
-        order by sort_order asc, created_at asc
-      `;
-
-  if (questions.length === 0) return [];
-
-  const optionRows = includeHidden
-    ? await sql<OptionRow[]>`
-        select id,
-               question_id as "questionId",
-               label,
-               sort_order as "sortOrder",
-               hidden
-        from public.survey_options
-        order by sort_order asc, created_at asc
-      `
-    : await sql<OptionRow[]>`
-        select id,
-               question_id as "questionId",
-               label,
-               sort_order as "sortOrder",
-               hidden
-        from public.survey_options
-        where hidden = false
-        order by sort_order asc, created_at asc
-      `;
-
-  const byQuestion = new Map<string, SurveyOptionItem[]>();
-  for (const row of optionRows) {
-    const list = byQuestion.get(row.questionId);
-    if (list) list.push(row);
-    else byQuestion.set(row.questionId, [row]);
-  }
-
-  return questions.map((q) => ({
-    ...q,
-    options: byQuestion.get(q.id) ?? [],
-  }));
+  const shown = includeHidden ? sql`true` : sql`not hidden`;
+  const questions = await sql<Omit<SurveyQuestionItem, "options">[]>`
+    select id,
+           question_key as "questionKey",
+           kind,
+           label,
+           help_text as "helpText",
+           placeholder,
+           allow_other as "allowOther",
+           required,
+           hidden,
+           is_built_in as "isBuiltIn",
+           sort_order as "sortOrder"
+    from public.survey_questions
+    where ${shown}
+    order by sort_order, created_at
+  `;
+  const options = await sql<SurveyOptionItem[]>`
+    select id, question_id as "questionId", label, sort_order as "sortOrder", hidden
+    from public.survey_options
+    where ${shown}
+    order by sort_order, created_at
+  `;
+  const byQuestion = groupBy(options, (option) => option.questionId);
+  return questions.map((question) => ({ ...question, options: byQuestion.get(question.id) ?? [] }));
 }
 
 export async function getProfileSurveyAnswers(
   sql: Db,
   profileId: string,
 ): Promise<Record<string, SurveyAnswerValue>> {
-  const rows = await sql<{
-    questionId: string;
-    selectedValues: string[] | null;
-    textValue: string;
-    otherText: string;
-  }[]>`
+  const rows = await sql<(SurveyAnswerValue & { questionId: string })[]>`
     select question_id as "questionId",
            selected_values as "selectedValues",
            text_value as "textValue",
@@ -124,15 +53,7 @@ export async function getProfileSurveyAnswers(
     where profile_id = ${profileId}
   `;
 
-  const result: Record<string, SurveyAnswerValue> = {};
-  for (const row of rows) {
-    result[row.questionId] = {
-      selectedValues: row.selectedValues ?? [],
-      textValue: row.textValue ?? "",
-      otherText: row.otherText ?? "",
-    };
-  }
-  return result;
+  return Object.fromEntries(rows.map(({ questionId, ...answer }) => [questionId, answer]));
 }
 
 export async function saveProfileSurveyAnswers(

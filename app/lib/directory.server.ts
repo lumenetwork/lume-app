@@ -1,5 +1,6 @@
 import { type ContactLink, readContactLinks } from "~/lib/contact-links";
 import type { Db } from "~/lib/db.server";
+import { groupBy } from "~/lib/group-by";
 import { toPublicAlumniMapNode } from "~/lib/legacy-import";
 import type { MatchMember } from "~/lib/matching";
 import type { MapEdge, MapNode } from "~/lib/network-map-layout";
@@ -77,19 +78,8 @@ function hydrateMemberBuckets(
   answerRows: AnswerJoinRow[],
   affiliationRows: AffiliationJoinRow[],
 ): { members: DirectoryMemberCard[]; availableTags: string[] } {
-  const answersByProfile = new Map<string, AnswerJoinRow[]>();
-  for (const row of answerRows) {
-    const list = answersByProfile.get(row.profileId);
-    if (list) list.push(row);
-    else answersByProfile.set(row.profileId, [row]);
-  }
-
-  const orgsByProfile = new Map<string, AffiliationJoinRow[]>();
-  for (const row of affiliationRows) {
-    const list = orgsByProfile.get(row.profileId);
-    if (list) list.push(row);
-    else orgsByProfile.set(row.profileId, [row]);
-  }
+  const answersByProfile = groupBy(answerRows, (row) => row.profileId);
+  const orgsByProfile = groupBy(affiliationRows, (row) => row.profileId);
 
   const tagPool = new Set<string>();
 
@@ -414,19 +404,14 @@ export async function loadNetworkMapData(
     const archiveIds = archiveRows.map((a) => a.id);
     const attrRows =
       archiveIds.length > 0
-        ? await sql<{ archiveId: string; answerValues: string[] | null }[]>`
+        ? await sql<{ archiveId: string; answerValues: string[] }[]>`
             select archive_id as "archiveId", answer_values as "answerValues"
             from public.legacy_survey_attributes
             where archive_id = any(${archiveIds}::uuid[])
           `
         : [];
 
-    const attrsByArchive = new Map<string, { answerValues: string[] }[]>();
-    for (const row of attrRows) {
-      const list = attrsByArchive.get(row.archiveId) ?? [];
-      list.push({ answerValues: row.answerValues ?? [] });
-      attrsByArchive.set(row.archiveId, list);
-    }
+    const attrsByArchive = groupBy(attrRows, (row) => row.archiveId);
 
     const alumniSet = new Set(archiveIds);
     for (const arch of archiveRows) {
