@@ -68,6 +68,14 @@ export function isValidTimeZone(zone: string): boolean {
   }
 }
 
+/**
+ * Whether text is a time zone's name. `Intl` also takes offsets and three-letter abbreviations, but
+ * not as people mean them: its BST is Bangladesh's, and its EST has no summer time.
+ */
+export function isTimeZoneName(text: string): boolean {
+  return text === "UTC" || (!/^([a-z]{3}|[+-].*)$/i.test(text) && isValidTimeZone(text));
+}
+
 /** How many minutes `zone`'s clocks are ahead of UTC at `instant`; negative west of Greenwich. */
 export function utcOffsetMinutes(zone: string, instant: Date): number {
   return Math.round(offsetAt(instant.getTime(), zone) / 60_000);

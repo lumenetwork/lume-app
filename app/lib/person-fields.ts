@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { INTRODUCTION_MAX, SHORT_BIO_MAX } from "~/lib/profile-limits";
 import { normalizeEmail } from "~/lib/validation";
-import { isValidTimeZone } from "~/lib/zoned-time";
+import { isTimeZoneName } from "~/lib/zoned-time";
 
 export const nameFields = {
   firstName: z.string().min(1, "Enter your first name.").max(100, "Keep your first name under 100 characters."),
@@ -21,7 +21,7 @@ export const emailField = z.string().transform((value, context) => {
 
 /** A time zone's IANA name. `missing` is the message when it's empty. */
 export const timeZoneField = (missing: string) =>
-  z.string().min(1, missing).max(80).refine(isValidTimeZone, "Choose a time zone from the list.");
+  z.string().min(1, missing).max(80).refine(isTimeZoneName, "Choose a time zone from the list.");
 
 export const shortBioField = z.string().max(SHORT_BIO_MAX, `Keep your short bio to ${SHORT_BIO_MAX} characters.`);
 

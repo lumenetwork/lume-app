@@ -7,7 +7,7 @@ import {
   searchTimeZones,
   type TimeZoneOption,
 } from "~/lib/time-zone-search";
-import { currentZoneName, isValidTimeZone, timeZoneNames } from "~/lib/zoned-time";
+import { currentZoneName, isTimeZoneName, timeZoneNames } from "~/lib/zoned-time";
 
 /**
  * The `timeZone` input for profile forms: type a city, a plain-English name such as "Eastern", a
@@ -53,7 +53,7 @@ export function TimeZoneField({
    */
   function checkValidity(text: string) {
     inputRef.current?.setCustomValidity(
-      !text || isValidTimeZone(text) ? "" : "Choose a time zone from the list.",
+      !text || isTimeZoneName(text) ? "" : "Choose a time zone from the list.",
     );
   }
 
