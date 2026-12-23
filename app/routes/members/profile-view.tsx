@@ -4,6 +4,7 @@ import { countryName } from "~/content/countries";
 import { loadMemberDesires } from "~/lib/desire-wall.server";
 import { isoDay } from "~/lib/iso-day";
 import { mediaUrl } from "~/lib/media";
+import { notFound } from "~/lib/not-found";
 import { getMemberProfileView } from "~/lib/profiles.server";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/profile-view";
@@ -17,7 +18,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({ params, context }: Route.LoaderArgs) {
   const { sql, viewerId } = signedIn(context);
   const member = await getMemberProfileView(sql, params.profileId);
-  if (!member) throw new Response("Not found", { status: 404 });
+  if (!member) throw notFound();
   const desires = await loadMemberDesires(sql, member.id);
 
   return {

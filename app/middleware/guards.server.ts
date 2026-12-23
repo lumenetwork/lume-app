@@ -2,6 +2,7 @@
 import { redirect, type MiddlewareFunction, type RouterContextProvider } from "react-router";
 
 import { servicesContext } from "~/context";
+import { notFound } from "~/lib/not-found";
 
 /**
  * The request's services, database and signed-in account, for a loader or action behind sign-in.
@@ -30,5 +31,5 @@ export const requireOnboardedMember: MiddlewareFunction<Response> = async ({ con
 
 /** Lets in Admins. Everyone else gets a 404, so the admin pages aren't advertised. */
 export const requireAdmin: MiddlewareFunction<Response> = async ({ context }) => {
-  if (!(await signedIn(context).services.access()).isAdmin) throw new Response("Not found", { status: 404 });
+  if (!(await signedIn(context).services.access()).isAdmin) throw notFound();
 };

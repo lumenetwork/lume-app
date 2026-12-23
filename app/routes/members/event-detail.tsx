@@ -7,6 +7,7 @@ import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
 import { notifyEventChange, sendRsvpConfirmation } from "~/lib/event-notifications.server";
 import { canEditEvent, categoryLabel, eventEndsAt, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
 import { cancelEvent, getEventForViewer, getEventRecord } from "~/lib/events.server";
+import { notFound } from "~/lib/not-found";
 import { pick } from "~/lib/pick";
 import { setRsvp } from "~/lib/rsvps.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
@@ -21,14 +22,14 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
-  if (!isUuid(params.eventId)) throw new Response("Not found", { status: 404 });
+  if (!isUuid(params.eventId)) throw notFound();
   const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const [view, viewerZone] = await Promise.all([
     getEventForViewer(sql, params.eventId, { id: viewerId, isAdmin: access.isAdmin }),
     getViewerZone(sql, viewerId, request.headers.get("Cookie")),
   ]);
-  if (!view) throw new Response("Not found", { status: 404 });
+  if (!view) throw notFound();
   const forCalendarApps = { ...view.event, startsAt: new Date(view.event.startsAt), updatedAt: new Date(view.event.updatedAt) };
   const origin = new URL(request.url).origin;
   return {
@@ -47,7 +48,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
-  if (!isUuid(params.eventId)) throw new Response("Not found", { status: 404 });
+  if (!isUuid(params.eventId)) throw notFound();
   const { services, sql, viewerId } = signedIn(context);
   const form = await request.formData();
   const intent = form.get("intent");
@@ -62,7 +63,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   if (intent === "cancel") {
     const access = await services.access();
     const record = await getEventRecord(sql, params.eventId);
-    if (!record) throw new Response("Not found", { status: 404 });
+    if (!record) throw notFound();
     if (!canEditEvent({ viewerId, isAdmin: access.isAdmin, hostId: record.hostId, cohostIds: record.cohostIds })) {
       return data({ error: "Only the event's hosts or an Admin can cancel it." }, { status: 403 });
     }

@@ -11,6 +11,7 @@ import { TimeZoneField } from "~/components/time-zone-field";
 import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
 import { readMultiline, readText } from "~/lib/form-fields";
 import { mediaUrl } from "~/lib/media";
+import { notFound } from "~/lib/not-found";
 import { createOrganization } from "~/lib/organizations.server";
 import { pick } from "~/lib/pick";
 import { parsePrivateAddressForm, parseProfileEditForm } from "~/lib/profile-form";
@@ -36,7 +37,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const editor = await getOwnProfileEditorData(sql, viewerId, {
     includeHiddenSurvey: editSurveyMode,
   });
-  if (!editor) throw new Response("Not found", { status: 404 });
+  if (!editor) throw notFound();
 
   return {
     ...editor,

@@ -1,5 +1,6 @@
 import { servicesContext } from "~/context";
 import { canViewMediaObject, MEDIA_KEY, MEDIA_TYPES, type MediaScope } from "~/lib/media";
+import { notFound } from "~/lib/not-found";
 import { normalizeEmail } from "~/lib/validation";
 import type { Route } from "./+types/media";
 
@@ -10,7 +11,7 @@ import type { Route } from "./+types/media";
 export async function loader({ params, context }: Route.LoaderArgs) {
   const match = MEDIA_KEY.exec(params.key);
   const kind = match && MEDIA_TYPES[match[1]!];
-  if (!kind) return new Response("Not found", { status: 404 });
+  if (!kind) return notFound();
 
   const services = context.get(servicesContext);
   const [record] = await services.db()<
@@ -21,7 +22,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     where r2_key = ${params.key}
     limit 1
   `;
-  if (!record) return new Response("Not found", { status: 404 });
+  if (!record) return notFound();
 
   const principal = await services.access();
   let allowed = canViewMediaObject({ scope: record.scope, scopeRefId: record.scope_ref_id }, principal);
@@ -40,11 +41,11 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     }
   }
   if (!allowed) {
-    return new Response("Not found", { status: 404 });
+    return notFound();
   }
 
   const object = await services.media.get(params.key);
-  if (!object) return new Response("Not found", { status: 404 });
+  if (!object) return notFound();
 
   const filename = (record.filename || object.customMetadata?.filename || params.key).replace(
     /["\\\r\n]/g,

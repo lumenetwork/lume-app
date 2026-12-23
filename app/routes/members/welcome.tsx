@@ -5,6 +5,7 @@ import { FieldError } from "~/components/messages";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { readText } from "~/lib/form-fields";
 import { fullName } from "~/lib/names";
+import { notFound } from "~/lib/not-found";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/organizations.server";
 import { pick } from "~/lib/pick";
@@ -31,7 +32,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     throw redirect(access.nextWelcomePath);
   }
   if (!VALID_STEPS.has(step)) {
-    throw new Response("Not found", { status: 404 });
+    throw notFound();
   }
   if (access.nextWelcomePath === "/dashboard") {
     throw redirect("/dashboard");
@@ -156,7 +157,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     throw redirect("/dashboard");
   }
 
-  throw new Response("Not found", { status: 404 });
+  throw notFound();
 }
 
 export default function WelcomeStep({ loaderData, actionData }: Route.ComponentProps) {

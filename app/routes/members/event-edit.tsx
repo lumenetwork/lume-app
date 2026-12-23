@@ -6,6 +6,7 @@ import { loadPromotableDesires, promoteDesiresToEvent } from "~/lib/desire-wall.
 import { notifyDesirePromoted, notifyEventChange } from "~/lib/event-notifications.server";
 import { canEditEvent, type EventFormFields, eventToFormFields, parseEventForm, scheduleChanged } from "~/lib/events";
 import { createEvent, getEventRecord, updateEvent } from "~/lib/events.server";
+import { notFound } from "~/lib/not-found";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { instantToZoned, timeZoneNames } from "~/lib/zoned-time";
 import { addDays } from "~/lib/calendar";
@@ -22,9 +23,9 @@ export function meta({ loaderData }: Route.MetaArgs) {
 /** Loads an event the viewer may edit, or throws 404 for a missing one and 403 for someone else's. */
 async function editableEvent(context: Route.LoaderArgs["context"], eventId: string) {
   const { services, sql, viewerId } = signedIn(context);
-  if (!isUuid(eventId)) throw new Response("Not found", { status: 404 });
+  if (!isUuid(eventId)) throw notFound();
   const record = await getEventRecord(sql, eventId);
-  if (!record) throw new Response("Not found", { status: 404 });
+  if (!record) throw notFound();
   const access = await services.access();
   if (!canEditEvent({ viewerId, isAdmin: access.isAdmin, hostId: record.hostId, cohostIds: record.cohostIds })) {
     throw new Response("Only the event's hosts or an Admin can edit it.", { status: 403 });
