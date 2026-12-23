@@ -77,6 +77,12 @@ describe("the sign-in form", () => {
     expect(calls.map(([name]) => name)).toEqual(["verifyOtp"]);
   });
 
+  test("refuses an intent it doesn't know, rather than sending an email unchecked", async () => {
+    const { services, calls } = fakeServices({}, { ok: false, status: 400, error: "Please complete the verification." });
+    expect(await submit(post({ intent: "anything", email: "ada@example.org" }), services)).toMatchObject({ status: 400 });
+    expect(calls).toEqual([]);
+  });
+
   test("a wrong or malformed code keeps the code step, and is recorded", async () => {
     const { services, events } = fakeServices({ verifyOtp: { data: {}, error: { code: "otp_expired" } } });
     for (const token of ["123456", "12"]) {

@@ -155,6 +155,9 @@ export async function startSignInOrOtp(
     return { verifiedUser: verified.user };
   }
 
+  // Only "email" sends one: callers check Turnstile for that intent, so any other name would skip it.
+  if (intent !== "email") return data({ error: "Unknown action.", sentTo: null }, { status: 400 });
+
   // The email template appends `&token_hash=…` to this URL, so it always carries a query string
   // (supabase/templates/sign-in.html). A pending invite rides in the link too, so it's redeemed
   // in whichever browser opens it, not only the one holding the invite cookie.
