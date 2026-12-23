@@ -12,9 +12,9 @@ import {
   loadNetworkMapData,
   saveMemberConnection,
 } from "~/lib/directory.server";
+import { matchingNodeIds } from "~/lib/map-search";
 import { NODE_RING } from "~/lib/network-map-config";
 import { pick } from "~/lib/pick";
-import { placeTextMatches } from "~/lib/region-aliases";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/network";
 
@@ -95,22 +95,10 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
   const [regionFilter, setRegionFilter] = useState("");
   const [editingConn, setEditingConn] = useState(false);
 
-  const highlightedIds = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const r = regionFilter.trim();
-    if (!q && !tagFilter && !r) return null;
-
-    const matched = new Set<string>();
-    for (const node of nodes) {
-      if (tagFilter && !node.tags.includes(tagFilter)) continue;
-      if (q && !node.name.toLowerCase().includes(q) && !node.tags.some((t) => t.toLowerCase().includes(q))) {
-        continue;
-      }
-      if (r && !placeTextMatches(`${node.location} ${node.countryCode ?? ""}`, r)) continue;
-      matched.add(node.id);
-    }
-    return matched;
-  }, [nodes, query, tagFilter, regionFilter]);
+  const highlightedIds = useMemo(
+    () => matchingNodeIds(nodes, { query, tag: tagFilter, place: regionFilter }),
+    [nodes, query, tagFilter, regionFilter],
+  );
 
   const selectedNode = useMemo(
     () => nodes.find((n) => n.id === selectedId) ?? null,

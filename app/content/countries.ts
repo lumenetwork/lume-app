@@ -1,4 +1,4 @@
-/** The countries the sign-up form offers, as ISO 3166-1 alpha-2 codes and English names. */
+/** The countries the forms offer, as ISO 3166-1 alpha-2 codes and English names. */
 export const countries: ReadonlyArray<readonly [code: string, name: string]> = [
   ["AF", "Afghanistan"],
   ["AX", "Åland Islands"],
@@ -250,3 +250,8 @@ export const countries: ReadonlyArray<readonly [code: string, name: string]> = [
   ["ZM", "Zambia"],
   ["ZW", "Zimbabwe"],
 ];
+
+const names = new Map(countries);
+
+/** A country's English name, or its code if the list lacks it. Empty without one. */
+export const countryName = (code: string | null): string => (code ? (names.get(code) ?? code) : "");

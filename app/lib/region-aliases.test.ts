@@ -1,6 +1,22 @@
 import { describe, expect, test } from "vitest";
 
-import { expandRegionQuery, placeTextMatches } from "./region-aliases";
+import { expandRegionQuery, matchesPlace, placeTextMatches } from "./region-aliases";
+
+describe("matchesPlace", () => {
+  const oakland = { location: "Oakland, California", countryCode: "US" };
+  const leeds = { location: "Leeds", countryCode: "GB" };
+  const vienna = { location: "Vienna", countryCode: "AT" };
+  const milwaukee = { location: "Milwaukee, Wisconsin", countryCode: "US" };
+  const found = (query: string) => [oakland, leeds, vienna, milwaukee].filter((place) => matchesPlace(place, query));
+
+  test("finds someone by their country's name or its two-letter code", () => {
+    expect(found("Austria")).toEqual([vienna]);
+    expect(found("united k")).toEqual([leeds]);
+    expect(found("US")).toEqual([oakland, milwaukee]);
+    expect(found("gb")).toEqual([leeds]);
+    expect(found("UK")).toEqual([leeds]);
+  });
+});
 
 describe("region aliases", () => {
   test("a region's name finds the places in it, and a place its neighbours", () => {

@@ -3,7 +3,6 @@ import { data, Link, useSearchParams } from "react-router";
 
 import { ConnectionDialog } from "~/components/connection-dialog";
 import { FormError, StatusMessage } from "~/components/messages";
-import { countries } from "~/content/countries";
 import { parseConnectionMutationForm } from "~/lib/connections";
 import {
   deleteMemberConnection,
@@ -19,13 +18,11 @@ import {
 } from "~/lib/matching";
 import { mediaUrl } from "~/lib/media";
 import { pick } from "~/lib/pick";
-import { placeTextMatches } from "~/lib/region-aliases";
+import { matchesPlace } from "~/lib/region-aliases";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/directory";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
-
-const COUNTRY_NAME = new Map(countries);
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Lume Network – Member Directory" }];
@@ -72,8 +69,7 @@ function memberMatchesQuery(member: DirectoryMemberCard, rawQuery: string): bool
   if (member.growingEdge.toLowerCase().includes(q)) return true;
   if (member.allTags.some((t) => t.toLowerCase().includes(q))) return true;
   if (member.organizationNames.some((org) => org.toLowerCase().includes(q))) return true;
-  const countryLabel = member.countryCode ? (COUNTRY_NAME.get(member.countryCode) ?? "") : "";
-  return placeTextMatches(`${member.location ?? ""} ${countryLabel}`, rawQuery);
+  return matchesPlace(member, rawQuery);
 }
 
 export default function MemberDirectory({ loaderData, actionData }: Route.ComponentProps) {

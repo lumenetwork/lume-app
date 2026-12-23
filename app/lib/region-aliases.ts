@@ -1,4 +1,5 @@
 /** Expands shorthand place queries (e.g., "GTA", "Bay Area", "DACH") into matching place tokens. */
+import { countryName } from "~/content/countries";
 import { foldText } from "~/lib/fold-text";
 
 /** Regions by the names people use for them and the places in them, folded as `foldText` leaves text. */
@@ -9,6 +10,7 @@ const REGIONS = [
   ["nyc", "new york", "brooklyn", "manhattan", "queens"],
   ["greater boston", "boston", "cambridge", "somerville"],
   ["greater london", "london", "uk", "england"],
+  ["uk", "united kingdom"],
   ["benelux", "amsterdam", "rotterdam", "brussels", "antwerp", "netherlands", "belgium"],
   ["dach", "berlin", "munich", "zurich", "basel", "vienna", "germany", "switzerland", "austria"],
   ["anz", "sydney", "melbourne", "wellington", "auckland", "australia", "new zealand"],
@@ -30,11 +32,22 @@ export function expandRegionQuery(query: string): string[] {
   return [...new Set([q, ...regions.flat()])];
 }
 
-/** Whether a place's text has the query in it, or names somewhere in the region the query means. */
+/** Whether someone's location, or their country by name or two-letter code, matches a place search. */
+export function matchesPlace(
+  { location, countryCode }: { location: string | null; countryCode: string | null },
+  query: string,
+): boolean {
+  return placeTextMatches([location, countryName(countryCode), countryCode].filter(Boolean).join(" "), query);
+}
+
+/**
+ * Whether a place's text has the query in it, or names somewhere in the region the query means. One or
+ * two letters have to be a whole word, such as a country's code.
+ */
 export function placeTextMatches(place: string, query: string): boolean {
   const text = foldText(place);
   if (!text) return false;
   const [q, ...regionNames] = expandRegionQuery(query);
   if (!q) return true;
-  return (q.length >= 2 && text.includes(q)) || regionNames.some((name) => hasWords(text, name));
+  return (q.length > 2 ? text.includes(q) : hasWords(text, q)) || regionNames.some((name) => hasWords(text, name));
 }

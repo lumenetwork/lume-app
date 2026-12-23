@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 
-import { countries } from "~/content/countries";
+import { countryName } from "~/content/countries";
 import { loadMemberDesires } from "~/lib/desire-wall.server";
 import { isoDay } from "~/lib/iso-day";
 import { mediaUrl } from "~/lib/media";
@@ -9,8 +9,6 @@ import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/profile-view";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
-
-const COUNTRY_NAME = new Map(countries);
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `Lume Network – ${loaderData?.member.displayName ?? "Member Profile"}` }];
@@ -34,7 +32,6 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
   const tab = rawTab === "activity" || rawTab === "desires" ? rawTab : "about";
-  const countryLabel = member.countryCode ? COUNTRY_NAME.get(member.countryCode) ?? member.countryCode : null;
   const initials = `${member.firstName[0] ?? ""}${member.lastName[0] ?? ""}`.toUpperCase() || member.displayName.slice(0, 2).toUpperCase();
 
   return (
@@ -58,7 +55,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
               <h1 className="text-heading-1">{member.displayName}</h1>
               {member.shortBio && <p className="max-w-2xl text-ink">{member.shortBio}</p>}
               <p className="text-sm text-ink-muted">
-                {[member.location, countryLabel, member.timeZone].filter(Boolean).join(" · ")}
+                {[member.location, countryName(member.countryCode), member.timeZone].filter(Boolean).join(" · ")}
               </p>
 
               {member.affiliations.length > 0 && (
