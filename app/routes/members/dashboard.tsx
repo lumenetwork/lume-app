@@ -1,10 +1,10 @@
 import { Link } from "react-router";
 
+import { Avatar } from "~/components/avatar";
 import { GearIcon } from "~/components/gear-icon";
 import { getDashboardMember } from "~/lib/dashboard.server";
 import { initialsOf } from "~/lib/initials";
 import { isoDay } from "~/lib/iso-day";
-import { mediaUrl } from "~/lib/media";
 import { formatUpdateDate, networkUpdates } from "~/lib/network-updates";
 import { listRecentArrivals, type RecentArrival } from "~/lib/recent-arrivals.server";
 import { getUserRoles } from "~/lib/roles.server";
@@ -186,20 +186,11 @@ function RecentArrivals({ arrivals }: { arrivals: RecentArrival[] }) {
               draggable={false}
               className="group flex items-start gap-3 rounded-box text-ink no-underline"
             >
-              {member.avatarR2Key ? (
-                <img
-                  src={mediaUrl(member.avatarR2Key)}
-                  alt=""
-                  className="size-14 shrink-0 rounded-full border border-border-subtle object-cover"
-                />
-              ) : (
-                <span
-                  aria-hidden
-                  className="grid size-14 shrink-0 place-items-center rounded-full bg-accent/15 text-subhead"
-                >
-                  {initialsOf(member.displayName)}
-                </span>
-              )}
+              <Avatar
+                photoKey={member.avatarR2Key}
+                initials={initialsOf(member.displayName)}
+                className="size-14 text-subhead"
+              />
               <span className="min-w-0 text-sm">
                 <span className="block truncate text-base font-bold group-hover:underline">{member.displayName}</span>
                 <span className="block truncate text-ink-muted">

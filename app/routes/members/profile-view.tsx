@@ -1,9 +1,9 @@
 import { Link, useSearchParams } from "react-router";
 
+import { Avatar } from "~/components/avatar";
 import { countryName } from "~/content/countries";
 import { loadMemberDesires } from "~/lib/desire-wall.server";
 import { isoDay } from "~/lib/iso-day";
-import { mediaUrl } from "~/lib/media";
 import { notFound } from "~/lib/not-found";
 import { getMemberProfileView } from "~/lib/profiles.server";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
@@ -40,17 +40,12 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
       <section className="panel p-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="flex flex-wrap items-start gap-5">
-            {member.avatarR2Key ? (
-              <img
-                src={mediaUrl(member.avatarR2Key)}
-                alt={member.displayName}
-                className="h-24 w-24 rounded-full border border-border-subtle object-cover"
-              />
-            ) : (
-              <div className="grid h-24 w-24 place-items-center rounded-full bg-accent/15 text-2xl font-bold text-ink">
-                {initials}
-              </div>
-            )}
+            <Avatar
+              photoKey={member.avatarR2Key}
+              initials={initials}
+              alt={member.displayName}
+              className="size-24 text-2xl font-bold text-ink"
+            />
 
             <div className="space-y-1.5">
               <h1 className="text-heading-1">{member.displayName}</h1>

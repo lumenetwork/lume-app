@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
 
+import { Avatar } from "~/components/avatar";
 import { CountryOptions, FIELD_LABEL, SelectField, TextAreaField, TextField } from "~/components/form-fields";
 import { FieldError, StatusMessage } from "~/components/messages";
 import { OrgAffiliationPicker } from "~/components/org-affiliation-picker";
@@ -10,7 +11,6 @@ import { SurveyFormFields } from "~/components/survey-form";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
 import { readMultiline, readText } from "~/lib/form-fields";
-import { mediaUrl } from "~/lib/media";
 import { notFound } from "~/lib/not-found";
 import { createOrganization } from "~/lib/organizations.server";
 import { pick } from "~/lib/pick";
@@ -206,17 +206,12 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           <input type="hidden" name="avatarR2Key" value={avatarKey} />
 
           <div className="flex flex-wrap items-center gap-5">
-            {avatarKey ? (
-              <img
-                src={mediaUrl(avatarKey)}
-                alt="Profile avatar preview"
-                className="h-20 w-20 rounded-full border border-border-subtle object-cover"
-              />
-            ) : (
-              <div className="grid h-20 w-20 place-items-center rounded-full bg-accent/15 text-xl font-bold text-ink">
-                {(profile.firstName[0] ?? "") + (profile.lastName[0] ?? "")}
-              </div>
-            )}
+            <Avatar
+              photoKey={avatarKey || null}
+              initials={(profile.firstName[0] ?? "") + (profile.lastName[0] ?? "")}
+              alt="Profile avatar preview"
+              className="size-20 text-xl font-bold text-ink"
+            />
 
             <div className="space-y-1.5 text-sm">
               <label className="block font-bold text-ink-muted">Profile photo (JPG/PNG/WebP, max 5 MB)</label>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
+import { Avatar } from "~/components/avatar";
 import { ConnectionDialog } from "~/components/connection-dialog";
 import { FormError, StatusMessage } from "~/components/messages";
 import { connectionFormAction } from "~/lib/connection-form.server";
@@ -265,17 +266,12 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                     >
                       <div>
                         <div className="flex items-start gap-3">
-                          {member.avatarR2Key ? (
-                            <img
-                              src={mediaUrl(member.avatarR2Key)}
-                              alt={member.displayName}
-                              className="h-12 w-12 shrink-0 rounded-full border border-border-subtle object-cover"
-                            />
-                          ) : (
-                            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent/15 text-subhead">
-                              {initialsOf(member.displayName)}
-                            </div>
-                          )}
+                          <Avatar
+                            photoKey={member.avatarR2Key}
+                            initials={initialsOf(member.displayName)}
+                            alt={member.displayName}
+                            className="size-12 text-subhead"
+                          />
                           <div className="min-w-0">
                             <h2 className="truncate font-bold text-ink">
                               {member.displayName}
