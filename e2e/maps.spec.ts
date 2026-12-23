@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { localAccounts } from "./accounts";
 
@@ -20,6 +20,17 @@ test.describe("the members' maps in workerd", () => {
     await cleanUp();
   });
 
+  /** The Network Map, the box it's drawn in, and where the middle of someone's circle is now. */
+  async function mapWithPerson(page: Page, name: string) {
+    const map = page.getByRole("img", { name: "Interactive Lume Network Map" });
+    const circle = map.locator("g", { has: page.getByText(name, { exact: true }) }).last().locator("circle").first();
+    const middle = async () => {
+      const box = (await circle.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    return { map, middle, frame: (await map.boundingBox())! };
+  }
+
   test("scrolling over the Network Map zooms it and leaves the page where it is", async ({ page }) => {
     // Short enough that the page itself could scroll.
     await page.setViewportSize({ width: 1200, height: 500 });
@@ -39,13 +50,7 @@ test.describe("the members' maps in workerd", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await signIn(page.request, email);
     await page.goto("/network");
-    const map = page.getByRole("img", { name: "Interactive Lume Network Map" });
-    const circle = map.locator("g", { has: page.getByText("Mo Mapper", { exact: true }) }).last().locator("circle").first();
-    const middle = async () => {
-      const box = (await circle.boundingBox())!;
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    };
-    const frame = (await map.boundingBox())!;
+    const { middle, frame } = await mapWithPerson(page, "Mo Mapper");
     const to = { x: frame.x + frame.width * 0.8, y: frame.y + frame.height * 0.3 };
 
     const from = await middle();
@@ -98,7 +103,7 @@ test.describe("the members' maps in workerd", () => {
     await drawer.getByRole("button", { name: "Comment", exact: true }).click();
     await expect(drawer.getByText("Comments (1)")).toBeVisible();
 
-    const place = async () => (await sql`select pos_x, pos_y from public.desires where author_id = ${userId}`)[0]!;
+    const place = async () => (await sql`select pos_x, pos_y from public.desires where title = ${`A wish ${unique}`}`)[0]!;
     const before = await place();
     const note = page.getByRole("button", { name: `Desire: A wish ${unique}` });
     const box = (await note.boundingBox())!;
@@ -107,5 +112,16 @@ test.describe("the members' maps in workerd", () => {
     await page.mouse.move(box.x + box.width / 2 + 60, box.y + 48, { steps: 4 });
     await page.mouse.up();
     await expect.poll(place).not.toEqual(before);
+
+    // After another desire is posted, this one can be opened again and stays open.
+    await page.getByRole("button", { name: "Post a desire" }).click();
+    await page.getByLabel("Title").fill(`Another ${unique}`);
+    await page.getByRole("button", { name: "Put it on the wall" }).click();
+    await expect(drawer.getByRole("heading", { name: `Another ${unique}` })).toBeVisible();
+    await note.press("Enter");
+    await expect(drawer.getByRole("heading", { name: `A wish ${unique}` })).toBeVisible();
+    await drawer.getByLabel("Add a comment").fill("Still in");
+    await drawer.getByRole("button", { name: "Comment", exact: true }).click();
+    await expect(drawer.getByText("Comments (2)")).toBeVisible();
   });
 });
