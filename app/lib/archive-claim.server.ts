@@ -120,122 +120,76 @@ export async function claimArchiveForUser(
 }
 
 /**
- * Transfers migrated `connections`, legacy forum content, events, resources, survey attributes,
- * and avatar ownership from an unclaimed `user_archive` row to a freshly claimed `profiles.id`.
+ * Moves what the archive record holds to its member: connections, forum threads and posts, events,
+ * resources, survey answers and the photo.
  */
-async function transferArchiveOwnership(
-  tx: Db,
-  archiveId: string,
-  profileId: string,
-): Promise<void> {
-  // Remove any edge that would become a self-loop once archiveId upgrades to profileId.
+async function transferArchiveOwnership(tx: Db, archiveId: string, profileId: string): Promise<void> {
+  // A connection between the record and its own member would join them to themselves.
   await tx`
     delete from public.connections
     where (source_archive_id = ${archiveId} and target_profile_id = ${profileId})
        or (target_archive_id = ${archiveId} and source_profile_id = ${profileId})
   `;
-
-  // Merge outgoing archive edges that collide with an existing edge owned by profileId.
-  await tx`
-    update public.connections existing
-    set strength = greatest(existing.strength, dup.strength),
-        reason = case
-          when length(trim(existing.reason)) > 0 then existing.reason
-          else dup.reason
-        end,
-        updated_at = now()
-    from public.connections dup
-    where dup.source_archive_id = ${archiveId}
-      and existing.source_profile_id = ${profileId}
-      and existing.target_profile_id is not distinct from dup.target_profile_id
-      and existing.target_archive_id is not distinct from dup.target_archive_id
-  `;
-  await tx`
-    delete from public.connections dup
-    using public.connections existing
-    where dup.source_archive_id = ${archiveId}
-      and existing.source_profile_id = ${profileId}
-      and existing.target_profile_id is not distinct from dup.target_profile_id
-      and existing.target_archive_id is not distinct from dup.target_archive_id
-  `;
-
-  // Merge incoming archive edges that collide with an existing edge targeting profileId.
-  await tx`
-    update public.connections existing
-    set strength = greatest(existing.strength, dup.strength),
-        reason = case
-          when length(trim(existing.reason)) > 0 then existing.reason
-          else dup.reason
-        end,
-        updated_at = now()
-    from public.connections dup
-    where dup.target_archive_id = ${archiveId}
-      and existing.target_profile_id = ${profileId}
-      and existing.source_profile_id is not distinct from dup.source_profile_id
-      and existing.source_archive_id is not distinct from dup.source_archive_id
-  `;
-  await tx`
-    delete from public.connections dup
-    using public.connections existing
-    where dup.target_archive_id = ${archiveId}
-      and existing.target_profile_id = ${profileId}
-      and existing.source_profile_id is not distinct from dup.source_profile_id
-      and existing.source_archive_id is not distinct from dup.source_archive_id
-  `;
+  await moveConnections(tx, archiveId, profileId, { side: "source", other: "target" });
+  await moveConnections(tx, archiveId, profileId, { side: "target", other: "source" });
 
   await tx`
-    update public.connections
-    set source_profile_id = ${profileId},
-        source_archive_id = null,
-        updated_at = now()
-    where source_archive_id = ${archiveId}
-  `;
-
-  await tx`
-    update public.connections
-    set target_profile_id = ${profileId},
-        target_archive_id = null,
-        updated_at = now()
-    where target_archive_id = ${archiveId}
-  `;
-
-  await tx`
-    update public.legacy_forum_threads
-    set author_profile_id = ${profileId}
+    update public.legacy_forum_threads set author_profile_id = ${profileId}
     where author_archive_id = ${archiveId} and author_profile_id is null
   `;
-
   await tx`
-    update public.legacy_forum_posts
-    set author_profile_id = ${profileId}
+    update public.legacy_forum_posts set author_profile_id = ${profileId}
     where author_archive_id = ${archiveId} and author_profile_id is null
   `;
-
   await tx`
-    update public.legacy_events
-    set host_profile_id = ${profileId}
+    update public.legacy_events set host_profile_id = ${profileId}
     where host_archive_id = ${archiveId} and host_profile_id is null
   `;
-
   await tx`
-    update public.legacy_resources
-    set author_profile_id = ${profileId}
+    update public.legacy_resources set author_profile_id = ${profileId}
     where author_archive_id = ${archiveId} and author_profile_id is null
   `;
-
   await tx`
-    update public.legacy_survey_attributes
-    set profile_id = ${profileId},
-        updated_at = now()
+    update public.legacy_survey_attributes set profile_id = ${profileId}, updated_at = now()
     where archive_id = ${archiveId} and profile_id is null
   `;
-
   await tx`
-    update public.media_objects m
-    set uploader_id = ${profileId}
+    update public.media_objects m set uploader_id = ${profileId}
     from public.user_archive a
-    where a.id = ${archiveId}
-      and m.r2_key = a.avatar_r2_key
-      and m.uploader_id is null
+    where a.id = ${archiveId} and m.r2_key = a.avatar_r2_key and m.uploader_id is null
+  `;
+}
+
+/**
+ * Moves the connections that have the archive record on one side. Where the member already has one with
+ * the same person, the two become one, at the closer depth and with the member's own words if any.
+ */
+async function moveConnections(
+  tx: Db,
+  archiveId: string,
+  profileId: string,
+  { side, other }: { side: "source" | "target"; other: "source" | "target" },
+): Promise<void> {
+  const profile = tx(`${side}_profile_id`);
+  const archive = tx(`${side}_archive_id`);
+  const samePair = tx`
+    dup.${archive} = ${archiveId}
+      and mine.${profile} = ${profileId}
+      and mine.${tx(`${other}_profile_id`)} is not distinct from dup.${tx(`${other}_profile_id`)}
+      and mine.${tx(`${other}_archive_id`)} is not distinct from dup.${tx(`${other}_archive_id`)}
+  `;
+  await tx`
+    update public.connections mine
+    set strength = greatest(mine.strength, dup.strength),
+        reason = coalesce(nullif(btrim(mine.reason), ''), dup.reason),
+        updated_at = now()
+    from public.connections dup
+    where ${samePair}
+  `;
+  await tx`delete from public.connections dup using public.connections mine where ${samePair}`;
+  await tx`
+    update public.connections
+    set ${profile} = ${profileId}, ${archive} = null, updated_at = now()
+    where ${archive} = ${archiveId}
   `;
 }
