@@ -111,6 +111,24 @@ describe("sendPostmarkEmail / sendPostmarkBatch", () => {
     expect(payload.ReplyTo).toBe("visitor@example.org");
   });
 
+  test("reports a network failure as a failed send instead of throwing", async () => {
+    const message = {
+      from: "admin@lumenetwork.org",
+      to: "member@example.org",
+      subject: "Hi",
+      textBody: "Hello",
+      stream: "outbound" as const,
+    };
+    const offline = (async () => {
+      throw new TypeError("Network connection lost.");
+    }) as typeof fetch;
+    const config = { serverToken: "token", allowDevOutbox: false };
+    const failure = { ok: false, status: 502, error: "Couldn't reach Postmark: Network connection lost." };
+
+    expect(await sendPostmarkEmail(message, config, offline)).toEqual(failure);
+    expect(await sendPostmarkBatch([message, message], config, offline)).toEqual([failure, failure]);
+  });
+
   test("handles batch sending and per-item Postmark rejections", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(

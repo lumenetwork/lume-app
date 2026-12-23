@@ -129,6 +129,33 @@ function validateMessage(message: PostmarkMessage): string | null {
   return null;
 }
 
+/**
+ * Posts to Postmark's API. Every way it can fail, the network included, comes back as a failed send:
+ * callers save first and email second, so a throw here would lose or misreport what they saved.
+ */
+async function postToPostmark<T>(
+  path: "/email" | "/email/batch",
+  body: unknown,
+  serverToken: string,
+  fetchFn: typeof fetch,
+): Promise<{ ok: true; json: T } | Extract<SendEmailResult, { ok: false }>> {
+  try {
+    const res = await fetchFn(`https://api.postmarkapp.com${path}`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-Postmark-Server-Token": serverToken,
+      },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return { ok: true, json: (await res.json()) as T };
+    return { ok: false, status: res.status, error: (await res.text()) || `Postmark error (${res.status})` };
+  } catch (error) {
+    return { ok: false, status: 502, error: `Couldn't reach Postmark: ${error instanceof Error ? error.message : error}` };
+  }
+}
+
 export async function sendPostmarkEmail(
   message: PostmarkMessage,
   config: PostmarkConfig,
@@ -141,23 +168,8 @@ export async function sendPostmarkEmail(
     return config.allowDevOutbox ? recordDevEmail(message) : MISSING_TOKEN;
   }
 
-  const res = await fetchFn("https://api.postmarkapp.com/email", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "X-Postmark-Server-Token": config.serverToken,
-    },
-    body: JSON.stringify(toPostmarkPayload(message)),
-  });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    return { ok: false, status: res.status, error: text || `Postmark error (${res.status})` };
-  }
-
-  const json = (await res.json()) as { MessageID?: string };
-  return { ok: true, simulated: false, messageId: json.MessageID ?? "" };
+  const sent = await postToPostmark<{ MessageID?: string }>("/email", toPostmarkPayload(message), config.serverToken, fetchFn);
+  return sent.ok ? { ok: true, simulated: false, messageId: sent.json.MessageID ?? "" } : sent;
 }
 
 export async function sendPostmarkBatch(
@@ -179,24 +191,17 @@ export async function sendPostmarkBatch(
   // Postmark's /email/batch accepts up to 500 messages per request.
   for (let i = 0; i < messages.length; i += 500) {
     const chunk = messages.slice(i, i + 500);
-    const res = await fetchFn("https://api.postmarkapp.com/email/batch", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        "X-Postmark-Server-Token": config.serverToken,
-      },
-      body: JSON.stringify(chunk.map(toPostmarkPayload)),
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      for (let j = 0; j < chunk.length; j++) {
-        results.push({ ok: false, status: res.status, error: text || `Postmark batch error (${res.status})` });
-      }
+    const sent = await postToPostmark<{ ErrorCode?: number; Message?: string; MessageID?: string }[]>(
+      "/email/batch",
+      chunk.map(toPostmarkPayload),
+      config.serverToken,
+      fetchFn,
+    );
+    if (!sent.ok) {
+      results.push(...chunk.map(() => sent));
       continue;
     }
-    const items = (await res.json()) as { ErrorCode?: number; Message?: string; MessageID?: string }[];
-    for (const item of items) {
+    for (const item of sent.json) {
       if (item.ErrorCode && item.ErrorCode !== 0) {
         results.push({ ok: false, status: 422, error: item.Message ?? "Postmark rejected recipient" });
       } else {
