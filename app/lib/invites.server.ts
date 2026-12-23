@@ -54,6 +54,13 @@ export type ActiveInviteInfo = {
   expiresAt: Date;
 };
 
+/** Whether invite `i` can still be used, in SQL: nobody has yet, it isn't revoked or expired, and its sender is still a member. */
+const isOpen = (sql: Db) => sql`(
+  i.redeemed_at is null and i.revoked_at is null and i.expires_at > now()
+  and exists(select 1 from public.profiles sender where sender.id = i.created_by and sender.status = 'active')
+)`;
+
+/** The invite with this code, if it can still be used. */
 export async function getValidInviteByCode(
   sql: Db,
   rawCode: unknown,
@@ -71,12 +78,7 @@ export async function getValidInviteByCode(
            i.expires_at as "expiresAt"
     from public.invites i
     join public.profiles p on p.id = i.created_by
-    where i.code = ${code}
-      and i.redeemed_at is null
-      and i.revoked_at is null
-      and i.expires_at > now()
-      and p.status = 'active'
-    limit 1
+    where i.code = ${code} and ${isOpen(sql)}
   `;
 
   return row ?? null;
@@ -93,11 +95,8 @@ export async function createInvite(
 ): Promise<{ ok: true; code: string; expiresAt: Date } | { ok: false; error: string }> {
   const [countRow] = await sql<{ active: number }[]>`
     select count(*)::int as active
-    from public.invites
-    where created_by = ${params.createdBy}
-      and redeemed_at is null
-      and revoked_at is null
-      and expires_at > now()
+    from public.invites i
+    where i.created_by = ${params.createdBy} and ${isOpen(sql)}
   `;
   if ((countRow?.active ?? 0) >= MAX_ACTIVE_INVITES_PER_USER) {
     return {
@@ -192,7 +191,7 @@ export async function revokeInvite(
 /**
  * Makes someone an active member with an open invite and uses it up, all or nothing. If its sender said
  * how well they know each other, that becomes a connection on the Network Map. Returns false, changing
- * nothing, when the invite is no longer open. A deactivated account stays that way.
+ * nothing, when the invite can't be used any more. A deactivated account stays that way.
  */
 export async function redeemInvite(
   sql: Db,
@@ -201,13 +200,9 @@ export async function redeemInvite(
 ): Promise<boolean> {
   return sql.begin(async (tx) => {
     const [invite] = await tx<{ id: string; createdBy: string; inviterStrength: number | null }[]>`
-      select id, created_by as "createdBy", inviter_strength as "inviterStrength"
-      from public.invites
-      where code = ${code}
-        and created_by is not null
-        and redeemed_at is null
-        and revoked_at is null
-        and expires_at > now()
+      select i.id, i.created_by as "createdBy", i.inviter_strength as "inviterStrength"
+      from public.invites i
+      where i.code = ${code} and ${isOpen(tx)}
       for update
     `;
     if (!invite) return false;

@@ -144,6 +144,23 @@ describeDb("inviting someone, against Postgres", () => {
     });
   });
 
+  test.each([
+    ["was revoked", (tx: Db) => tx`update public.invites set revoked_at = now()`],
+    ["has expired", (tx: Db) => tx`update public.invites set expires_at = now() - interval '1 minute'`],
+    ["came from someone since deactivated", (tx: Db) => tx`update public.profiles set status = 'deactivated' where email = 'inviter@example.org'`],
+  ])("an invite that %s lets no one in, even once its link was opened", async (_, close) => {
+    await inRolledBackTransaction(async (tx) => {
+      const { code } = await invite(tx);
+      const email = "too-late@example.org";
+      const id = await addAuthUser(tx, email);
+      await close(tx);
+      expect(await getValidInviteByCode(tx, code)).toBeNull();
+      expect(await resolvePostSignIn(tx, { id, email }, { inviteCode: code })).toBe("/unrecognized-email");
+      expect(await tx`select 1 from public.profiles where id = ${id}`).toEqual([]);
+      expect(await tx`select 1 from public.membership_periods where profile_id = ${id}`).toEqual([]);
+    });
+  });
+
   test("a deactivated account can't come back with an invite", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { code } = await invite(tx);
