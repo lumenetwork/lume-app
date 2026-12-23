@@ -34,12 +34,14 @@ async function editableEvent(context: Route.LoaderArgs["context"], eventId: stri
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   const { sql, viewerId } = signedIn(context);
-  const timeZones = timeZoneNames();
+  // A select whose value isn't among its options picks the first, so a zone by some other name joins the list.
+  const zonesWith = (zone: string) => [...new Set([...timeZoneNames(), zone])];
 
   if (params.eventId) {
     const record = await editableEvent(context, params.eventId);
     const originDesires = await loadPromotableDesires(sql, record.originDesireIds);
-    return { editing: true, eventId: record.id, fields: eventToFormFields(record), timeZones, originDesires };
+    const fields = eventToFormFields(record);
+    return { editing: true, eventId: record.id, fields, timeZones: zonesWith(fields.timezone), originDesires };
   }
 
   const { zone } = await getViewerZone(sql, viewerId, request.headers.get("Cookie"));
@@ -60,7 +62,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
     externalUrl: "",
     originDesireIds: originDesires.map((d) => d.id).join(","),
   };
-  return { editing: false, eventId: null, fields, timeZones, originDesires };
+  return { editing: false, eventId: null, fields, timeZones: zonesWith(fields.timezone), originDesires };
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {

@@ -4,7 +4,7 @@
  */
 import { parseDesireIdList } from "~/lib/desire-wall";
 import { isChecked, readMultiline, readText } from "~/lib/form-fields";
-import { instantToZoned, isValidTimeZone, zonedToInstant } from "~/lib/zoned-time";
+import { currentZoneName, instantToZoned, isValidTimeZone, zonedToInstant } from "~/lib/zoned-time";
 
 export const EVENT_CATEGORIES = [
   { value: "salon", label: "Salon" },
@@ -175,7 +175,7 @@ export function eventToFormFields(event: {
     category: event.category,
     date,
     time,
-    timezone: event.timezone,
+    timezone: currentZoneName(event.timezone),
     durationMinutes: String(event.durationMinutes),
     locationKind: event.locationKind,
     meetingUrl: event.meetingUrl ?? "",

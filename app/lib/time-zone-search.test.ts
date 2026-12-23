@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { buildTimeZoneOptions, currentZoneName, resolveTimeZone, searchTimeZones } from "./time-zone-search";
-import { timeZoneNames } from "./zoned-time";
+import { buildTimeZoneOptions, resolveTimeZone, searchTimeZones } from "./time-zone-search";
+import { currentZoneName, timeZoneNames } from "./zoned-time";
 
 // January, so northern zones are on standard time.
 const options = buildTimeZoneOptions(timeZoneNames(), new Date("2027-01-15T12:00:00Z"));

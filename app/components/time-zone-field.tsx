@@ -3,12 +3,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ControlProps } from "~/components/form-fields";
 import {
   buildTimeZoneOptions,
-  currentZoneName,
   resolveTimeZone,
   searchTimeZones,
   type TimeZoneOption,
 } from "~/lib/time-zone-search";
-import { isValidTimeZone, timeZoneNames } from "~/lib/zoned-time";
+import { currentZoneName, isValidTimeZone, timeZoneNames } from "~/lib/zoned-time";
 
 /**
  * The `timeZone` input for profile forms: type a city, a plain-English name such as "Eastern", a

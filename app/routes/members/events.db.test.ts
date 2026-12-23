@@ -6,7 +6,7 @@ import { setRsvp } from "~/lib/rsvps.server";
 import { addMember, connectTestDb, describeDb } from "~/lib/test-db";
 import { createTestContext, postTo } from "~/lib/test-services";
 import { action as eventAction } from "./event-detail";
-import { action as editAction } from "./event-edit";
+import { action as editAction, loader as editLoader } from "./event-edit";
 
 const form = {
   title: "Salon",
@@ -32,6 +32,8 @@ describeDb("hosting an event, against Postgres", () => {
       sent,
       edit: (fields: Record<string, string>, eventId?: string) =>
         postTo(editAction, fields, { context, params: eventId ? { eventId } : {} }),
+      open: (eventId?: string) =>
+        editLoader({ context, params: eventId ? { eventId } : {}, request: new Request("https://lumenetwork.org/") } as never),
       act: (eventId: string, fields: Record<string, string>) => postTo(eventAction, fields, { context, params: { eventId } }),
     };
   }
@@ -64,6 +66,26 @@ describeDb("hosting an event, against Postgres", () => {
       expect(host.sent.slice(1)).toMatchObject([{ to: "gia@example.org", subject: "Cancelled: Renamed" }]);
       expect(host.sent[1]!.attachments![0]!.content).toContain("METHOD:CANCEL");
       expect(JSON.stringify([host.sent, guest.sent])).not.toContain("secret");
+    });
+  });
+
+  test("the form offers a host's own time zone under the name it's saved by", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const { viewerId, edit, open } = await session(sql, "kavi");
+      await sql`update public.profiles set time_zone = 'Asia/Kolkata' where id = ${viewerId}`;
+      const blank = await open();
+      expect(blank.fields.timezone).toBe("Asia/Kolkata");
+      expect(blank.timeZones).toContain("Asia/Kolkata");
+
+      // A profile can hold another valid name for a zone.
+      await sql`update public.profiles set time_zone = 'US/Eastern' where id = ${viewerId}`;
+      expect((await open()).timeZones).toContain("US/Eastern");
+
+      // Events saved under a zone's old name keep their zone when they're edited.
+      const { location } = await edit({ ...form, timezone: "Asia/Calcutta" });
+      const saved = await open(location!.replace("/events/", ""));
+      expect(saved.timeZones).toContain(saved.fields.timezone);
+      expect(saved.fields).toMatchObject({ timezone: "Asia/Kolkata", time: form.time });
     });
   });
 

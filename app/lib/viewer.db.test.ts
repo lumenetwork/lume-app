@@ -51,6 +51,8 @@ describeDb("what the signed-in viewer may do, against Postgres", () => {
       const zone = (cookie: string | null) => getViewerZone(tx, id, cookie);
 
       expect(await zone("a=1; tz=Asia%2FTokyo")).toEqual({ zone: "Asia/Tokyo", source: "browser" });
+      // Browsers still report some zones by their old names.
+      expect(await zone("tz=Asia%2FCalcutta")).toEqual({ zone: "Asia/Kolkata", source: "browser" });
       for (const cookie of [null, "", "tz=Mars%2FBase", "tz=%E0%A4%A", "xtz=Asia%2FTokyo"]) {
         expect(await zone(cookie)).toEqual({ zone: "America/New_York", source: "fallback" });
       }
