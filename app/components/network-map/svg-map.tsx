@@ -6,13 +6,11 @@ import {
   DEFAULT_NETWORK_MAP_CONFIG,
   NODE_RING,
 } from "~/lib/network-map-config";
+import { curvedPath, edgeEndpoints, wheelZoomFactor } from "~/lib/network-map-geometry";
 import {
   applyAmbientFloat,
   captureHomes,
   computeLayout,
-  curvedPath,
-  edgeEndpoints,
-  wheelZoomFactor,
   type MapEdge,
   type MapNode,
   type SimNode,

@@ -18,9 +18,12 @@ import {
 import Graph from "graphology";
 import louvain from "graphology-communities-louvain";
 
+import { groupBy } from "~/lib/group-by";
+import { pairKey } from "~/lib/pair-key";
+import { hashString, mulberry32 } from "~/lib/seeded-random";
+
 import {
   DEFAULT_NETWORK_MAP_CONFIG,
-  type IsolatePosition,
   type NetworkMapConfig,
 } from "./network-map-config";
 
@@ -82,32 +85,9 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
-export function hashString(value: string) {
-  let hash = 0;
-  for (let i = 0; i < value.length; i += 1) {
-    hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
-  }
-  return Math.abs(hash);
-}
-
-function mulberry32(seed: number) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 function layoutSeed(nodes: MapNode[], edges: MapEdge[]) {
-  const nodePart = [...nodes.map((n) => n.id)].sort().join("|");
-  const edgePart = [
-    ...edges.map((e) => (e.source < e.target ? `${e.source}:${e.target}:${e.weight}` : `${e.target}:${e.source}:${e.weight}`)),
-  ]
-    .sort()
-    .join("|");
+  const nodePart = nodes.map((n) => n.id).sort().join("|");
+  const edgePart = edges.map((e) => `${pairKey(e.source, e.target)}:${e.weight}`).sort().join("|");
   return hashString(`${nodePart}#${edgePart}`);
 }
 
@@ -170,10 +150,6 @@ export function layoutAsteroidBelt(
   return positions;
 }
 
-function edgePairKey(sourceId: string, targetId: string) {
-  return sourceId < targetId ? `${sourceId}:${targetId}` : `${targetId}:${sourceId}`;
-}
-
 export function nodeRadius(node: Pick<MapNode, "isMe" | "nodeKind">): number {
   if (node.isMe) return 26;
   if (node.nodeKind === "alumni") return 16;
@@ -185,27 +161,8 @@ function nodeFootprint(radius: number, config: NetworkMapConfig) {
   return radius * 2 + config.collision_padding + config.label_clearance + 24;
 }
 
-function linkDistanceForWeight(weight: number, canvas: number, config: NetworkMapConfig) {
-  const rounded = clamp(Math.round(weight), 1, 4) as 1 | 2 | 3 | 4;
-  const lookup = {
-    1: config.link_distance_1,
-    2: config.link_distance_2,
-    3: config.link_distance_3,
-    4: config.link_distance_4,
-  };
-  return lookup[rounded] * (canvas / 480);
-}
-
-function linkStrengthForWeight(weight: number, config: NetworkMapConfig) {
-  const rounded = clamp(Math.round(weight), 1, 4) as 1 | 2 | 3 | 4;
-  const lookup = {
-    1: config.link_strength_1,
-    2: config.link_strength_2,
-    3: config.link_strength_3,
-    4: config.link_strength_4,
-  };
-  return lookup[rounded];
-}
+/** A connection's depth as one the config has settings for. */
+const depthOf = (weight: number) => clamp(Math.round(weight), 1, 4) as 1 | 2 | 3 | 4;
 
 export function buildAdjacency(edges: MapEdge[]) {
   const adjacency = new Map<string, Set<string>>();
@@ -251,7 +208,7 @@ export function buildBackboneEdges(edges: MapEdge[], k: number, minWeight: numbe
   const byPair = new Map<string, MapEdge>();
   for (const edge of edges) {
     if (edge.source === edge.target) continue;
-    const key = edgePairKey(edge.source, edge.target);
+    const key = pairKey(edge.source, edge.target);
     const existing = byPair.get(key);
     if (!existing || edge.weight > existing.weight) {
       byPair.set(key, edge);
@@ -262,33 +219,28 @@ export function buildBackboneEdges(edges: MapEdge[], k: number, minWeight: numbe
 
   for (const edge of unique) {
     if (edge.weight >= minWeight) {
-      selected.add(edgePairKey(edge.source, edge.target));
+      selected.add(pairKey(edge.source, edge.target));
     }
   }
 
-  const byNode = new Map<string, MapEdge[]>();
-  for (const edge of unique) {
-    const push = (id: string) => {
-      const list = byNode.get(id);
-      if (list) list.push(edge);
-      else byNode.set(id, [edge]);
-    };
-    push(edge.source);
-    push(edge.target);
-  }
+  const ends = unique.flatMap((edge) => [
+    { id: edge.source, edge },
+    { id: edge.target, edge },
+  ]);
+  const byNode = groupBy(ends, (end) => end.id);
 
   const limit = Math.max(0, Math.floor(k));
-  for (const [, list] of byNode) {
-    list.sort((a, b) => {
+  for (const atNode of byNode.values()) {
+    const list = atNode.map((end) => end.edge).sort((a, b) => {
       if (b.weight !== a.weight) return b.weight - a.weight;
-      return edgePairKey(a.source, a.target).localeCompare(edgePairKey(b.source, b.target));
+      return pairKey(a.source, a.target).localeCompare(pairKey(b.source, b.target));
     });
     for (const edge of list.slice(0, limit)) {
-      selected.add(edgePairKey(edge.source, edge.target));
+      selected.add(pairKey(edge.source, edge.target));
     }
   }
 
-  return unique.filter((edge) => selected.has(edgePairKey(edge.source, edge.target)));
+  return unique.filter((edge) => selected.has(pairKey(edge.source, edge.target)));
 }
 
 function buildDegreeMap(edges: MapEdge[]) {
@@ -383,7 +335,6 @@ function createInitialNodes(
   width: number,
   height: number,
   config: NetworkMapConfig,
-  isolatePositions: Record<string, IsolatePosition> = {},
 ): SimNode[] {
   const centerX = width / 2;
   const centerY = height / 2;
@@ -407,13 +358,8 @@ function createInitialNodes(
     });
 
   const canvas = Math.min(width, height);
-  const avgLinkDist =
-    ((config.link_distance_1 +
-      config.link_distance_2 +
-      config.link_distance_3 +
-      config.link_distance_4) /
-      4) *
-    (canvas / 480);
+  const distances = Object.values(config.link_distance);
+  const avgLinkDist = (distances.reduce((sum, d) => sum + d, 0) / distances.length) * (canvas / 480);
   const spacing = Math.max(nodeFootprint(20, config), avgLinkDist * 0.4);
   const connectedBudget = Math.min(
     usable * 1.25,
@@ -431,20 +377,13 @@ function createInitialNodes(
 
   const edgeWeightByPair = new Map<string, number>();
   for (const edge of edges) {
-    edgeWeightByPair.set(edgePairKey(edge.source, edge.target), edge.weight);
+    edgeWeightByPair.set(pairKey(edge.source, edge.target), edge.weight);
   }
 
-  const leavesByParent = new Map<string, string[]>();
-  for (const node of connected) {
-    const neighbors = adjacency.get(node.id);
-    if (!neighbors || neighbors.size !== 1) continue;
-    const parentId = neighbors.values().next().value as string;
-    const siblings = leavesByParent.get(parentId);
-    if (siblings) siblings.push(node.id);
-    else leavesByParent.set(parentId, [node.id]);
-  }
+  const parentOf = (id: string) => [...(adjacency.get(id) ?? [])][0]!;
+  const leaves = connected.map((node) => node.id).filter((id) => adjacency.get(id)?.size === 1);
 
-  for (const [parentId, leafIds] of leavesByParent) {
+  for (const [parentId, leafIds] of groupBy(leaves, parentOf)) {
     const parentPos = positions.get(parentId);
     if (!parentPos) continue;
     const baseAngle =
@@ -455,8 +394,8 @@ function createInitialNodes(
     leafIds.sort((a, b) => hashString(a) - hashString(b));
     const fanSpan = Math.min(Math.PI * 0.85, Math.max(0, leafIds.length - 1) * 0.45);
     leafIds.forEach((leafId, index) => {
-      const weight = edgeWeightByPair.get(edgePairKey(leafId, parentId)) ?? 1;
-      const distance = linkDistanceForWeight(weight, canvas, config);
+      const weight = edgeWeightByPair.get(pairKey(leafId, parentId)) ?? 1;
+      const distance = config.link_distance[depthOf(weight)] * (canvas / 480);
       const offset = leafIds.length === 1 ? 0 : -fanSpan / 2 + (fanSpan * index) / (leafIds.length - 1);
       const angle = baseAngle + offset;
       positions.set(leafId, {
@@ -481,14 +420,7 @@ function createInitialNodes(
     beltOuter,
     hashString,
   );
-  const scale = Math.min(width, height) / 2;
-  for (const [id, point] of belt) {
-    const pinned = isolatePositions[id];
-    positions.set(
-      id,
-      pinned ? { x: width / 2 + pinned.nx * scale, y: height / 2 + pinned.ny * scale } : point,
-    );
-  }
+  for (const [id, point] of belt) positions.set(id, point);
 
   return uniqueNodes.map((node) => {
     const isIsolate = isolateIds.has(node.id);
@@ -585,9 +517,8 @@ export function computeLayout(
   width: number,
   height: number,
   config: NetworkMapConfig = DEFAULT_NETWORK_MAP_CONFIG,
-  isolatePositions: Record<string, IsolatePosition> = {},
 ): NetworkLayoutResult {
-  const simNodes = createInitialNodes(nodes, edges, width, height, config, isolatePositions);
+  const simNodes = createInitialNodes(nodes, edges, width, height, config);
   const backboneEdges = buildBackboneEdges(edges, config.backbone_k, config.backbone_min_weight);
   const degree = buildDegreeMap(edges);
   const hubIds = findHubIds(simNodes, edges, config);
@@ -648,8 +579,8 @@ export function computeLayout(
       "link",
       forceLink<SimNode, LayoutLink>(links)
         .id((node) => node.id)
-        .distance((link) => linkDistanceForWeight(link.weight, canvas, config))
-        .strength((link) => linkStrengthForWeight(link.weight, config)),
+        .distance((link) => config.link_distance[depthOf(link.weight)] * scale)
+        .strength((link) => config.link_strength[depthOf(link.weight)]),
     )
     .force(
       "collide",
@@ -700,46 +631,3 @@ export function applyAmbientFloat(nodes: SimNode[], timeMs: number) {
   }
 }
 
-export function edgeEndpoints(
-  sourceX: number,
-  sourceY: number,
-  sourceRadius: number,
-  targetX: number,
-  targetY: number,
-  targetRadius: number,
-) {
-  const dx = targetX - sourceX;
-  const dy = targetY - sourceY;
-  const dist = Math.hypot(dx, dy) || 1;
-  const ux = dx / dist;
-  const uy = dy / dist;
-  const sa = Math.max(2, sourceRadius + 4);
-  const ta = Math.max(2, targetRadius + 4);
-  return {
-    x1: sourceX + ux * sa,
-    y1: sourceY + uy * sa,
-    x2: targetX - ux * ta,
-    y2: targetY - uy * ta,
-  };
-}
-
-export function curvedPath(x1: number, y1: number, x2: number, y2: number, edgeKey: string): string {
-  const midX = (x1 + x2) / 2;
-  const midY = (y1 + y2) / 2;
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len = Math.hypot(dx, dy) || 1;
-  const sign = hashString(edgeKey) % 2 === 0 ? 1 : -1;
-  const bend = len * (0.12 + (hashString(edgeKey) % 5) * 0.02) * sign;
-  const cx = midX - (dy / len) * bend;
-  const cy = midY + (dx / len) * bend;
-  return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
-}
-
-export function wheelZoomFactor(deltaY: number) {
-  const abs = Math.abs(deltaY);
-  const step = abs >= 40 ? 0.012 : 0.025 + (Math.min(abs, 80) / 80) * 0.02;
-  return deltaY > 0 ? 1 - step : 1 + step;
-}
-
-export { DEFAULT_NETWORK_MAP_CONFIG };

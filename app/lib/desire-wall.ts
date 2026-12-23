@@ -3,6 +3,7 @@
  * arrow geometry, and parsing of the wall's form posts. Pure, so the canvas and the server agree.
  */
 import { readMultiline, readText } from "~/lib/form-fields";
+import { pairKey } from "~/lib/pair-key";
 import { isUuid } from "~/lib/uuid";
 
 export const WALL_WIDTH = 3200;
@@ -74,11 +75,6 @@ export function defaultPosition(index: number): { x: number; y: number } {
 
 export type DesireLinkPair = { fromDesireId: string; toDesireId: string };
 
-/** The same pair of notes, whichever way round, gives the same key. */
-export function linkKey(a: string, b: string): string {
-  return a < b ? `${a}:${b}` : `${b}:${a}`;
-}
-
 /** Whether a new arrow between two notes is allowed: no self-loops, no second arrow between the same two notes. */
 export function validateDesireLink(
   fromDesireId: string,
@@ -86,8 +82,8 @@ export function validateDesireLink(
   existing: readonly DesireLinkPair[],
 ): { ok: true } | { ok: false; error: string } {
   if (fromDesireId === toDesireId) return { ok: false, error: "A note can't link to itself." };
-  const key = linkKey(fromDesireId, toDesireId);
-  if (existing.some((link) => linkKey(link.fromDesireId, link.toDesireId) === key)) {
+  const key = pairKey(fromDesireId, toDesireId);
+  if (existing.some((link) => pairKey(link.fromDesireId, link.toDesireId) === key)) {
     return { ok: false, error: "Those notes are already linked." };
   }
   return { ok: true };

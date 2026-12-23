@@ -4,6 +4,7 @@ import { type DirectoryMemberCard, type DirectoryOrganizationCard, loadDirectory
 import { groupBy } from "~/lib/group-by";
 import { mediaUrl } from "~/lib/media";
 import type { MapEdge, MapNode } from "~/lib/network-map-layout";
+import { pairKey } from "~/lib/pair-key";
 
 export type NetworkMapData = {
   nodes: MapNode[];
@@ -19,7 +20,7 @@ const mediaSrc = (key: string | null) => (key ? mediaUrl(key) : null);
 
 /** One line per pair of nodes: connections logged from both sides join, at the closer depth, with both reasons. */
 function mergeUndirectedEdges(edges: MapEdge[]): MapEdge[] {
-  const byPair = groupBy(edges, ({ source, target }) => [source, target].sort().join("|"));
+  const byPair = groupBy(edges, ({ source, target }) => pairKey(source, target));
   return [...byPair.values()].map((pair) => ({
     ...pair[0]!,
     weight: Math.max(...pair.map((edge) => edge.weight)),

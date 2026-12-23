@@ -1,6 +1,7 @@
 /** Configuration and color tokens for the force-directed Lume Network Map. */
 
-export type IsolatePosition = { nx: number; ny: number };
+/** A setting for each connection depth. */
+type ByDepth = Record<1 | 2 | 3 | 4, number>;
 
 export type NetworkMapConfig = {
   charge_strength: number;
@@ -9,14 +10,8 @@ export type NetworkMapConfig = {
   alpha_decay: number;
   velocity_decay: number;
   max_ticks: number;
-  link_distance_1: number;
-  link_distance_2: number;
-  link_distance_3: number;
-  link_distance_4: number;
-  link_strength_1: number;
-  link_strength_2: number;
-  link_strength_3: number;
-  link_strength_4: number;
+  link_distance: ByDepth;
+  link_strength: ByDepth;
   collision_padding: number;
   label_clearance: number;
   disconnected_ring_extra: number;
@@ -26,7 +21,6 @@ export type NetworkMapConfig = {
   exclude_hubs: boolean;
   hub_threshold: number;
   cluster_strength: number;
-  isolate_positions: Record<string, IsolatePosition>;
 };
 
 export const DEFAULT_NETWORK_MAP_CONFIG: NetworkMapConfig = {
@@ -36,14 +30,8 @@ export const DEFAULT_NETWORK_MAP_CONFIG: NetworkMapConfig = {
   alpha_decay: 0.02,
   velocity_decay: 0.4,
   max_ticks: 400,
-  link_distance_1: 160,
-  link_distance_2: 130,
-  link_distance_3: 100,
-  link_distance_4: 75,
-  link_strength_1: 0.15,
-  link_strength_2: 0.3,
-  link_strength_3: 0.5,
-  link_strength_4: 0.7,
+  link_distance: { 1: 160, 2: 130, 3: 100, 4: 75 },
+  link_strength: { 1: 0.15, 2: 0.3, 3: 0.5, 4: 0.7 },
   collision_padding: 14,
   label_clearance: 28,
   disconnected_ring_extra: 160,
@@ -53,7 +41,6 @@ export const DEFAULT_NETWORK_MAP_CONFIG: NetworkMapConfig = {
   exclude_hubs: true,
   hub_threshold: 0.35,
   cluster_strength: 0.12,
-  isolate_positions: {},
 };
 
 export const NODE_RING = {
