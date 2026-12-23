@@ -16,13 +16,11 @@ export function ConnectionDialog({
   targetProfileId,
   targetName,
   existing,
-  actionPath,
   onClose,
 }: {
   targetProfileId: string;
   targetName: string;
   existing?: { strength: number; reason: string } | null;
-  actionPath?: string;
   onClose: () => void;
 }) {
   const busy = useNavigation().state !== "idle";
@@ -75,7 +73,7 @@ export function ConnectionDialog({
         </svg>
       </div>
 
-      <Form method="post" action={actionPath} className="space-y-3" onSubmit={() => onClose()}>
+      <Form method="post" className="space-y-3" onSubmit={() => onClose()}>
         <input type="hidden" name="targetProfileId" value={targetProfileId} />
 
         <fieldset className="space-y-1.5">

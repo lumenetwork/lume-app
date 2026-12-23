@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { ConnectionDialog } from "~/components/connection-dialog";
+import { ConnectionControls } from "~/components/connection-controls";
 import { ExternalLink } from "~/components/external-link";
 import { MapTabs } from "~/components/map-tabs";
 import { FormError, StatusMessage } from "~/components/messages";
 import { NetworkSvgMap } from "~/components/network-map/svg-map";
+import { TagChips } from "~/components/tag-chips";
 import { connectionFormAction } from "~/lib/connection-form.server";
 import { matchingNodeIds } from "~/lib/map-search";
 import { NODE_RING } from "~/lib/network-map-config";
@@ -67,7 +68,6 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
   const [query, setQuery] = useState("");
   const [tagFilter, setTagFilter] = useState("");
   const [regionFilter, setRegionFilter] = useState("");
-  const [editingConn, setEditingConn] = useState(false);
 
   const highlightedIds = useMemo(
     () => matchingNodeIds(nodes, { query, tag: tagFilter, place: regionFilter }),
@@ -186,10 +186,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
             edges={edges}
             selectedId={selectedId}
             highlightedIds={highlightedIds}
-            onSelect={(id) => {
-              setEditingConn(false);
-              setSelectedId(id);
-            }}
+            onSelect={setSelectedId}
           />
 
           <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted">
@@ -268,42 +265,14 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                 </div>
               )}
 
-              {selectedNode.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedNode.tags.slice(0, 8).map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-surface-alt px-2.5 py-0.5 text-[11px] font-medium text-ink"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <TagChips tags={selectedNode.tags} max={8} />
 
               {selectedNode.nodeKind === "member" && (
-                <div className="flex flex-wrap gap-2">
-                  <Link to={`/members/${selectedNode.id}`} draggable={false} className="btn">
-                    View full profile
-                  </Link>
-                  {selectedNode.id !== viewerId && (
-                    <button
-                      type="button"
-                      onClick={() => setEditingConn((v) => !v)}
-                      className="cursor-pointer border border-accent px-3 py-2 text-sm font-medium text-accent hover:bg-accent hover:text-white"
-                    >
-                      {viewerConnections[selectedNode.id] ? "Update connection" : "Log connection"}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {editingConn && selectedNode.nodeKind === "member" && selectedNode.id !== viewerId && (
-                <ConnectionDialog
-                  targetProfileId={selectedNode.id}
-                  targetName={selectedNode.name}
-                  existing={viewerConnections[selectedNode.id] ?? null}
-                  onClose={() => setEditingConn(false)}
+                <ConnectionControls
+                  key={selectedNode.id}
+                  member={{ id: selectedNode.id, displayName: selectedNode.name }}
+                  isSelf={selectedNode.id === viewerId}
+                  connection={viewerConnections[selectedNode.id] ?? null}
                 />
               )}
 
@@ -320,10 +289,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                         <div className="flex items-center justify-between gap-2">
                           <button
                             type="button"
-                            onClick={() => {
-                              setEditingConn(false);
-                              setSelectedId(peer.id);
-                            }}
+                            onClick={() => setSelectedId(peer.id)}
                             className="cursor-pointer font-bold text-ink hover:underline"
                           >
                             {peer.name}
