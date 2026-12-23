@@ -41,7 +41,10 @@ describeDb("the admin pages, against Postgres", () => {
       expect(sent[0]!.textBody).toContain("https://lumenetwork.org/sign-in");
       expect(await review(approved, "decline")).toMatchObject({ status: 409 });
 
-      await review(await addApplication(sql, "declined@example.org"), "decline");
+      expect(await review(await addApplication(sql, "declined@example.org"), "decline")).toEqual({
+        status: 200,
+        data: { status: "Declined Al Applicant's application." },
+      });
       expect(sent).toHaveLength(1);
       expect(await review(approved, "ponder")).toMatchObject({ status: 400 });
     });

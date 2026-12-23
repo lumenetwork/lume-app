@@ -65,7 +65,7 @@ test.describe("the profile settings page in workerd", () => {
 
     await page.getByLabel("Search organizations").fill(listedOrganization);
     await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByText(listedOrganization)).toBeVisible();
+    await expect(page.getByText(listedOrganization).locator("..").getByRole("button", { name: "Remove" })).toBeVisible();
     await expect(name).toHaveValue("Half a name");
   });
 });

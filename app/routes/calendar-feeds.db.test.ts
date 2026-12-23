@@ -47,13 +47,15 @@ describeDb("calendar feeds and files, against Postgres", () => {
     await inRolledBackTransaction(async (sql) => {
       const viewerId = await addMember(sql, "file-me@example.org");
       const [event] = await sql<{ id: string }[]>`
-        insert into public.events (title, starts_at, duration_minutes, time_zone, host_id)
-        values ('Just one', '2030-01-01T12:00:00Z', 60, 'UTC', ${viewerId}) returning id
+        insert into public.events (title, starts_at, duration_minutes, time_zone, host_id, meeting_url)
+        values ('Just one', '2030-01-01T12:00:00Z', 60, 'UTC', ${viewerId}, 'https://meet.example.org/secret') returning id
       `;
       const { context } = createTestContext({ viewerId, sql });
       const open = (eventId: string) =>
         outcomeOf(() => fileLoader({ context, params: { eventId }, request: new Request("https://lumenetwork.org/x") } as never));
-      expect(await ((await open(event!.id)) as Response).text()).toContain("DTSTART:20300101T120000Z");
+      const file = await ((await open(event!.id)) as Response).text();
+      expect(file).toContain("DTSTART:20300101T120000Z");
+      expect(file).not.toContain("secret");
       expect(await open("00000000-0000-4000-8000-000000000000")).toMatchObject({ status: 404 });
       expect(await open("nope")).toMatchObject({ status: 404 });
     });
