@@ -74,6 +74,10 @@ describeDb("editing one's own profile, against Postgres", () => {
         { questionKey: "theoretical_lineages", selectedValues: ["Integral"], otherText: "Zen" },
       ]);
 
+      // Their email shows only once they say so, and unanswered questions never do.
+      await saveOwnProfileEditorData(tx, id, edit({ showEmail: true }), questions, { [lineages.id]: { selectedValues: [], textValue: "  ", otherText: "" } });
+      expect(await getMemberProfileView(tx, id)).toMatchObject({ email: "profile-save@example.org", surveySections: [] });
+
       // Saving without them removes them.
       await saveOwnProfileEditorData(tx, id, edit(), [], {});
       expect(await getOwnProfileEditorData(tx, id)).toMatchObject({ affiliations: [], profile: { contactLinks: [] } });

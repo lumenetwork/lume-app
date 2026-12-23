@@ -156,6 +156,10 @@ describeDb("the Network Map, against Postgres", () => {
         insert into public.connections (source_archive_id, target_profile_id, strength, reason)
         values (${archiveId}, ${viewer}, 2, 'Old friends')
       `;
+      await tx`
+        insert into public.legacy_survey_attributes (archive_id, legacy_source, question_key, question_label, answer_values)
+        values (${archiveId}, 'sumapp', 'lineages', 'Lineages', array['Kegan', 'ada@secret.example'])
+      `;
       const load = (includeAlumni: boolean, includeOrganizations: boolean) =>
         loadNetworkMapData(tx, viewer, { includeAlumni, includeOrganizations });
 
@@ -165,7 +169,9 @@ describeDb("the Network Map, against Postgres", () => {
       const ids = data.nodes.map((n) => n.id);
       expect(ids).toEqual(expect.arrayContaining([`archive:${archiveId}`, `org:${orgId}`]));
       expect(ids).not.toContain(`archive:${unconnected}`);
-      expect(JSON.stringify(data)).not.toMatch(/Private Street|layers-alum@/);
+      expect(JSON.stringify(data)).not.toMatch(/Private Street|layers-alum@|secret/);
+      expect(data.nodes.find((n) => n.nodeKind === "alumni" && n.name === "Ada Alum")!.tags).toEqual(["Kegan"]);
+      expect(data.alumniCount).toBe(data.nodes.filter((n) => n.nodeKind === "alumni").length);
       expect(data.edges).toEqual(
         expect.arrayContaining([
           { source: `archive:${archiveId}`, target: viewer, weight: 2, reason: "Old friends" },

@@ -27,9 +27,13 @@ export function createTestContext({
 } = {}) {
   const sent: Omit<PostmarkMessage, "from">[] = [];
   const context = new RouterContextProvider();
+  const missing = (name: string) => () => {
+    throw new Error(`This test's context has no ${name}.`);
+  };
   context.set(servicesContext, {
+    supabase: null,
     viewer: viewerId ? { userId: viewerId, email } : null,
-    db: () => sql as Db,
+    db: sql ? () => sql : missing("sql"),
     access: async () => access,
     sendEmail: async (message) => {
       sent.push(message);
@@ -45,8 +49,12 @@ export function createTestContext({
       postmarkWebhookAuth: null,
       postmarkConfigured: true,
     },
+    get media() {
+      return missing("media")();
+    },
+    nonce: "",
     ...services,
-  } as RequestServices);
+  });
   return { context, sent };
 }
 

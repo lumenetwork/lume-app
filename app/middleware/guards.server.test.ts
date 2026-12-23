@@ -2,14 +2,16 @@ import type { MiddlewareFunction } from "react-router";
 import { describe, expect, test } from "vitest";
 
 import type { ViewerAccess } from "~/context";
+import { createQueryStub } from "../lib/test-query-stub";
 import { ACTIVE_MEMBER, createTestContext, outcomeOf } from "../lib/test-services";
 import { requireActiveMember, requireAdmin, requireOnboardedMember } from "./guards.server";
 
 /** Where a guard sends someone, the status it refuses them with, or "in". */
 async function pass(guard: MiddlewareFunction<Response>, access?: ViewerAccess) {
-  const { context } = createTestContext(access ? { viewerId: "id", access } : {});
+  const { context } = createTestContext({ ...(access && { viewerId: "id", access }), sql: createQueryStub().db });
   const args = { context } as unknown as Parameters<typeof guard>[0];
   const result = await outcomeOf(() => guard(args, async () => new Response()));
+  if (result instanceof Error) throw result;
   return result instanceof Response ? (result.headers.get("Location") ?? result.status) : "in";
 }
 
