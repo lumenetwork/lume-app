@@ -177,9 +177,10 @@ export default function Contact({ loaderData, actionData }: Route.ComponentProps
                 required
                 defaultValue={fields?.message}
                 aria-invalid={errors?.message ? true : undefined}
+                aria-describedby={errors?.message && `${messageId}-error`}
                 className="field h-28"
               />
-              <SiteFieldError>{errors?.message}</SiteFieldError>
+              <SiteFieldError id={`${messageId}-error`}>{errors?.message}</SiteFieldError>
             </div>
             <TurnstileWidget siteKey={loaderData.turnstileSiteKey} />
             <div className="pt-4">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
+import type { ControlProps } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
 import {
   hasOptions,
@@ -35,17 +36,36 @@ export function SurveyFormFields({
         const selectedSet = new Set(current.selectedValues);
         const error = errors?.[question.id];
         const activeOptions = question.options.filter((o) => !o.hidden);
+        const labelId = `survey-${question.id}-label`;
+        const errorId = `survey-${question.id}-error`;
+        const control: ControlProps = {
+          id: `survey-${question.id}`,
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": error && errorId,
+        };
+        const label = (
+          <>
+            {question.label}
+            {question.required && <span className="ml-1 text-ink-muted">*</span>}
+          </>
+        );
 
         return (
           <div key={question.id} className="space-y-2 border-t border-border-subtle pt-5 first:border-0 first:pt-0">
-            <label className="block text-subhead">
-              {question.label}
-              {question.required && <span className="ml-1 text-ink-muted">*</span>}
-            </label>
+            {hasOptions(question) ? (
+              <p id={labelId} className="text-subhead">
+                {label}
+              </p>
+            ) : (
+              <label htmlFor={control.id} className="block text-subhead">
+                {label}
+              </label>
+            )}
             {question.helpText && <p className="text-xs text-ink-muted">{question.helpText}</p>}
 
             {question.kind === "short_text" && (
               <input
+                {...control}
                 type="text"
                 name={`survey:${question.id}`}
                 maxLength={SHORT_ANSWER_MAX}
@@ -58,6 +78,7 @@ export function SurveyFormFields({
 
             {question.kind === "long_text" && (
               <textarea
+                {...control}
                 name={`survey:${question.id}`}
                 maxLength={LONG_ANSWER_MAX}
                 required={question.required}
@@ -70,13 +91,15 @@ export function SurveyFormFields({
             {hasOptions(question) && (
               <SelectQuestionOptions
                 question={question}
+                labelId={labelId}
+                errorId={error && errorId}
                 options={activeOptions}
                 selectedSet={selectedSet}
                 initialOtherText={current.otherText}
               />
             )}
 
-            <FieldError>{error}</FieldError>
+            <FieldError id={errorId}>{error}</FieldError>
           </div>
         );
       })}
@@ -86,11 +109,16 @@ export function SurveyFormFields({
 
 function SelectQuestionOptions({
   question,
+  labelId,
+  errorId,
   options,
   selectedSet,
   initialOtherText,
 }: {
   question: SurveyQuestionItem;
+  labelId: string;
+  /** The message saying what's wrong with the answer, when there is one. */
+  errorId?: string;
   options: SurveyQuestionItem["options"];
   selectedSet: Set<string>;
   initialOtherText: string;
@@ -99,7 +127,7 @@ function SelectQuestionOptions({
   const inputType = question.kind === "single_select" ? "radio" : "checkbox";
 
   return (
-    <div className="space-y-2 pt-1">
+    <div role="group" aria-labelledby={labelId} aria-describedby={errorId} className="space-y-2 pt-1">
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((opt) => (
           <label key={opt.id} className="flex items-start gap-2 text-sm text-ink">
