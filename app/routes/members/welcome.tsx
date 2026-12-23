@@ -4,6 +4,7 @@ import { CountryOptions, Labelled } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { readText } from "~/lib/form-fields";
+import { fullName } from "~/lib/names";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
 import { pick } from "~/lib/pick";
 import { SHORT_BIO_MAX } from "~/lib/profile-limits";
@@ -111,13 +112,12 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       );
     }
     const { firstName, lastName, location, countryCode, timeZone } = parsed.value;
-    const displayName = `${firstName} ${lastName}`.trim();
     await sql.begin(async (tx) => {
       await tx`
         update public.profiles
         set first_name = ${firstName},
             last_name = ${lastName},
-            display_name = ${displayName},
+            display_name = ${fullName(parsed.value)},
             location = ${location},
             country_code = ${countryCode},
             time_zone = ${timeZone},

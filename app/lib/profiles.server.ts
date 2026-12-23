@@ -1,6 +1,7 @@
 import { type ContactLink, readContactLinks } from "~/lib/contact-links";
 import type { Db } from "~/lib/db.server";
 import { IMAGE_KEY } from "~/lib/media";
+import { fullName } from "~/lib/names";
 import { type OrgOption, slugifyOrganizationName } from "~/lib/organizations";
 import type { ParsedProfileEdit, PrivateAddressInput } from "~/lib/profile-form";
 import { safePublicUrl } from "~/lib/public-url";
@@ -220,7 +221,7 @@ export async function getMemberProfileView(
     id: row.id,
     firstName: row.firstName,
     lastName: row.lastName,
-    displayName: row.displayName || `${row.firstName} ${row.lastName}`.trim() || "Member",
+    displayName: row.displayName || fullName(row) || "Member",
     avatarR2Key: row.avatarR2Key,
     shortBio: row.shortBio,
     introduction: row.introduction,
@@ -384,7 +385,7 @@ export async function saveOwnProfileEditorData(
       verifiedAvatarKey = media?.r2Key ?? null;
     }
 
-    const displayName = `${profileInput.firstName} ${profileInput.lastName}`.trim();
+    const displayName = fullName(profileInput);
 
     await tx`
       update public.profiles

@@ -3,6 +3,7 @@ import type { Db } from "~/lib/db.server";
 import { groupBy } from "~/lib/group-by";
 import { toPublicAlumniMapNode } from "~/lib/legacy-import";
 import type { MatchMember } from "~/lib/matching";
+import { fullName } from "~/lib/names";
 import type { MapEdge, MapNode } from "~/lib/network-map-layout";
 import { isUuid } from "~/lib/uuid";
 
@@ -118,7 +119,7 @@ function hydrateMemberBuckets(
 
     return {
       id: row.id,
-      displayName: row.displayName || `${row.firstName} ${row.lastName}`.trim() || "Member",
+      displayName: row.displayName || fullName(row) || "Member",
       firstName: row.firstName || row.displayName.split(/\s+/)[0] || "Member",
       avatarR2Key: row.avatarR2Key,
       shortBio: row.shortBio,

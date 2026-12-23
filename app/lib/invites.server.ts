@@ -1,5 +1,6 @@
 import { parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
 
+import { settlePendingApplication } from "~/lib/applications.server";
 import type { Db } from "~/lib/db.server";
 import {
   deriveInviteStatus,
@@ -10,6 +11,8 @@ import {
   type InviteStatus,
 } from "~/lib/invites";
 import { accountName } from "~/lib/member-name.server";
+import { grantMembership } from "~/lib/membership.server";
+import { fullName } from "~/lib/names";
 
 const INVITE_COOKIE_NAME = "lume_invite";
 
@@ -184,4 +187,55 @@ export async function revokeInvite(
     returning id
   `;
   return rows.length > 0;
+}
+
+/**
+ * Makes someone an active member with an open invite and uses it up, all or nothing. If its sender said
+ * how well they know each other, that becomes a connection on the Network Map. Returns false, changing
+ * nothing, when the invite is no longer open. A deactivated account stays that way.
+ */
+export async function redeemInvite(
+  sql: Db,
+  code: string,
+  newcomer: { userId: string; email: string; firstName: string; lastName: string },
+): Promise<boolean> {
+  return sql.begin(async (tx) => {
+    const [invite] = await tx<{ id: string; createdBy: string; inviterStrength: number | null }[]>`
+      select id, created_by as "createdBy", inviter_strength as "inviterStrength"
+      from public.invites
+      where code = ${code}
+        and created_by is not null
+        and redeemed_at is null
+        and revoked_at is null
+        and expires_at > now()
+      for update
+    `;
+    if (!invite) return false;
+
+    const { userId, email, firstName, lastName } = newcomer;
+    await tx`
+      insert into public.profiles (
+        id, email, first_name, last_name, display_name, status, activation_source, joined_at
+      )
+      values (${userId}, ${email}, ${firstName}, ${lastName}, ${fullName(newcomer)}, 'active', 'member_invite', now())
+      on conflict (id) do update
+      set status = case when public.profiles.status = 'deactivated' then 'deactivated' else 'active' end,
+          activation_source = coalesce(public.profiles.activation_source, 'member_invite'),
+          joined_at = coalesce(public.profiles.joined_at, now()),
+          updated_at = now()
+    `;
+    await grantMembership(tx, userId);
+    await settlePendingApplication(tx, userId, "Approved by accepting an invite");
+    await tx`
+      update public.invites set redeemed_by = ${userId}, redeemed_at = now() where id = ${invite.id}
+    `;
+    if (invite.inviterStrength && invite.createdBy !== userId) {
+      await tx`
+        insert into public.connections (source_profile_id, target_profile_id, strength, reason, origin)
+        values (${invite.createdBy}, ${userId}, ${invite.inviterStrength}, 'Invited to Lume Network', 'invite')
+        on conflict do nothing
+      `;
+    }
+    return true;
+  });
 }

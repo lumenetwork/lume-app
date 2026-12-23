@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { redirect } from "react-router";
 
 import { servicesContext } from "~/context";
-import { claimArchiveForUser } from "~/lib/archive-claim.server";
+import { claimArchive } from "~/lib/post-sign-in.server";
 import { normalizeEmail } from "~/lib/validation";
 import { getViewerAccess } from "~/lib/viewer-access.server";
 import type { Route } from "./+types/claim";
@@ -32,14 +32,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const viewer = services.viewer;
     const before = await services.access();
     if (before.hasUnclaimedArchive) {
-      const { claimed } = await claimArchiveForUser(services.db(), viewer);
-      await services.recordAuthEvent({
-        kind: "claim",
-        outcome: claimed ? "succeeded" : "failed",
-        email: viewer.email,
-        userId: viewer.userId,
-        detail: claimed ? null : "not_claimable",
-      });
+      const claimed = await claimArchive(services.db(), viewer, services.recordAuthEvent);
       // `/welcome` goes on to the first unfinished welcome step, or the dashboard.
       if (claimed) throw redirect("/welcome", 303);
       // Someone else claimed the record meanwhile. Were it somehow still unclaimed, its path
