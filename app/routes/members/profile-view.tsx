@@ -7,6 +7,7 @@ import { loadMemberDesires } from "~/lib/desire-wall.server";
 import { isoDay } from "~/lib/iso-day";
 import { notFound } from "~/lib/not-found";
 import { getMemberProfileView } from "~/lib/profiles.server";
+import { unlessOnlyQueryChanged } from "~/lib/revalidation";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/profile-view";
 
@@ -28,6 +29,9 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     isSelf: viewerId === member.id,
   };
 }
+
+// Which tab is open is in the query string.
+export const shouldRevalidate = unlessOnlyQueryChanged;
 
 export default function MemberProfilePage({ loaderData }: Route.ComponentProps) {
   const { member, isSelf, desires } = loaderData;

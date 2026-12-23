@@ -1,8 +1,9 @@
-import { Form, Link, NavLink, Outlet, useLocation, type ShouldRevalidateFunctionArgs } from "react-router";
+import { Form, Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { GearIcon } from "~/components/gear-icon";
 import { Logo } from "~/components/logo";
 import { mediaUrl } from "~/lib/media";
+import { unlessOnlyQueryChanged } from "~/lib/revalidation";
 import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/layout";
 
@@ -26,15 +27,9 @@ export async function loader({ context }: Route.LoaderArgs) {
   };
 }
 
-/**
- * The shell's data (email, Admin, the member's photo) can't change when only the query string does, so a link within
- * one page, such as the calendar's next month, loads only that page's data. A form post still
- * reloads it. Middleware still checks the session on every request.
- */
-export function shouldRevalidate({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
-  if (!formMethod && currentUrl.pathname === nextUrl.pathname) return false;
-  return defaultShouldRevalidate;
-}
+// A link within one page, such as the calendar's next month, loads only that page's data. Middleware
+// still checks the session on every request.
+export const shouldRevalidate = unlessOnlyQueryChanged;
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard" },

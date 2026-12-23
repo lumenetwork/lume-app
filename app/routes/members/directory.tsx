@@ -12,6 +12,7 @@ import {
   rankTopicMatches,
 } from "~/lib/matching";
 import { pick } from "~/lib/pick";
+import { unlessOnlyQueryChanged } from "~/lib/revalidation";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/directory";
 
@@ -31,6 +32,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { sql, viewerId } = signedIn(context);
   return connectionFormAction(request, sql, viewerId, "Connection saved.");
 }
+
+// Whose panel is open is in the query string.
+export const shouldRevalidate = unlessOnlyQueryChanged;
 
 /** One of a few choices, filled in when it's the one in use. */
 function ToggleButton({ on, className, ...button }: { on: boolean; className: string } & React.ComponentProps<"button">) {

@@ -24,14 +24,21 @@ test.describe("the Directory in workerd", () => {
   test("finds a member by country, shows more about them, and logs a connection", async ({ page }) => {
     await signIn(page.request, email);
     await page.goto("/directory");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
     await page.getByLabel("Search directory").fill("Iceland");
     const card = page.getByRole("article").filter({ hasText: `Fay ${unique}` });
     await expect(card).toContainText("Reykjavik");
     await expect(page.getByRole("article")).toHaveCount(await page.getByRole("article").filter({ hasText: "Reykjavik" }).count());
 
+    // The page already has everyone, so it doesn't ask the server for them again.
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "GET" && new URL(r.url()).pathname === "/directory.data") asked.push(r.url());
+    });
     await card.getByRole("button", { name: "Quick view & connect" }).click();
     const panel = page.getByLabel("Member details");
     await expect(panel).toContainText(`${organization} — Faculty`);
+    expect(asked).toEqual([]);
     await panel.getByRole("button", { name: "Log connection" }).click();
     await panel.getByLabel("Collaborate or talk monthly").check();
     await panel.getByRole("button", { name: "Save connection" }).click();
