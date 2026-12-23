@@ -69,7 +69,7 @@ export async function loadDesireWall(
       and d.status <> 'archived'
     order by d.created_at
   `;
-  const desires = rows.map((row) => ({ ...row, createdAt: new Date(row.createdAt).toISOString() }));
+  const desires = rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
   if (!desires.length) return { desires, links: [] };
 
   const ids = desires.map((d) => d.id);
@@ -99,7 +99,7 @@ export async function loadDesireDetail(sql: Db, desireId: string): Promise<Desir
   `;
   return {
     supporters,
-    comments: comments.map((c) => ({ ...c, createdAt: new Date(c.createdAt).toISOString() })),
+    comments: comments.map((c) => ({ ...c, createdAt: c.createdAt.toISOString() })),
   };
 }
 
@@ -114,7 +114,7 @@ export async function loadMemberDesires(sql: Db, profileId: string) {
     order by d.created_at desc
     limit 50
   `;
-  return rows.map((row) => ({ ...row, createdAt: new Date(row.createdAt).toISOString() }));
+  return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
 }
 
 /** Open or scheduled global notes among `ids`, for an event that grows out of them. */

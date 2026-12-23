@@ -70,7 +70,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     total,
     filter: { email, failedOnly },
     zone: time.zone,
-    events: events.map(({ createdAt, ...event }) => ({ ...event, when: time.format(new Date(createdAt)) })),
+    events: events.map(({ createdAt, ...event }) => ({ ...event, when: time.format(createdAt) })),
   };
 }
 

@@ -1,5 +1,6 @@
 import type { ReviewInput } from "~/lib/applications";
 import type { Db } from "~/lib/db.server";
+import { isoDay } from "~/lib/iso-day";
 
 export type PendingApplication = {
   id: string;
@@ -23,8 +24,6 @@ export type ReviewedApplication = {
   reviewNote: string | null;
 };
 
-const isoDate = (value: Date | null) => (value ? new Date(value).toISOString().slice(0, 10) : null);
-
 /** Applications waiting for review, oldest first, so the longest wait is handled first. */
 export async function listPendingApplications(sql: Db): Promise<PendingApplication[]> {
   const rows = await sql<(Omit<PendingApplication, "submittedAt"> & { submittedAt: Date })[]>`
@@ -42,7 +41,7 @@ export async function listPendingApplications(sql: Db): Promise<PendingApplicati
     where a.status = 'pending'
     order by a.created_at asc
   `;
-  return rows.map((r) => ({ ...r, submittedAt: isoDate(r.submittedAt)! }));
+  return rows.map((r) => ({ ...r, submittedAt: isoDay(r.submittedAt) }));
 }
 
 export async function listRecentlyReviewedApplications(sql: Db, limit = 20): Promise<ReviewedApplication[]> {
@@ -61,7 +60,7 @@ export async function listRecentlyReviewedApplications(sql: Db, limit = 20): Pro
     order by a.reviewed_at desc nulls last
     limit ${limit}
   `;
-  return rows.map((r) => ({ ...r, reviewedAt: isoDate(r.reviewedAt) }));
+  return rows.map((r) => ({ ...r, reviewedAt: r.reviewedAt && isoDay(r.reviewedAt) }));
 }
 
 export type AdminCounts = {

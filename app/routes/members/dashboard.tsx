@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { GearIcon } from "~/components/gear-icon";
 import { servicesContext } from "~/context";
 import { initialsOf } from "~/lib/initials";
+import { isoDay } from "~/lib/iso-day";
 import { mediaUrl } from "~/lib/media";
 import { formatUpdateDate, networkUpdates } from "~/lib/network-updates";
 import { listRecentArrivals, type RecentArrival } from "~/lib/recent-arrivals.server";
@@ -58,10 +59,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     displayName: profile?.displayName || profile?.firstName || services.viewer?.email || "Member",
     location: profile?.location ?? null,
     activationSource: profile?.activationSource ?? null,
-    membershipEndsAt: period?.endsAt ? new Date(period.endsAt).toISOString().slice(0, 10) : null,
+    membershipEndsAt: period ? isoDay(period.endsAt) : null,
     roles,
     returning: profile?.returning ?? false,
-    firstJoinedYear: profile?.joinedAt ? new Date(profile.joinedAt).toISOString().slice(0, 4) : null,
+    firstJoinedYear: profile?.joinedAt ? String(profile.joinedAt.getUTCFullYear()) : null,
   };
 }
 

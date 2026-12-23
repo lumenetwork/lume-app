@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
 import { loadMemberDesires } from "~/lib/desire-wall.server";
+import { isoDay } from "~/lib/iso-day";
 import { mediaUrl } from "~/lib/media";
 import { getMemberProfileView } from "~/lib/profiles.server";
 import { requireOnboardedMember } from "~/middleware/services.server";
@@ -211,7 +212,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
                 <li key={item.id} className="py-3">
                   <p className="text-subhead">
                     {item.kind === "forum_post" ? "Forum post" : "Shared resource"} ·{" "}
-                    {item.occurredAt.toISOString().slice(0, 10)}
+                    {isoDay(item.occurredAt)}
                   </p>
                   <p className="mt-1 font-medium text-ink">{item.title}</p>
                   {item.excerpt && <p className="mt-1 text-sm text-ink-muted">{item.excerpt}</p>}

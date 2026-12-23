@@ -3,6 +3,17 @@ import { expect, test } from "vitest";
 import { asActor, type Db } from "./db.server";
 import { connectTestDb, describeDb } from "./test-db";
 
+describeDb("a query's timestamps", () => {
+  const { sql } = connectTestDb();
+
+  test("come back as Dates", async () => {
+    const [row] = await sql<{ at: Date; none: Date | null }[]>`
+      select timestamptz '2027-03-14 12:00:00Z' as at, null::timestamptz as none
+    `;
+    expect(row).toEqual({ at: new Date("2027-03-14T12:00:00Z"), none: null });
+  });
+});
+
 describeDb("asActor against Postgres", () => {
   const { inRolledBackTransaction } = connectTestDb();
   const ACTOR = "11111111-1111-4111-8111-111111111111";

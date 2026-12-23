@@ -36,6 +36,6 @@ export async function listRecentArrivals(sql: Db, zone: string, limit = 6): Prom
   const now = new Date();
   return rows.map(({ arrivedAt, ...member }) => ({
     ...member,
-    arrived: arrivedLabel(new Date(arrivedAt), now, zone),
+    arrived: arrivedLabel(arrivedAt, now, zone),
   }));
 }

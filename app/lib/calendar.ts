@@ -2,6 +2,7 @@
  * Date arithmetic for the calendar's Monthly view (CAL-1). Dates are calendar days as "YYYY-MM-DD"
  * strings in the viewer's zone; only `viewRange` turns them into instants.
  */
+import { isoDay } from "~/lib/iso-day";
 import { zonedToInstant } from "~/lib/zoned-time";
 
 export type ScheduleLayout = "list" | "month";
@@ -22,23 +23,22 @@ export function parseDate(value: string | null): string | null {
   const match = value ? DATE.exec(value) : null;
   if (!match) return null;
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  return toKey(date) === value ? value : null;
+  return isoDay(date) === value ? value : null;
 }
 
 // Calendar days are handled as UTC midnights, where every day is 24 hours long.
 const fromKey = (key: string) => new Date(`${key}T00:00:00Z`);
-const toKey = (date: Date) => date.toISOString().slice(0, 10);
 
 export function addDays(key: string, days: number): string {
   const date = fromKey(key);
   date.setUTCDate(date.getUTCDate() + days);
-  return toKey(date);
+  return isoDay(date);
 }
 
 /** The first day of the month `months` away from `key`'s month. */
 export function addMonths(key: string, months: number): string {
   const date = fromKey(key);
-  return toKey(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1)));
+  return isoDay(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1)));
 }
 
 /** "2027-03-01" for any day in March 2027. */

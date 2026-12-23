@@ -68,8 +68,8 @@ export async function getViewerAccess(sql: Db, viewer: Viewer): Promise<ViewerAc
   const nextWelcomePath = nextOnboardingPath({
     status,
     hasUnclaimedArchive,
-    profileCompletedAt: profile?.profileCompletedAt ? new Date(profile.profileCompletedAt) : null,
-    introductionCompletedAt: profile?.introductionCompletedAt ? new Date(profile.introductionCompletedAt) : null,
+    profileCompletedAt: profile?.profileCompletedAt ?? null,
+    introductionCompletedAt: profile?.introductionCompletedAt ?? null,
   });
 
   return {
@@ -241,7 +241,7 @@ export async function getUnclaimedArchiveByEmail(
     location: row.location,
     countryCode: row.countryCode,
     avatarR2Key: row.avatarR2Key,
-    legacyJoinedAt: row.legacyJoinedAt ? new Date(row.legacyJoinedAt) : null,
+    legacyJoinedAt: row.legacyJoinedAt,
   };
 }
 

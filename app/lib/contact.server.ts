@@ -1,4 +1,5 @@
 import type { Db } from "~/lib/db.server";
+import { isoDay } from "~/lib/iso-day";
 import type { PostmarkMessage, SendEmailResult } from "~/lib/postmark.server";
 
 export type ContactMessage = {
@@ -81,5 +82,5 @@ export async function listRecentContactSubmissions(sql: Db, limit = 20): Promise
     order by created_at desc, id
     limit ${limit}
   `;
-  return rows.map(({ createdAt, ...r }) => ({ ...r, date: new Date(createdAt).toISOString().slice(0, 10) }));
+  return rows.map(({ createdAt, ...r }) => ({ ...r, date: isoDay(createdAt) }));
 }

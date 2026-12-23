@@ -1,4 +1,5 @@
 import type { Db } from "~/lib/db.server";
+import { isoDay } from "~/lib/iso-day";
 import { ADMIN_ROLE, checkRoleChange, type RoleInfo } from "~/lib/roles";
 
 export async function listRoles(sql: Db): Promise<RoleInfo[]> {
@@ -69,7 +70,7 @@ export async function listRecentRoleChanges(sql: Db, limit = 20): Promise<RoleCh
     order by l.created_at desc, l.id
     limit ${limit}
   `;
-  return rows.map(({ createdAt, ...r }) => ({ ...r, date: new Date(createdAt).toISOString().slice(0, 10) }));
+  return rows.map(({ createdAt, ...r }) => ({ ...r, date: isoDay(createdAt) }));
 }
 
 /**

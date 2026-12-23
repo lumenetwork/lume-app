@@ -26,7 +26,7 @@ export type CalendarEvent = {
 };
 
 type CalendarRow = Omit<CalendarEvent, "startsAt"> & { startsAt: Date };
-const toCalendarEvent = (row: CalendarRow): CalendarEvent => ({ ...row, startsAt: new Date(row.startsAt).toISOString() });
+const toCalendarEvent = (row: CalendarRow): CalendarEvent => ({ ...row, startsAt: row.startsAt.toISOString() });
 
 /**
  * Events overlapping `[from, to)`, or upcoming from `from` when `to` is null (List view), for the
@@ -112,8 +112,7 @@ export async function getEventRecord(sql: Db, eventId: string): Promise<(EventRe
     from public.events e
     where e.id = ${eventId}
   `;
-  if (!row) return null;
-  return { ...row, startsAt: new Date(row.startsAt), createdAt: new Date(row.createdAt), updatedAt: new Date(row.updatedAt) };
+  return row ?? null;
 }
 
 export type EventPerson = { id: string; name: string };
@@ -293,7 +292,7 @@ export type FeedEvent = {
  * Never selects the meeting link; the feed links to each event's page instead.
  */
 export async function listFeedEvents(sql: Db, options: { profileId: string; mine: boolean }): Promise<FeedEvent[]> {
-  const rows = await sql<FeedEvent[]>`
+  return sql<FeedEvent[]>`
     select e.id, e.title, e.description,
            e.starts_at as "startsAt",
            e.duration_minutes as "durationMinutes",
@@ -311,5 +310,4 @@ export async function listFeedEvents(sql: Db, options: { profileId: string; mine
     order by e.starts_at desc
     limit 1000
   `;
-  return rows.map((r) => ({ ...r, startsAt: new Date(r.startsAt), updatedAt: new Date(r.updatedAt) }));
 }

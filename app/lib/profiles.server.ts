@@ -206,7 +206,7 @@ export async function getMemberProfileView(
         kind: "forum_post",
         title: post.threadTitle,
         excerpt: post.bodyMarkdown.slice(0, 200),
-        occurredAt: new Date(post.occurredAt),
+        occurredAt: post.occurredAt,
       });
     }
 
@@ -232,7 +232,7 @@ export async function getMemberProfileView(
         kind: "resource",
         title: res.title,
         excerpt: res.summary.slice(0, 200),
-        occurredAt: new Date(res.occurredAt),
+        occurredAt: res.occurredAt,
       });
     }
 

@@ -57,15 +57,7 @@ export async function getValidInviteByCode(
   const code = normalizeInviteCode(rawCode);
   if (!code) return null;
 
-  const [row] = await sql<{
-    id: string;
-    code: string;
-    note: string;
-    inviterId: string;
-    inviterName: string;
-    inviterStrength: number | null;
-    expiresAt: Date;
-  }[]>`
+  const [row] = await sql<ActiveInviteInfo[]>`
     select i.id,
            i.code,
            i.note,
@@ -83,8 +75,7 @@ export async function getValidInviteByCode(
     limit 1
   `;
 
-  if (!row) return null;
-  return { ...row, expiresAt: new Date(row.expiresAt) };
+  return row ?? null;
 }
 
 export async function createInvite(
@@ -134,7 +125,7 @@ export async function createInvite(
         }
         return inv!;
       });
-      return { ok: true, code: created.code, expiresAt: new Date(created.expiresAt) };
+      return { ok: true, code: created.code, expiresAt: created.expiresAt };
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (!msg.includes("unique") && !msg.includes("duplicate")) throw error;
@@ -155,17 +146,7 @@ export type CreatorInviteRow = {
 };
 
 export async function listInvitesForCreator(sql: Db, creatorId: string): Promise<CreatorInviteRow[]> {
-  const rows = await sql<{
-    id: string;
-    code: string;
-    note: string;
-    inviterStrength: number | null;
-    redeemedAt: Date | null;
-    revokedAt: Date | null;
-    expiresAt: Date;
-    createdAt: Date;
-    redeemedByName: string | null;
-  }[]>`
+  const rows = await sql<(Omit<CreatorInviteRow, "status"> & { redeemedAt: Date | null; revokedAt: Date | null })[]>`
     select i.id,
            i.code,
            i.note,
@@ -182,21 +163,10 @@ export async function listInvitesForCreator(sql: Db, creatorId: string): Promise
     limit 100
   `;
 
-  return rows.map((row) => {
-    const expiresAt = new Date(row.expiresAt);
-    const redeemedAt = row.redeemedAt ? new Date(row.redeemedAt) : null;
-    const revokedAt = row.revokedAt ? new Date(row.revokedAt) : null;
-    return {
-      id: row.id,
-      code: row.code,
-      note: row.note,
-      inviterStrength: row.inviterStrength,
-      status: deriveInviteStatus({ redeemedAt, revokedAt, expiresAt }),
-      redeemedByName: row.redeemedByName,
-      createdAt: new Date(row.createdAt),
-      expiresAt,
-    };
-  });
+  return rows.map(({ redeemedAt, revokedAt, ...invite }) => ({
+    ...invite,
+    status: deriveInviteStatus({ redeemedAt, revokedAt, expiresAt: invite.expiresAt }),
+  }));
 }
 
 export async function revokeInvite(
