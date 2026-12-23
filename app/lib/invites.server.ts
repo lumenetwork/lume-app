@@ -10,7 +10,7 @@ import {
   normalizeInviteCode,
   type InviteStatus,
 } from "~/lib/invites";
-import { accountName } from "~/lib/member-name.server";
+import { memberName } from "~/lib/member-name.server";
 import { grantMembership } from "~/lib/membership.server";
 import { fullName } from "~/lib/names";
 
@@ -66,7 +66,7 @@ export async function getValidInviteByCode(
            i.code,
            i.note,
            i.created_by as "inviterId",
-           ${accountName(sql)} as "inviterName",
+           ${memberName(sql)} as "inviterName",
            i.inviter_strength as "inviterStrength",
            i.expires_at as "expiresAt"
     from public.invites i

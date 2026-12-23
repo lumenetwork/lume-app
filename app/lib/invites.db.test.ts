@@ -32,6 +32,14 @@ describeDb("inviting someone, against Postgres", () => {
     });
   });
 
+  test("an invite from someone with no name set doesn't give away their email", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const { inviterId, code } = await invite(tx);
+      await tx`update public.profiles set display_name = '', first_name = '', last_name = '' where id = ${inviterId}`;
+      expect((await getValidInviteByCode(tx, code))!.inviterName).toBe("Lume member");
+    });
+  });
+
   test("only its sender can revoke an invite, once, and then it no longer works", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { inviterId, code } = await invite(tx);
