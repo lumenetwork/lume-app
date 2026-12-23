@@ -35,6 +35,15 @@ export type SurveyAnswerValue = {
   otherText: string;
 };
 
+export const SHORT_ANSWER_MAX = 280;
+export const LONG_ANSWER_MAX = 4000;
+/** What a member writes beside "Other". */
+export const OTHER_ANSWER_MAX = 240;
+
+/** Whether a question is answered by choosing among its options, rather than by writing. */
+export const hasOptions = (question: Pick<SurveyQuestionItem, "kind">): boolean =>
+  question.kind === "single_select" || question.kind === "multi_select";
+
 export const OTHER_OPTION_SENTINEL = "__other__";
 /**
  * Parses and validates member survey answers submitted from `<SurveyForm />`.
@@ -58,8 +67,8 @@ export function parseSurveyAnswersFromFormData(
       if (!opt.hidden) activeLabels.set(opt.label.toLowerCase(), opt.label);
     }
 
-    if (question.kind === "short_text" || question.kind === "long_text") {
-      const limit = question.kind === "short_text" ? 280 : 4000;
+    if (!hasOptions(question)) {
+      const limit = question.kind === "short_text" ? SHORT_ANSWER_MAX : LONG_ANSWER_MAX;
       const textValue = multilineField(form, `survey:${question.id}`);
       if (textValue.length > limit) {
         errors[question.id] = `Keep "${question.label}" under ${limit} characters.`;
@@ -73,7 +82,7 @@ export function parseSurveyAnswersFromFormData(
     const rawValues = textFields(form, `survey:${question.id}`).filter(Boolean);
     const otherChecked = rawValues.includes(OTHER_OPTION_SENTINEL);
     const rawOtherText = question.allowOther
-      ? textField(form, `survey_other:${question.id}`).slice(0, 240)
+      ? textField(form, `survey_other:${question.id}`).slice(0, OTHER_ANSWER_MAX)
       : "";
     const otherText =
       question.allowOther && (otherChecked || (question.kind === "multi_select" && rawOtherText.length > 0))

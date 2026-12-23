@@ -5,7 +5,8 @@ import { CountryOptions, SelectField, TextAreaField, TextField } from "~/compone
 import { FieldError, StatusMessage } from "~/components/messages";
 import { OrgAffiliationPicker } from "~/components/org-affiliation-picker";
 import { PhotoCropper } from "~/components/photo-cropper";
-import { AdminSurveyBuilderPanel, SurveyFormFields } from "~/components/survey-form";
+import { SurveyBuilder } from "~/components/survey-builder";
+import { SurveyFormFields } from "~/components/survey-form";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
 import { multilineField, textField } from "~/lib/form-fields";
@@ -165,7 +166,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
       )}
 
       {loaderData.editSurveyMode && (
-        <AdminSurveyBuilderPanel
+        <SurveyBuilder
           questions={questions}
           statusMessage={adminSurveyStatus}
           errorMessage={adminSurveyError}
