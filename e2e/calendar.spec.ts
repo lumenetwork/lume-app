@@ -89,6 +89,19 @@ test.describe("the calendar in workerd", () => {
     expect(body).not.toContain("e2e-secret");
   });
 
+  test("cancelling an event says it's done", async ({ page }) => {
+    const [event] = await sql<{ id: string }[]>`
+      insert into public.events (title, starts_at, duration_minutes, time_zone, host_id)
+      values (${`Called off ${unique}`}, '2031-06-15T12:00:00Z', 60, 'UTC', ${userId}) returning id
+    `;
+    await signIn(page.request, email);
+    await page.goto(`/events/${event!.id}`);
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    page.on("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Cancel event" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Event cancelled." })).toBeVisible();
+  });
+
   test("the subscribe panel always shows working feed links, and a reset replaces them", async ({ page, context }) => {
     await signIn(page.request, email);
     await context.addCookies([{ name: "tz", value: "UTC", url: "http://localhost:23801" }]);
