@@ -1,6 +1,7 @@
 /**
- * The emails an event sends members. All go out after the change they're about is saved, so a failed
- * send never undoes it.
+ * The emails an event sends members. They go out once the change they're about is written, but within
+ * the request's transaction (`services.server.ts`), so before it's committed. A failed send doesn't
+ * undo the change: `sendEmail` answers with the failure rather than throwing.
  */
 import type { RequestServices } from "~/context";
 import { eventInvitation, rsvpConfirmationEmail } from "~/lib/event-emails";
@@ -16,7 +17,7 @@ const originOf = (request: Request) => new URL(request.url).origin;
 /**
  * Tells everyone who RSVP'd, except whoever made the change, that an event has a new time or is
  * cancelled, with the calendar invitation that updates or withdraws the one they have. Call it once
- * the change is saved: the invitation's SEQUENCE has to come after the old one's.
+ * the change is written: the invitation's SEQUENCE has to come after the old one's.
  */
 export async function notifyEventChange(
   { services, request, viewerId }: Sender,
