@@ -12,23 +12,23 @@ import { TurnstileWidget } from "~/components/turnstile-widget";
 export function SignInForm({
   googleEnabled,
   turnstileSiteKey,
-  error,
-  sentTo,
-  sendId,
+  answer,
+  linkError,
   defaultEmail,
   submitLabel = "Send sign-in link",
-  showTurnstile = true,
 }: {
   googleEnabled: boolean;
   turnstileSiteKey: string | null;
-  error: string | null;
-  sentTo: string | null;
-  sendId: string | null;
+  /** What `signInFormAction` last answered. */
+  answer: { error?: string | null; sentTo?: string | null; sendId?: string } | undefined;
+  /** Why a sign-in link brought the member here. */
+  linkError?: string | null;
   defaultEmail?: string;
   submitLabel?: string;
-  showTurnstile?: boolean;
 }) {
   const busy = useNavigation().state !== "idle";
+  const { sentTo, sendId } = answer ?? {};
+  const error = answer?.error ?? linkError;
 
   // The code step stays up through a wrong code or a failed resend, which return no `sendId`;
   // each email sent shows it again, for the address it went to.
@@ -52,7 +52,7 @@ export function SignInForm({
           sentTo={codeEmail}
           sendId={codeStep.sendId}
           resendIntent="email"
-          turnstileSiteKey={showTurnstile ? turnstileSiteKey : null}
+          turnstileSiteKey={turnstileSiteKey}
           onChangeEmail={() => setCodeStep({ ...codeStep, changingEmail: true })}
         >
           <h2 className="text-heading-3 font-medium text-brand-dark">Check your inbox</h2>
@@ -106,7 +106,7 @@ export function SignInForm({
             className="field"
           />
         </div>
-        {showTurnstile && <TurnstileWidget siteKey={turnstileSiteKey} />}
+        <TurnstileWidget siteKey={turnstileSiteKey} />
         <button
           type="submit"
           name="intent"

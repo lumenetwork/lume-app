@@ -12,6 +12,7 @@ import {
   saveMemberConnection,
 } from "~/lib/directory.server";
 import { NODE_RING } from "~/lib/network-map-config";
+import { pick } from "~/lib/pick";
 import { placeTextMatches } from "~/lib/region-aliases";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/network";
@@ -136,10 +137,8 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
     setSearchParams(next);
   }
 
-  const connectionStatus =
-    actionData && "connectionStatus" in actionData ? actionData.connectionStatus : null;
-  const connectionError =
-    actionData && "connectionError" in actionData ? actionData.connectionError : null;
+  const connectionStatus = pick(actionData, "connectionStatus");
+  const connectionError = pick(actionData, "connectionError");
 
   const activeMemberDetail = selectedNode?.nodeKind === "member" ? membersById[selectedNode.id] : null;
   const orgDetail = selectedNode?.nodeKind === "organization" ? organizationsById[selectedNode.id] : null;

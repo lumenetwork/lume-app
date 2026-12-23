@@ -2,6 +2,7 @@ import { data, Form, useNavigation } from "react-router";
 
 import { parseCreateInviteForm } from "~/lib/invites";
 import { createInvite, listInvitesForCreator, revokeInvite } from "~/lib/invites.server";
+import { pick } from "~/lib/pick";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/invites";
 
@@ -51,8 +52,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function MemberInvites({ loaderData, actionData }: Route.ComponentProps) {
   const busy = useNavigation().state !== "idle";
-  const createdCode = actionData && "createdCode" in actionData ? actionData.createdCode : null;
-  const error = actionData && "error" in actionData ? actionData.error : null;
+  const createdCode = pick(actionData, "createdCode");
+  const error = pick(actionData, "error");
 
   return (
     <div className="space-y-8">

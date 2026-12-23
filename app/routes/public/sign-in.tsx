@@ -26,10 +26,6 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function SignIn({ loaderData, actionData }: Route.ComponentProps) {
-  const actionError = actionData && "error" in actionData ? actionData.error : null;
-  const sentTo = actionData && "sentTo" in actionData ? actionData.sentTo : null;
-  const sendId = actionData && "sendId" in actionData ? actionData.sendId : null;
-
   return (
     <div className="container-narrow py-12">
       <h1 className="text-heading-1 font-medium text-brand-dark">Lume member sign in</h1>
@@ -56,9 +52,8 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
         <SignInForm
           googleEnabled={loaderData.googleEnabled}
           turnstileSiteKey={loaderData.turnstileSiteKey}
-          error={actionError ?? loaderData.linkError}
-          sentTo={sentTo}
-          sendId={sendId}
+          answer={actionData}
+          linkError={loaderData.linkError}
           defaultEmail={loaderData.prefillEmail}
         />
       </div>

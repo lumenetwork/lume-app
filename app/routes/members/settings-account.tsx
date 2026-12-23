@@ -3,6 +3,7 @@ import { data, Form, redirect, useNavigation } from "react-router";
 import { deactivateAccount, isOnlyAdmin } from "~/lib/deactivation.server";
 import { DEFAULT_EMAIL_CHOICES, EMAIL_CHOICES, readEmailChoices } from "~/lib/email-choices";
 import { isChecked } from "~/lib/form-fields";
+import { pick } from "~/lib/pick";
 import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/settings-account";
 
@@ -91,10 +92,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function AccountSettings({ loaderData, actionData }: Route.ComponentProps) {
   const busy = useNavigation().state !== "idle";
-  const saved = actionData && "saved" in actionData && actionData.saved;
-  const error = actionData && "error" in actionData ? actionData.error : null;
-  const deactivateError =
-    actionData && "deactivateError" in actionData ? actionData.deactivateError : null;
+  const saved = pick(actionData, "saved");
+  const error = pick(actionData, "error");
+  const deactivateError = pick(actionData, "deactivateError");
   const enabledSet = new Set(loaderData.emailChoices);
 
   return (

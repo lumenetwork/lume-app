@@ -1,5 +1,6 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { pick } from "~/lib/pick";
 import { parseAdminRoleForm, REMOVAL_REASON_MAX } from "~/lib/roles";
 import { listActiveMembersAdminStatus, listRecentRoleChanges, setAdminRole } from "~/lib/roles.server";
 import { requireAdmin, signedIn } from "~/middleware/guards.server";
@@ -39,8 +40,8 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
   const busy = useNavigation().state === "submitting";
   const admins = members.filter((m) => m.isAdmin);
   const others = members.filter((m) => !m.isAdmin);
-  const status = actionData && "status" in actionData ? actionData.status : null;
-  const error = actionData && "error" in actionData ? actionData.error : null;
+  const status = pick(actionData, "status");
+  const error = pick(actionData, "error");
 
   return (
     <div className="space-y-8">

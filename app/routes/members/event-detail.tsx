@@ -7,6 +7,7 @@ import { canEditEvent, categoryLabel, eventChangeEmail, formatEventWhen, isEvent
 import { eventInvitation, rsvpConfirmationEmail } from "~/lib/event-emails";
 import { cancelEvent, eventHostNames, getEventForViewer, getEventRecord, rsvpMemberIds } from "~/lib/events.server";
 import { emailMembers } from "~/lib/notify.server";
+import { pick } from "~/lib/pick";
 import { setRsvp } from "~/lib/rsvps.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { isUuid } from "~/lib/uuid";
@@ -187,10 +188,10 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
               </button>
             </Form>
             <AddToCalendar {...addToCalendar} />
-            {actionData && "status" in actionData && <span className="text-sm text-ink-muted">{actionData.status}</span>}
+            {pick(actionData, "status") && <span className="text-sm text-ink-muted">{pick(actionData, "status")}</span>}
           </div>
         )}
-        {actionData && "error" in actionData && <p role="alert" className="field-error">{actionData.error}</p>}
+        {pick(actionData, "error") && <p role="alert" className="field-error">{pick(actionData, "error")}</p>}
         {ended && !cancelled && <p className="text-sm text-ink-muted">This event has ended.</p>}
 
         {event.description && <p className="whitespace-pre-wrap text-ink">{event.description}</p>}

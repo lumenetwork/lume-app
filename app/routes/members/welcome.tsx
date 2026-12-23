@@ -5,6 +5,7 @@ import { countries } from "~/content/countries";
 import { deleteSignUpDraft, getSignUpDraft } from "~/lib/auth.server";
 import { textField } from "~/lib/form-fields";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
+import { pick } from "~/lib/pick";
 import { SHORT_BIO_MAX } from "~/lib/profile-limits";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/profiles.server";
 import { requireActiveMember, signedIn } from "~/middleware/guards.server";
@@ -194,7 +195,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
                 name="firstName"
                 required
                 defaultValue={
-                  (actionData && "fields" in actionData && actionData.fields?.firstName) ||
+                  pick(actionData, "fields")?.firstName ||
                   profile.firstName
                 }
                 className="field"
@@ -209,7 +210,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
                 name="lastName"
                 required
                 defaultValue={
-                  (actionData && "fields" in actionData && actionData.fields?.lastName) ||
+                  pick(actionData, "fields")?.lastName ||
                   profile.lastName
                 }
                 className="field"
@@ -228,7 +229,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
                 required
                 placeholder="e.g., Toronto, Canada"
                 defaultValue={
-                  (actionData && "fields" in actionData && actionData.fields?.location) ||
+                  pick(actionData, "fields")?.location ||
                   profile.location ||
                   ""
                 }
@@ -244,7 +245,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
                 name="countryCode"
                 required
                 defaultValue={
-                  (actionData && "fields" in actionData && actionData.fields?.countryCode) ||
+                  pick(actionData, "fields")?.countryCode ||
                   profile.countryCode ||
                   "US"
                 }
@@ -266,15 +267,15 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             <TimeZoneField
               id="w-tz"
               defaultValue={
-                (actionData && "fields" in actionData && actionData.fields?.timeZone) ||
+                pick(actionData, "fields")?.timeZone ||
                 profile.timeZone ||
                 ""
               }
               className="field"
             />
-            {actionData && "errors" in actionData && actionData.errors?.timeZone && (
+            {pick(actionData, "errors")?.timeZone && (
               <p role="alert" className="field-error mt-1">
-                {actionData.errors.timeZone}
+                {pick(actionData, "errors")?.timeZone}
               </p>
             )}
           </div>
@@ -286,9 +287,9 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
                 Your earlier profile listed <strong>{loaderData.orgSuggestion}</strong>. Add it to your
                 profile&rsquo;s organizations?
               </p>
-              {actionData && "orgError" in actionData && actionData.orgError && (
+              {pick(actionData, "orgError") && (
                 <p role="alert" className="field-error mt-2">
-                  {actionData.orgError}
+                  {pick(actionData, "orgError")}
                 </p>
               )}
               <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink">
@@ -317,9 +318,9 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             Tell us what draws you to adult development—and include something about yourself that
             might surprise us or make us smile.
           </p>
-          {actionData && "introError" in actionData && actionData.introError && (
+          {pick(actionData, "introError") && (
             <p role="alert" className="field-error">
-              {actionData.introError}
+              {pick(actionData, "introError")}
             </p>
           )}
           <div>
@@ -331,7 +332,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
               name="introduction"
               required
               defaultValue={
-                (actionData && "introduction" in actionData && actionData.introduction) ||
+                pick(actionData, "introduction") ||
                 profile.introduction ||
                 ""
               }
@@ -348,7 +349,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
               name="shortBio"
               maxLength={SHORT_BIO_MAX}
               defaultValue={
-                (actionData && "shortBio" in actionData && actionData.shortBio) ||
+                pick(actionData, "shortBio") ||
                 profile.shortBio ||
                 ""
               }

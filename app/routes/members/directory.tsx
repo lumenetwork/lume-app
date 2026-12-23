@@ -17,6 +17,7 @@ import {
   rankTopicMatches,
 } from "~/lib/matching";
 import { mediaUrl } from "~/lib/media";
+import { pick } from "~/lib/pick";
 import { placeTextMatches } from "~/lib/region-aliases";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/directory";
@@ -137,10 +138,8 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
         ? similarMatches
         : collaboratorMatches;
 
-  const connectionStatus =
-    actionData && "connectionStatus" in actionData ? actionData.connectionStatus : null;
-  const connectionError =
-    actionData && "connectionError" in actionData ? actionData.connectionError : null;
+  const connectionStatus = pick(actionData, "connectionStatus");
+  const connectionError = pick(actionData, "connectionError");
 
   function openMember(id: string | null) {
     setEditingConnId(null);

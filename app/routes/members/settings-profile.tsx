@@ -9,6 +9,7 @@ import { countries } from "~/content/countries";
 import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
 import { multilineField, textField } from "~/lib/form-fields";
 import { mediaUrl } from "~/lib/media";
+import { pick } from "~/lib/pick";
 import { parsePrivateAddressForm, parseProfileEditForm } from "~/lib/profile-form";
 import { INTRODUCTION_MAX, SHORT_BIO_MAX } from "~/lib/profile-limits";
 import {
@@ -141,18 +142,13 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
     }
   }
 
-  const profileSaved = Boolean(actionData && "profileSaved" in actionData && actionData.profileSaved);
-  const addressSaved = Boolean(actionData && "addressSaved" in actionData && actionData.addressSaved);
-  const profileErrors =
-    actionData && "profileErrors" in actionData ? actionData.profileErrors : undefined;
-  const surveyErrors =
-    actionData && "surveyErrors" in actionData ? actionData.surveyErrors : undefined;
-  const addressError =
-    actionData && "addressError" in actionData ? actionData.addressError : undefined;
-  const adminSurveyStatus =
-    actionData && "adminSurveyStatus" in actionData ? actionData.adminSurveyStatus : undefined;
-  const adminSurveyError =
-    actionData && "adminSurveyError" in actionData ? actionData.adminSurveyError : undefined;
+  const profileSaved = pick(actionData, "profileSaved");
+  const addressSaved = pick(actionData, "addressSaved");
+  const profileErrors = pick(actionData, "profileErrors");
+  const surveyErrors = pick(actionData, "surveyErrors");
+  const addressError = pick(actionData, "addressError");
+  const adminSurveyStatus = pick(actionData, "adminSurveyStatus");
+  const adminSurveyError = pick(actionData, "adminSurveyError");
 
   return (
     <div className="space-y-8">

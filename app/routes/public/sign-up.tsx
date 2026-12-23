@@ -11,6 +11,7 @@ import {
   startSignInOrOtp,
 } from "~/lib/auth.server";
 import { parseColdApplicationForm } from "~/lib/onboarding";
+import { pick } from "~/lib/pick";
 import { normalizeEmail } from "~/lib/validation";
 import type { Route } from "./+types/sign-up";
 
@@ -154,17 +155,16 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
   const id = useId();
   const busy = useNavigation().state !== "idle";
 
-  const sentTo = actionData && "sentTo" in actionData ? actionData.sentTo : null;
-  const recognizedArchiveEmail =
-    actionData && "recognizedArchiveEmail" in actionData ? actionData.recognizedArchiveEmail : null;
-  const formError = actionData && "formError" in actionData ? actionData.formError : null;
-  const otpError = actionData && "error" in actionData ? actionData.error : null;
-  const errors = actionData && "errors" in actionData ? actionData.errors : undefined;
-  const fields = actionData && "fields" in actionData ? actionData.fields : undefined;
+  const sentTo = pick(actionData, "sentTo");
+  const recognizedArchiveEmail = pick(actionData, "recognizedArchiveEmail");
+  const formError = pick(actionData, "formError");
+  const otpError = pick(actionData, "error");
+  const errors = pick(actionData, "errors");
+  const fields = pick(actionData, "fields");
 
   // The code step stays up, with its heading, through a wrong code or a failed resend, which
   // return no `sendId`; each email sent shows it again.
-  const sendId = actionData && "sendId" in actionData ? actionData.sendId : null;
+  const sendId = pick(actionData, "sendId");
   const [codeStep, setCodeStep] = useState(
     sentTo ? { sendId, sentTo, recognized: Boolean(recognizedArchiveEmail) } : null,
   );

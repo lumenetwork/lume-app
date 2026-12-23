@@ -6,6 +6,7 @@ import { DesireDetailDrawer, DesireFields } from "~/components/desire-wall/detai
 import { MapTabs } from "~/components/map-tabs";
 import { clampPosition, NOTE_HEIGHT, NOTE_WIDTH, parseDesireWallForm } from "~/lib/desire-wall";
 import { applyDesireWallMutation, loadDesireDetail, loadDesireWall } from "~/lib/desire-wall.server";
+import { pick } from "~/lib/pick";
 import { isUuid } from "~/lib/uuid";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/desires";
@@ -115,8 +116,8 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
           <input type="hidden" name="posX" value={landing.x} />
           <input type="hidden" name="posY" value={landing.y} />
           <DesireFields />
-          {createFetcher.data && "error" in createFetcher.data && (
-            <p role="alert" className="field-error">{createFetcher.data.error}</p>
+          {pick(createFetcher.data, "error") && (
+            <p role="alert" className="field-error">{pick(createFetcher.data, "error")}</p>
           )}
           <button
             type="submit"

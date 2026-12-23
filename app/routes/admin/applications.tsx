@@ -6,6 +6,7 @@ import {
   listRecentlyReviewedApplications,
   reviewApplication,
 } from "~/lib/applications.server";
+import { pick } from "~/lib/pick";
 import { requireAdmin, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/applications";
 
@@ -60,8 +61,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function AdminApplications({ loaderData, actionData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const busyId = navigation.state !== "idle" ? navigation.formData?.get("applicationId") : null;
-  const status = actionData && "status" in actionData ? actionData.status : null;
-  const error = actionData && "error" in actionData ? actionData.error : null;
+  const status = pick(actionData, "status");
+  const error = pick(actionData, "error");
 
   return (
     <div className="space-y-8">
