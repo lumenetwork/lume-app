@@ -2,14 +2,8 @@ import { data, Link, redirect } from "react-router";
 
 import { SignInForm } from "~/components/sign-in-form";
 import { servicesContext } from "~/context";
-import {
-  clearInviteCookie,
-  getValidInviteByCode,
-  readInviteCookie,
-  serializeInviteCookie,
-} from "~/lib/invites.server";
-import { resolvePostSignIn } from "~/lib/post-sign-in.server";
-import { signInFormAction } from "~/lib/sign-in.server";
+import { getValidInviteByCode, readInviteCookie, serializeInviteCookie } from "~/lib/invites.server";
+import { completeSignIn, signInFormAction } from "~/lib/sign-in.server";
 import type { Route } from "./+types/join";
 
 export function meta({}: Route.MetaArgs) {
@@ -34,14 +28,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
   if (services.viewer) {
     if (invite) {
-      const nextPath = await resolvePostSignIn(
-        services.db(),
-        { id: services.viewer.userId, email: services.viewer.email },
-        { inviteCode: invite.code },
-      );
-      throw redirect(nextPath, {
-        headers: { "Set-Cookie": clearInviteCookie(request.url) },
-      });
+      const user = { id: services.viewer.userId, email: services.viewer.email };
+      return completeSignIn(request, services, user, invite.code);
     }
     const access = await services.access();
     throw redirect(access.nextWelcomePath);

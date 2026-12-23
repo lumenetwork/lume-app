@@ -1,4 +1,3 @@
-import type { User } from "@supabase/supabase-js";
 import { data, redirect } from "react-router";
 
 import type { RequestServices } from "~/context";
@@ -6,7 +5,7 @@ import { authErrorDetail, type RecordAuthEvent } from "~/lib/auth-events.server"
 import { EMAIL_LINK_TYPE } from "~/lib/email-link";
 import { readText } from "~/lib/form-fields";
 import { clearInviteCookie, readInviteCookie } from "~/lib/invites.server";
-import { resolvePostSignIn } from "~/lib/post-sign-in.server";
+import { resolvePostSignIn, type VerifiedUser } from "~/lib/post-sign-in.server";
 import type { SupabaseClient } from "~/lib/supabase.server";
 import { normalizeEmail } from "~/lib/validation";
 
@@ -154,14 +153,14 @@ export async function signInFormAction(request: Request, services: RequestServic
 }
 
 /**
- * Finishes a verified sign-in: resolves claiming, the invite, a pending application and
- * onboarding, emails the Admins about a new application, clears a used invite cookie, and
- * redirects to wherever the member goes next.
+ * Finishes a verified sign-in: settles what it makes of the member (`resolvePostSignIn`), emails the
+ * Admins about a new application, clears an invite's cookie once it's been tried, and redirects to
+ * wherever the member goes next.
  */
 export async function completeSignIn(
   request: Request,
   services: RequestServices,
-  user: User,
+  user: VerifiedUser,
   inviteCode: string | null,
   status?: number,
 ): Promise<never> {
@@ -180,6 +179,6 @@ export async function completeSignIn(
   });
 
   const headers = new Headers();
-  if (readInviteCookie(request)) headers.set("Set-Cookie", clearInviteCookie(request.url));
+  if (inviteCode) headers.set("Set-Cookie", clearInviteCookie(request.url));
   throw redirect(nextPath, { status, headers });
 }

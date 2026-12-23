@@ -9,8 +9,7 @@ import { servicesContext, type RequestServices } from "~/context";
 import { hasUnclaimedArchive } from "~/lib/archive-claim.server";
 import { parseColdApplicationForm } from "~/lib/onboarding";
 import { pick } from "~/lib/pick";
-import { resolvePostSignIn } from "~/lib/post-sign-in.server";
-import { startSignInOrOtp } from "~/lib/sign-in.server";
+import { completeSignIn, startSignInOrOtp } from "~/lib/sign-in.server";
 import { saveSignUpDraft } from "~/lib/sign-up-drafts.server";
 import { normalizeEmail } from "~/lib/validation";
 import type { Route } from "./+types/sign-up";
@@ -45,19 +44,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   if (intent === "verify_otp") {
     const outcome = await startSignInOrOtp(request, form, services.supabase, services.recordAuthEvent);
     if ("verifiedUser" in outcome) {
-      const nextPath = await resolvePostSignIn(services.db(), outcome.verifiedUser, {
-        record: services.recordAuthEvent,
-        notifyAdminOnApplication: async (name, email) => {
-          await services.sendEmail({
-            to: services.settings.contactEmail,
-            subject: `New Lume membership application: ${name}`,
-            textBody: `${name} (${email}) submitted a membership application and is waiting for admin review.`,
-            stream: "outbound",
-            tag: "application-received",
-          });
-        },
-      });
-      throw redirect(nextPath);
+      return completeSignIn(request, services, outcome.verifiedUser, null);
     }
     return outcome;
   }
@@ -90,23 +77,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   const recognized = await hasUnclaimedArchive(services.db(), email);
   if (!recognized && services.viewer && services.viewer.email?.toLowerCase() === email) {
-    const nextPath = await resolvePostSignIn(
-      services.db(),
-      { id: services.viewer.userId, email },
-      {
-        record: services.recordAuthEvent,
-        notifyAdminOnApplication: async (name, applicantEmail) => {
-          await services.sendEmail({
-            to: services.settings.contactEmail,
-            subject: `New Lume membership application: ${name}`,
-            textBody: `${name} (${applicantEmail}) submitted a membership application and is waiting for admin review.`,
-            stream: "outbound",
-            tag: "application-received",
-          });
-        },
-      },
-    );
-    throw redirect(nextPath);
+    return completeSignIn(request, services, { id: services.viewer.userId, email }, null);
   }
 
   return sendCode(request, services, email, recognized);
