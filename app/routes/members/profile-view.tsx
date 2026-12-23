@@ -6,7 +6,7 @@ import { loadMemberDesires } from "~/lib/desire-wall.server";
 import { isoDay } from "~/lib/iso-day";
 import { mediaUrl } from "~/lib/media";
 import { getMemberProfileView } from "~/lib/profiles.server";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/profile-view";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

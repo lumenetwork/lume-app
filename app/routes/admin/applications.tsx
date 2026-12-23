@@ -7,7 +7,7 @@ import {
   listRecentlyReviewedApplications,
   reviewApplication,
 } from "~/lib/applications.server";
-import { requireAdmin } from "~/middleware/services.server";
+import { requireAdmin } from "~/middleware/guards.server";
 import type { Route } from "./+types/applications";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];

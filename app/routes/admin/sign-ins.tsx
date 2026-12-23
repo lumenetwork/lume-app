@@ -2,7 +2,7 @@ import { Form, Link } from "react-router";
 
 import { servicesContext } from "~/context";
 import { AUTH_EVENTS_PAGE_SIZE, listAuthEvents, type AuthEventRow } from "~/lib/auth-events.server";
-import { requireAdmin } from "~/middleware/services.server";
+import { requireAdmin } from "~/middleware/guards.server";
 import type { Route } from "./+types/sign-ins";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];

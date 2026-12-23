@@ -11,7 +11,7 @@ import { emailMembers } from "~/lib/notify.server";
 import { setRsvp } from "~/lib/rsvps.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { isUuid } from "~/lib/uuid";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/event-detail";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

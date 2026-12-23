@@ -3,7 +3,7 @@ import { data, Form, useNavigation } from "react-router";
 import { servicesContext } from "~/context";
 import { parseCreateInviteForm } from "~/lib/invites";
 import { createInvite, listInvitesForCreator, revokeInvite } from "~/lib/invites.server";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/invites";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

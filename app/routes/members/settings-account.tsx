@@ -4,7 +4,7 @@ import { servicesContext } from "~/context";
 import { deactivateAccount, isOnlyAdmin } from "~/lib/deactivation.server";
 import { DEFAULT_EMAIL_CHOICES, EMAIL_CHOICES, readEmailChoices } from "~/lib/email-choices";
 import { isChecked } from "~/lib/form-fields";
-import { requireActiveMember } from "~/middleware/services.server";
+import { requireActiveMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/settings-account";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];

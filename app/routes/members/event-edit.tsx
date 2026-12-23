@@ -20,7 +20,7 @@ import { getViewerZone } from "~/lib/viewer-zone.server";
 import { instantToZoned, timeZoneNames } from "~/lib/zoned-time";
 import { addDays } from "~/lib/calendar";
 import { isUuid } from "~/lib/uuid";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/event-edit";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

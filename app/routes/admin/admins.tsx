@@ -3,7 +3,7 @@ import { data, Form, redirect, useNavigation } from "react-router";
 import { servicesContext } from "~/context";
 import { parseAdminRoleForm, REMOVAL_REASON_MAX } from "~/lib/roles";
 import { listActiveMembersAdminStatus, listRecentRoleChanges, setAdminRole } from "~/lib/roles.server";
-import { requireAdmin } from "~/middleware/services.server";
+import { requireAdmin } from "~/middleware/guards.server";
 import type { Route } from "./+types/admins";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];

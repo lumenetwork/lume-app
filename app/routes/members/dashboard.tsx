@@ -9,7 +9,7 @@ import { formatUpdateDate, networkUpdates } from "~/lib/network-updates";
 import { listRecentArrivals, type RecentArrival } from "~/lib/recent-arrivals.server";
 import { getUserRoles } from "~/lib/roles.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/dashboard";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

@@ -9,7 +9,7 @@ import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding
 import { SHORT_BIO_MAX } from "~/lib/profile-limits";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/profiles.server";
 import { normalizeEmail } from "~/lib/validation";
-import { requireActiveMember } from "~/middleware/services.server";
+import { requireActiveMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/welcome";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];

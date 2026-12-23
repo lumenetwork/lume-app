@@ -9,7 +9,7 @@ import { getOrCreateCalendarToken, listCalendarEvents, resetCalendarToken } from
 import { ZONE_COOKIE } from "~/lib/viewer-zone";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { instantToZoned } from "~/lib/zoned-time";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/calendar";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

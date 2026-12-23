@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { servicesContext } from "~/context";
 import { getAdminCounts } from "~/lib/applications.server";
 import { listRecentContactSubmissions } from "~/lib/contact.server";
-import { requireAdmin } from "~/middleware/services.server";
+import { requireAdmin } from "~/middleware/guards.server";
 import type { Route } from "./+types/dashboard";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];

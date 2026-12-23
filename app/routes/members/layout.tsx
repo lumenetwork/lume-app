@@ -4,7 +4,7 @@ import { GearIcon } from "~/components/gear-icon";
 import { Logo } from "~/components/logo";
 import { servicesContext } from "~/context";
 import { mediaUrl } from "~/lib/media";
-import { requireActiveMember } from "~/middleware/services.server";
+import { requireActiveMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/layout";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];

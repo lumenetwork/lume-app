@@ -19,7 +19,7 @@ import {
 } from "~/lib/matching";
 import { mediaUrl } from "~/lib/media";
 import { placeTextMatches } from "~/lib/region-aliases";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/directory";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

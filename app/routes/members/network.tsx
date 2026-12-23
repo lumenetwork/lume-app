@@ -14,7 +14,7 @@ import {
 } from "~/lib/directory.server";
 import { NODE_RING } from "~/lib/network-map-config";
 import { placeTextMatches } from "~/lib/region-aliases";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/network";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

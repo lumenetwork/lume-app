@@ -3,7 +3,7 @@ import { toIcsEvent } from "~/lib/calendar-links";
 import { getEventRecord } from "~/lib/events.server";
 import { buildIcsCalendar } from "~/lib/ics";
 import { isUuid } from "~/lib/uuid";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/event-ics";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

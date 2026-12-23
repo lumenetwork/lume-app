@@ -2,7 +2,7 @@ import { Link, redirect } from "react-router";
 
 import { servicesContext } from "~/context";
 import { getActivityHistory } from "~/lib/activity-history.server";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/activity-history";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];

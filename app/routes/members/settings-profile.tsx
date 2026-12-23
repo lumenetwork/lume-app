@@ -20,7 +20,7 @@ import {
 } from "~/lib/profiles.server";
 import { parseAdminSurveyMutation, parseSurveyAnswersFromFormData } from "~/lib/survey";
 import { applyAdminSurveyMutation, listSurveyQuestions } from "~/lib/survey.server";
-import { requireActiveMember } from "~/middleware/services.server";
+import { requireActiveMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/settings-profile";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];

@@ -3,7 +3,7 @@ import { data } from "react-router";
 import { servicesContext } from "~/context";
 import { readImageUpload } from "~/lib/image-upload.server";
 import { mediaUrl } from "~/lib/media";
-import { requireActiveMember } from "~/middleware/services.server";
+import { requireActiveMember } from "~/middleware/guards.server";
 import type { Route } from "./+types/upload-photo";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];
