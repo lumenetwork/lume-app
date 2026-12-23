@@ -2,7 +2,6 @@ import { toIcsEvent } from "~/lib/calendar-links";
 import { getEventRecord } from "~/lib/events.server";
 import { buildIcsCalendar } from "~/lib/ics";
 import { notFound } from "~/lib/not-found";
-import { isUuid } from "~/lib/uuid";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/event-ics";
 
@@ -14,7 +13,6 @@ export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
  * the feeds' UID, so opening a fresh copy updates the old one in apps that match on it.
  */
 export async function loader({ params, request, context }: Route.LoaderArgs) {
-  if (!isUuid(params.eventId)) throw notFound();
   const { sql } = signedIn(context);
   const event = await getEventRecord(sql, params.eventId);
   if (!event) throw notFound();

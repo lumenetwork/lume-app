@@ -10,7 +10,6 @@ import { notFound } from "~/lib/not-found";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { instantToZoned, timeZoneNames } from "~/lib/zoned-time";
 import { addDays } from "~/lib/calendar";
-import { isUuid } from "~/lib/uuid";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/event-edit";
 
@@ -23,7 +22,6 @@ export function meta({ loaderData }: Route.MetaArgs) {
 /** Loads an event the viewer may edit, or throws 404 for a missing one and 403 for someone else's. */
 async function editableEvent(context: Route.LoaderArgs["context"], eventId: string) {
   const { services, sql, viewerId } = signedIn(context);
-  if (!isUuid(eventId)) throw notFound();
   const record = await getEventRecord(sql, eventId);
   if (!record) throw notFound();
   const access = await services.access();

@@ -22,7 +22,6 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
-  if (!isUuid(params.eventId)) throw notFound();
   const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const [view, viewerZone] = await Promise.all([

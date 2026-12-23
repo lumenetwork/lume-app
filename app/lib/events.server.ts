@@ -6,6 +6,7 @@ import {
   type EventStatus,
 } from "~/lib/events";
 import { memberName } from "~/lib/member-name.server";
+import { isUuid } from "~/lib/uuid";
 
 /** An event as calendar views list it. Never carries the meeting link. */
 export type CalendarEvent = {
@@ -29,6 +30,19 @@ export type CalendarEvent = {
 type CalendarRow = Omit<CalendarEvent, "startsAt"> & { startsAt: Date };
 const toCalendarEvent = (row: CalendarRow): CalendarEvent => ({ ...row, startsAt: row.startsAt.toISOString() });
 
+/** Whether a member hosts or co-hosts event `e`, in SQL. */
+const hosts = (sql: Db, profileId: string) => sql`(
+  e.host_id is not distinct from ${profileId}::uuid
+  or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${profileId})
+)`;
+
+/** Whether a member has RSVP'd to event `e`, in SQL. */
+const isGoing = (sql: Db, profileId: string) =>
+  sql`exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${profileId})`;
+
+/** Whether event `e` is on a member's own schedule, in SQL: they host it or are going. */
+const onSchedule = (sql: Db, profileId: string) => sql`(${hosts(sql, profileId)} or ${isGoing(sql, profileId)})`;
+
 /**
  * Events overlapping `[from, to)`, or upcoming from `from` when `to` is null (List view), for the
  * calendar (CAL-1..3). `mine` keeps only events the viewer RSVP'd to or hosts (My Schedule).
@@ -50,20 +64,14 @@ export async function listCalendarEvents(
            e.host_id as "hostId",
            ${memberName(sql)} as "hostName",
            (select count(*)::int from public.event_rsvps r where r.event_id = e.id) as "rsvpCount",
-           exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${viewerId}) as "viewerRsvp",
-           (e.host_id is not distinct from ${viewerId}::uuid
-             or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${viewerId})) as "viewerHosts"
+           ${isGoing(sql, viewerId)} as "viewerRsvp",
+           ${hosts(sql, viewerId)} as "viewerHosts"
     from public.events e
     -- A left join keeps events whose host's account was deleted.
     left join public.profiles p on p.id = e.host_id
     where e.starts_at + make_interval(mins => e.duration_minutes) > ${options.from}
       and (${options.to}::timestamptz is null or e.starts_at < ${options.to}::timestamptz)
-      and (
-        not ${options.mine}::boolean
-        or e.host_id = ${viewerId}
-        or exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${viewerId})
-        or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${viewerId})
-      )
+      and ${options.mine ? onSchedule(sql, viewerId) : sql`true`}
     order by e.starts_at, e.title
     limit ${options.limit ?? 500}
   `;
@@ -93,6 +101,7 @@ export type EventRecord = {
 };
 
 export async function getEventRecord(sql: Db, eventId: string): Promise<(EventRecord & { cohostIds: string[] }) | null> {
+  if (!isUuid(eventId)) return null;
   const [row] = await sql<(EventRecord & { cohostIds: string[] })[]>`
     select e.id, e.title, e.description, e.category,
            e.starts_at as "startsAt",
@@ -302,12 +311,7 @@ export async function listFeedEvents(sql: Db, options: { profileId: string; mine
            e.status,
            e.updated_at as "updatedAt"
     from public.events e
-    where (${options.mine}::boolean and (
-        e.host_id = ${options.profileId}
-        or exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${options.profileId})
-        or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${options.profileId})
-      ))
-      or (not ${options.mine}::boolean and e.starts_at > now() - interval '1 year')
+    where ${options.mine ? onSchedule(sql, options.profileId) : sql`e.starts_at > now() - interval '1 year'`}
     order by e.starts_at desc
     limit 1000
   `;
