@@ -245,7 +245,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 )}
               </div>
               {avatarUploading && <p className="text-xs text-ink-muted">Uploading photo…</p>}
-              <FieldError>{avatarError}</FieldError>
+              <FieldError>{avatarError ?? profileErrors?.avatarR2Key}</FieldError>
             </div>
           </div>
 
@@ -281,6 +281,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
               required
               defaultValue={profile.countryCode}
               className="text-[14px]"
+              error={profileErrors?.countryCode}
             >
               <CountryOptions />
             </SelectField>
@@ -299,6 +300,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             maxLength={SHORT_BIO_MAX}
             defaultValue={profile.shortBio}
             placeholder="A brief headline shown on your Directory card"
+            error={profileErrors?.shortBio}
           />
 
           <TextAreaField
@@ -308,6 +310,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             defaultValue={profile.introduction}
             placeholder="What brings you to adult development and collaborative inquiry?"
             className="h-28"
+            error={profileErrors?.introduction}
           />
 
           <div className="space-y-3 border-t border-border-subtle pt-6">

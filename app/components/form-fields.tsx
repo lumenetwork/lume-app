@@ -39,6 +39,19 @@ export function SelectField({ label, error, className = "", ...select }: Labelle
   );
 }
 
+/** A control under its `.field-label`, which names it by `id`, with what's wrong shown underneath. */
+export function Labelled({ id, label, error, children }: { id: string; label: React.ReactNode; error?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="field-label">
+        {label}
+      </label>
+      {children}
+      <FieldError>{error}</FieldError>
+    </div>
+  );
+}
+
 /** Every country, as a select's options. */
 export function CountryOptions() {
   return countries.map(([code, name]) => (

@@ -1,6 +1,6 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
-import { CountryOptions } from "~/components/form-fields";
+import { CountryOptions, Labelled } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { deleteSignUpDraft, getSignUpDraft } from "~/lib/auth.server";
@@ -163,6 +163,9 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
   const busy = useNavigation().state !== "idle";
   const { step, profile, returning, fromSignUp } = loaderData;
 
+  // A refused form shows again as it was sent.
+  const values = { ...profile, ...pick(actionData, "fields") };
+  const errors = pick(actionData, "errors");
   const stepIndex = step === "profile" ? 1 : 2;
 
   return (
@@ -187,91 +190,41 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             basics so fellow members can find and welcome you.
           </p>
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label htmlFor="w-first" className="field-label">
-                First Name
-              </label>
-              <input
-                id="w-first"
-                name="firstName"
-                required
-                defaultValue={
-                  pick(actionData, "fields")?.firstName ||
-                  profile.firstName
-                }
-                className="field"
-              />
-            </div>
-            <div>
-              <label htmlFor="w-last" className="field-label">
-                Last Name
-              </label>
-              <input
-                id="w-last"
-                name="lastName"
-                required
-                defaultValue={
-                  pick(actionData, "fields")?.lastName ||
-                  profile.lastName
-                }
-                className="field"
-              />
-            </div>
+            <Labelled id="w-first" label="First Name" error={errors?.firstName}>
+              <input id="w-first" name="firstName" required defaultValue={values.firstName} className="field" />
+            </Labelled>
+            <Labelled id="w-last" label="Last Name" error={errors?.lastName}>
+              <input id="w-last" name="lastName" required defaultValue={values.lastName} className="field" />
+            </Labelled>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label htmlFor="w-loc" className="field-label">
-                City or Region
-              </label>
+            <Labelled id="w-loc" label="City or Region" error={errors?.location}>
               <input
                 id="w-loc"
                 name="location"
                 required
                 placeholder="e.g., Toronto, Canada"
-                defaultValue={
-                  pick(actionData, "fields")?.location ||
-                  profile.location ||
-                  ""
-                }
+                defaultValue={values.location ?? ""}
                 className="field"
               />
-            </div>
-            <div>
-              <label htmlFor="w-country" className="field-label">
-                Country
-              </label>
+            </Labelled>
+            <Labelled id="w-country" label="Country" error={errors?.countryCode}>
               <select
                 id="w-country"
                 name="countryCode"
                 required
-                defaultValue={
-                  pick(actionData, "fields")?.countryCode ||
-                  profile.countryCode ||
-                  "US"
-                }
+                defaultValue={values.countryCode || "US"}
                 className="field py-1.5 text-[14px]"
               >
                 <CountryOptions />
               </select>
-            </div>
+            </Labelled>
           </div>
 
-          <div>
-            <label htmlFor="w-tz" className="field-label">
-              Time Zone
-            </label>
-            <TimeZoneField
-              id="w-tz"
-              defaultValue={
-                pick(actionData, "fields")?.timeZone ||
-                profile.timeZone ||
-                ""
-              }
-              className="field"
-            />
-            <FieldError className="mt-1">{pick(actionData, "errors")?.timeZone}</FieldError>
-          </div>
+          <Labelled id="w-tz" label="Time Zone" error={errors?.timeZone}>
+            <TimeZoneField id="w-tz" defaultValue={values.timeZone ?? ""} className="field" />
+          </Labelled>
 
           {loaderData.orgSuggestion && (
             <fieldset>
@@ -308,39 +261,25 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             might surprise us or make us smile.
           </p>
           <FieldError>{pick(actionData, "introError")}</FieldError>
-          <div>
-            <label htmlFor="w-intro" className="field-label">
-              Introduction
-            </label>
+          <Labelled id="w-intro" label="Introduction">
             <textarea
               id="w-intro"
               name="introduction"
               required
-              defaultValue={
-                pick(actionData, "introduction") ||
-                profile.introduction ||
-                ""
-              }
+              defaultValue={pick(actionData, "introduction") ?? profile.introduction ?? ""}
               placeholder="I'm exploring..."
               className="field h-32"
             />
-          </div>
-          <div>
-            <label htmlFor="w-bio" className="field-label">
-              Short Bio (optional, max 200 characters)
-            </label>
+          </Labelled>
+          <Labelled id="w-bio" label="Short Bio (optional, max 200 characters)">
             <input
               id="w-bio"
               name="shortBio"
               maxLength={SHORT_BIO_MAX}
-              defaultValue={
-                pick(actionData, "shortBio") ||
-                profile.shortBio ||
-                ""
-              }
+              defaultValue={pick(actionData, "shortBio") ?? profile.shortBio ?? ""}
               className="field"
             />
-          </div>
+          </Labelled>
           <button type="submit" disabled={busy} className="btn">
             {busy ? "Finishing..." : "Enter Lume Network"}
           </button>

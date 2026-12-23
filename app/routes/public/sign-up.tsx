@@ -278,6 +278,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
             >
               <CountryOptions />
             </select>
+            <SiteFieldError>{errors?.countryCode}</SiteFieldError>
           </div>
         </div>
 
@@ -304,6 +305,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
             defaultValue={fields?.referralNote}
             className="field"
           />
+          <SiteFieldError>{errors?.referralNote}</SiteFieldError>
         </div>
 
         <TurnstileWidget siteKey={loaderData.turnstileSiteKey} />
