@@ -49,8 +49,10 @@ export const NODE_RING = {
   alumni: "#94a3b8",
   organization: "#d97706",
   highlight: "#0c4da2",
-  muted: "#e2e8f0",
 } as const;
+
+/** Behind the initials of someone, or an organization, without a picture. */
+export const NODE_FILL = { member: "#b2a9ff", alumni: "#e9e9ed", organization: "#fff27c" } as const;
 
 export const CONNECTION_STRENGTH_PALETTE = {
   member: {

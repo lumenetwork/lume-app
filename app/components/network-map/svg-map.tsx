@@ -1,13 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 
+import { MapLine, MapMark } from "~/components/network-map/map-marks";
 import { useWheel } from "~/components/use-wheel";
-import { connectionStroke } from "~/lib/connections";
-import {
-  connectionEdgeColor,
-  DEFAULT_NETWORK_MAP_CONFIG,
-  NODE_RING,
-} from "~/lib/network-map-config";
-import { curvedPath, edgeEndpoints, wheelZoomFactor } from "~/lib/network-map-geometry";
+import { DEFAULT_NETWORK_MAP_CONFIG } from "~/lib/network-map-config";
+import { wheelZoomFactor } from "~/lib/network-map-geometry";
 import {
   applyAmbientFloat,
   captureHomes,
@@ -22,12 +18,6 @@ const WIDTH = 960;
 const HEIGHT = 640;
 
 const ZOOM = { min: 0.35, max: 3.5 };
-
-function initialsOf(node: MapNode): string {
-  const parts = node.name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
-  return node.name.slice(0, 2).toUpperCase() || "?";
-}
 
 /**
  * Interactive pan/zoom/drag-reheat force-directed inline SVG Network Map.
@@ -48,34 +38,30 @@ export function NetworkSvgMap({
   highlightedIds: Set<string> | null;
   onSelect: (id: string) => void;
 }) {
-  const clipPrefix = useId().replace(/:/g, "");
   const layoutResult = useMemo(
     () => computeLayout(nodes, edges, WIDTH, HEIGHT, DEFAULT_NETWORK_MAP_CONFIG),
     [nodes, edges],
   );
 
-  const [tickVersion, setTickVersion] = useState(0);
+  // The simulation moves the nodes in place, so each step has to ask for the new places to be drawn.
+  const [, redraw] = useReducer((step: number) => step + 1, 0);
   const [transform, setTransform] = useState<View>({ x: 0, y: 0, k: 1 });
 
+  const photoClip = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const panRef = useRef<{ from: { x: number; y: number }; view: View } | null>(null);
   const dragNodeRef = useRef<{ node: SimNode; moved: boolean } | null>(null);
   const reheatRafRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    setTickVersion((v) => v + 1);
-  }, [layoutResult]);
-
   // Ambient sinusoidal float (respecting prefers-reduced-motion).
   useEffect(() => {
-    if (typeof window === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
     const start = performance.now();
     const step = (now: number) => {
       if (!dragNodeRef.current) {
         applyAmbientFloat(layoutResult.nodes, now - start);
-        setTickVersion((v) => (v + 1) % 1_000_000);
+        redraw();
       }
       raf = requestAnimationFrame(step);
     };
@@ -102,7 +88,7 @@ export function NetworkSvgMap({
     const loop = () => {
       layoutResult.simulation.tick();
       captureHomes(layoutResult.nodes);
-      setTickVersion((v) => (v + 1) % 1_000_000);
+      redraw();
       if (layoutResult.simulation.alpha() > 0.02 || dragNodeRef.current) {
         reheatRafRef.current = requestAnimationFrame(loop);
       } else {
@@ -118,8 +104,12 @@ export function NetworkSvgMap({
 
   useWheel(svgRef, (event) => zoomBy(wheelZoomFactor(event.deltaY), toViewBox(event.clientX, event.clientY)));
 
-  // Reference tickVersion so React reads freshly computed coordinates after ambient float / drag ticks.
-  void tickVersion;
+  const isHighlighted = (id: string) => !highlightedIds || highlightedIds.has(id);
+  /** Lines to the selected person stand out; with no one selected, those between people the filters match. */
+  function lineOpacity({ source, target }: MapEdge) {
+    if (selectedId) return selectedId === source || selectedId === target ? 0.92 : 0.16;
+    return isHighlighted(source) && isHighlighted(target) ? 0.65 : 0.14;
+  }
   const simById = new Map(layoutResult.nodes.map((n) => [n.id, n]));
 
   return (
@@ -200,127 +190,36 @@ export function NetworkSvgMap({
         }}
       >
         <defs>
-          {layoutResult.nodes.map((node) => (
-            <clipPath key={node.id} id={`${clipPrefix}-${node.id.replace(/[^a-zA-Z0-9_-]/g, "_")}`}>
-              <circle cx={0} cy={0} r={Math.max(4, node.radius - 2)} />
-            </clipPath>
-          ))}
+          {/* Sized to whatever it clips, so every photo shares it. */}
+          <clipPath id={photoClip} clipPathUnits="objectBoundingBox">
+            <circle cx={0.5} cy={0.5} r={0.5} />
+          </clipPath>
         </defs>
 
         <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.k})`}>
           {edges.map((edge) => {
-            const src = simById.get(edge.source);
-            const tgt = simById.get(edge.target);
-            if (!src || !tgt) return null;
-            const pts = edgeEndpoints(src.x, src.y, src.radius, tgt.x, tgt.y, tgt.radius);
-            const d = curvedPath(pts.x1, pts.y1, pts.x2, pts.y2, `${edge.source}:${edge.target}`);
-            const touchesSelected = selectedId === src.id || selectedId === tgt.id;
-            const matchesFilter =
-              !highlightedIds || (highlightedIds.has(src.id) && highlightedIds.has(tgt.id));
-            const opacity = selectedId
-              ? touchesSelected
-                ? 0.92
-                : 0.16
-              : matchesFilter
-                ? 0.65
-                : 0.14;
-
-            return (
-              <path
-                key={`${edge.source}->${edge.target}`}
-                d={d}
-                fill="none"
-                stroke={connectionEdgeColor(Boolean(edge.isOrgEdge), edge.weight)}
-                strokeWidth={connectionStroke(edge.weight)}
-                strokeOpacity={opacity}
-                strokeDasharray={src.nodeKind === "alumni" || tgt.nodeKind === "alumni" ? "5 4" : undefined}
-                strokeLinecap="round"
-              />
-            );
+            const from = simById.get(edge.source);
+            const to = simById.get(edge.target);
+            if (!from || !to) return null;
+            return <MapLine key={`${edge.source}->${edge.target}`} edge={edge} from={from} to={to} opacity={lineOpacity(edge)} />;
           })}
 
-          {layoutResult.nodes.map((node) => {
-            const isSelected = selectedId === node.id;
-            const isFilteredIn = !highlightedIds || highlightedIds.has(node.id);
-            const opacity = isFilteredIn || isSelected ? 1 : 0.25;
-            const ringColor = isSelected
-              ? NODE_RING.highlight
-              : node.isMe
-                ? NODE_RING.you
-                : node.nodeKind === "alumni"
-                  ? NODE_RING.alumni
-                  : node.nodeKind === "organization"
-                    ? NODE_RING.organization
-                    : NODE_RING.member;
-            const safeClipId = `${clipPrefix}-${node.id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
-
-            return (
-              <g
-                key={node.id}
-                transform={`translate(${node.x} ${node.y})`}
-                opacity={opacity}
-                className="cursor-pointer"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  // Keeps the drag going, and lets it end, outside the map too.
-                  svgRef.current!.setPointerCapture(e.pointerId);
-                  dragNodeRef.current = { node, moved: false };
-                }}
-              >
-                <circle
-                  r={node.radius + 3}
-                  fill="#ffffff"
-                  stroke={ringColor}
-                  strokeWidth={isSelected ? 3.5 : node.isMe ? 3 : 2}
-                  strokeDasharray={node.nodeKind === "alumni" ? "4 3" : undefined}
-                />
-
-                {node.avatarSrc ? (
-                  <image
-                    href={node.avatarSrc}
-                    x={-(node.radius - 2)}
-                    y={-(node.radius - 2)}
-                    width={(node.radius - 2) * 2}
-                    height={(node.radius - 2) * 2}
-                    clipPath={`url(#${safeClipId})`}
-                    preserveAspectRatio="xMidYMid slice"
-                  />
-                ) : (
-                  <>
-                    <circle
-                      r={node.radius - 2}
-                      fill={
-                        node.nodeKind === "alumni"
-                          ? "#e9e9ed"
-                          : node.nodeKind === "organization"
-                            ? "#fff27c"
-                            : "#b2a9ff"
-                      }
-                    />
-                    <text
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fontSize={node.radius * 0.65}
-                      fontWeight="700"
-                      fill="#282731"
-                    >
-                      {initialsOf(node)}
-                    </text>
-                  </>
-                )}
-
-                <text
-                  y={node.radius + 14}
-                  textAnchor="middle"
-                  fontSize="11"
-                  fontWeight={node.isMe || isSelected ? "700" : "500"}
-                  fill="#282731"
-                >
-                  {node.name.length > 22 ? `${node.name.slice(0, 20)}…` : node.name}
-                </text>
-              </g>
-            );
-          })}
+          {layoutResult.nodes.map((node) => (
+            <g
+              key={node.id}
+              transform={`translate(${node.x} ${node.y})`}
+              opacity={selectedId === node.id || isHighlighted(node.id) ? 1 : 0.25}
+              className="cursor-pointer"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                // Keeps the drag going, and lets it end, outside the map too.
+                svgRef.current!.setPointerCapture(e.pointerId);
+                dragNodeRef.current = { node, moved: false };
+              }}
+            >
+              <MapMark node={node} selected={selectedId === node.id} photoClip={photoClip} />
+            </g>
+          ))}
         </g>
       </svg>
     </div>
