@@ -18,14 +18,21 @@ export type NetworkMapData = {
 
 const mediaSrc = (key: string | null) => (key ? mediaUrl(key) : null);
 
-/** One line per pair of nodes: connections logged from both sides join, at the closer depth, with both reasons. */
+/**
+ * One line per pair of nodes: connections logged from both sides join, at the closer depth, with both
+ * reasons. A line runs the same way whoever logged it, which keeps its curve on one side.
+ */
 function mergeUndirectedEdges(edges: MapEdge[]): MapEdge[] {
   const byPair = groupBy(edges, ({ source, target }) => pairKey(source, target));
-  return [...byPair.values()].map((pair) => ({
-    ...pair[0]!,
-    weight: Math.max(...pair.map((edge) => edge.weight)),
-    reason: [...new Set(pair.map((edge) => edge.reason).filter(Boolean))].join(" | "),
-  }));
+  return [...byPair.values()].map((pair) => {
+    const [source, target] = [pair[0]!.source, pair[0]!.target].sort();
+    return {
+      source: source!,
+      target: target!,
+      weight: Math.max(...pair.map((edge) => edge.weight)),
+      reason: [...new Set(pair.map((edge) => edge.reason).filter(Boolean))].join(" | "),
+    };
+  });
 }
 
 /**
@@ -135,6 +142,7 @@ export async function loadNetworkMapData(
            strength as weight,
            reason
     from public.connections
+    order by source, target
   `;
   const shown = new Set(nodes.map((node) => node.id));
   const affiliations = organizations.flatMap((organization) =>

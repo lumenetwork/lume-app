@@ -157,6 +157,14 @@ describeDb("the Network Map, against Postgres", () => {
       expect(mine).toHaveLength(1);
       expect(mine[0]!.weight).toBe(3);
       expect(mine[0]!.reason.split(" | ").sort()).toEqual(["Pod", "Salon"]);
+
+      // The line runs the same way whoever logged it, since its curve comes from its ends.
+      for (const [source, target] of [[a, b], [b, a]] as const) {
+        await tx`delete from public.connections where ${a} in (source_profile_id, target_profile_id)`;
+        await saveMemberConnection(tx, source, target, { strength: 3, reason: "Pod" });
+        const { edges: again } = await loadNetworkMapData(tx, a, { includeAlumni: false, includeOrganizations: false });
+        expect(again.find((e) => [e.source, e.target].includes(a))).toMatchObject({ source: mine[0]!.source, target: mine[0]!.target });
+      }
     });
   });
 
@@ -186,9 +194,10 @@ describeDb("the Network Map, against Postgres", () => {
       expect(JSON.stringify(data)).not.toMatch(/Private Street|layers-alum@|secret/);
       expect(data.nodes.find((n) => n.nodeKind === "alumni" && n.name === "Ada Alum")!.tags).toEqual(["Kegan"]);
       expect(data.alumniCount).toBe(data.nodes.filter((n) => n.nodeKind === "alumni").length);
+      const [source, target] = [`archive:${archiveId}`, viewer].sort();
       expect(data.edges).toEqual(
         expect.arrayContaining([
-          { source: `archive:${archiveId}`, target: viewer, weight: 2, reason: "Old friends" },
+          { source, target, weight: 2, reason: "Old friends" },
           { source: viewer, target: `org:${orgId}`, weight: 2, reason: "Faculty", isOrgEdge: true },
         ]),
       );
