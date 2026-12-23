@@ -6,6 +6,8 @@
     "playwright.config.ts",
     "supabase/local.ts",
     "supabase/tests/**/*.ts",
+    "app/lib/test-db.ts",
+    "app/lib/db.server.ts",
     "e2e/**/*.ts"
   ],
   "compilerOptions": {
