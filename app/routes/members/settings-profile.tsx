@@ -7,21 +7,18 @@ import { AdminSurveyBuilderPanel, SurveyFormFields } from "~/components/survey-f
 import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
+import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
 import { textField } from "~/lib/form-fields";
 import { mediaUrl } from "~/lib/media";
+import { parsePrivateAddressForm, parseProfileEditForm } from "~/lib/profile-form";
+import { INTRODUCTION_MAX, SHORT_BIO_MAX } from "~/lib/profile-limits";
 import {
   createOrganization,
   getOwnProfileEditorData,
   saveOwnPrivateAddress,
   saveOwnProfileEditorData,
 } from "~/lib/profiles.server";
-import {
-  parseAdminSurveyMutation,
-  parsePrivateAddressForm,
-  parseProfileEditForm,
-  parseSurveyAnswersFromFormData,
-  type ContactLink,
-} from "~/lib/survey";
+import { parseAdminSurveyMutation, parseSurveyAnswersFromFormData } from "~/lib/survey";
 import { applyAdminSurveyMutation, listSurveyQuestions } from "~/lib/survey.server";
 import { requireActiveMember } from "~/middleware/services.server";
 import type { Route } from "./+types/settings-profile";
@@ -345,7 +342,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             Short card bio (max 200 characters)
             <input
               name="shortBio"
-              maxLength={200}
+              maxLength={SHORT_BIO_MAX}
               defaultValue={profile.shortBio}
               placeholder="A brief headline shown on your Directory card"
               className="field mt-1"
@@ -356,7 +353,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             About / Introduction
             <textarea
               name="introduction"
-              maxLength={5000}
+              maxLength={INTRODUCTION_MAX}
               defaultValue={profile.introduction}
               placeholder="What brings you to adult development and collaborative inquiry?"
               className="field mt-1 h-28"
@@ -392,10 +389,11 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                     }}
                     className="field py-1.5 text-sm"
                   >
-                    <option value="website">Website</option>
-                    <option value="linkedin">LinkedIn</option>
-                    <option value="mastodon">Mastodon</option>
-                    <option value="other">Other</option>
+                    {CONTACT_LINK_KINDS.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
                   </select>
                   <input
                     name="contactLinkLabel"
@@ -407,7 +405,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                       );
                     }}
                     placeholder="Label"
-                    maxLength={60}
+                    maxLength={CONTACT_LINK_LABEL_MAX}
                     className="field text-sm"
                   />
                   <input
@@ -431,7 +429,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                   </button>
                 </div>
               ))}
-              {links.length < 6 && (
+              {links.length < CONTACT_LINKS_MAX && (
                 <button
                   type="button"
                   onClick={() =>

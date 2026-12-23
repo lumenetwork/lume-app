@@ -1,11 +1,9 @@
 /** The rules for fields that several forms ask people for, so each form checks and words them alike. */
 import { z } from "zod";
 
+import { INTRODUCTION_MAX, SHORT_BIO_MAX } from "~/lib/profile-limits";
 import { normalizeEmail } from "~/lib/validation";
 import { isValidTimeZone } from "~/lib/zoned-time";
-
-export const INTRODUCTION_MAX = 5000;
-export const SHORT_BIO_MAX = 200;
 
 export const nameFields = {
   firstName: z.string().min(1, "Enter your first name.").max(100, "Keep your first name under 100 characters."),

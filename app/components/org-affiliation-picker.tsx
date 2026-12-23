@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 
-import { searchOrganizations, type OrgOption } from "~/lib/survey";
+import { type OrgOption, searchOrganizations } from "~/lib/organizations";
+import { ROLE_TITLE_MAX } from "~/lib/profile-limits";
 
 type InitialAffiliation = {
   organizationId: string;
@@ -130,7 +131,7 @@ export function OrgAffiliationPicker({
                 <input
                   type="text"
                   name="affiliationRoleTitle"
-                  maxLength={160}
+                  maxLength={ROLE_TITLE_MAX}
                   value={item.roleTitle}
                   onChange={(e) => {
                     const value = e.target.value;

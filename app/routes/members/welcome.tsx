@@ -6,6 +6,7 @@ import { servicesContext } from "~/context";
 import { getSignUpDraft } from "~/lib/auth.server";
 import { textField } from "~/lib/form-fields";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
+import { SHORT_BIO_MAX } from "~/lib/profile-limits";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/profiles.server";
 import { normalizeEmail } from "~/lib/validation";
 import { requireActiveMember } from "~/middleware/services.server";
@@ -351,7 +352,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             <input
               id="w-bio"
               name="shortBio"
-              maxLength={200}
+              maxLength={SHORT_BIO_MAX}
               defaultValue={
                 (actionData && "shortBio" in actionData && actionData.shortBio) ||
                 profile.shortBio ||

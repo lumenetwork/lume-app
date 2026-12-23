@@ -1,8 +1,8 @@
+import { type ContactLink, readContactLinks } from "~/lib/contact-links";
 import type { Db } from "~/lib/db.server";
 import { toPublicAlumniMapNode } from "~/lib/legacy-import";
 import type { MatchMember } from "~/lib/matching";
 import type { MapEdge, MapNode } from "~/lib/network-map-layout";
-import type { ContactLink } from "~/lib/survey";
 import { isUuid } from "~/lib/uuid";
 
 export type DirectoryMemberCard = MatchMember & {
@@ -72,17 +72,6 @@ type AffiliationJoinRow = {
   roleTitle: string;
 };
 
-function parseLinks(raw: unknown): ContactLink[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((item): item is ContactLink => {
-      if (!item || typeof item !== "object") return false;
-      const obj = item as Record<string, unknown>;
-      return typeof obj.url === "string" && obj.url.startsWith("http") && typeof obj.label === "string";
-    })
-    .slice(0, 6);
-}
-
 function hydrateMemberBuckets(
   memberRows: ActiveMemberRow[],
   answerRows: AnswerJoinRow[],
@@ -147,7 +136,7 @@ function hydrateMemberBuckets(
       countryCode: row.countryCode,
       timeZone: row.timeZone,
       email: row.email,
-      contactLinks: parseLinks(row.contactLinks),
+      contactLinks: readContactLinks(row.contactLinks),
       allowDirectMessages: row.allowDirectMessages,
       practices: Array.from(new Set(practices)),
       lineages: Array.from(new Set(lineages)),

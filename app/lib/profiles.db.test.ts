@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 
+import type { ContactLink } from "./contact-links";
 import type { Db } from "./db.server";
+import type { ParsedProfileEdit } from "./profile-form";
 import {
   createOrganization,
   getMemberProfileView,
@@ -8,7 +10,6 @@ import {
   saveOwnPrivateAddress,
   saveOwnProfileEditorData,
 } from "./profiles.server";
-import type { ContactLink, ParsedProfileEdit } from "./survey";
 import { listSurveyQuestions } from "./survey.server";
 import { addMember, connectTestDb, describeDb } from "./test-db";
 

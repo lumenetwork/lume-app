@@ -1,16 +1,10 @@
+import { type ContactLink, readContactLinks } from "~/lib/contact-links";
 import type { Db } from "~/lib/db.server";
 import { IMAGE_KEY } from "~/lib/media";
+import { type OrgOption, slugifyOrganizationName } from "~/lib/organizations";
+import type { ParsedProfileEdit, PrivateAddressInput } from "~/lib/profile-form";
 import { safePublicUrl } from "~/lib/public-url";
-import {
-  slugifyOrganizationName,
-  type ContactLink,
-  type OrgOption,
-  type ParsedProfileEdit,
-  type PrivateAddressInput,
-  type SurveyAnswerValue,
-  type SurveyQuestionItem,
-  type SurveyQuestionKind,
-} from "~/lib/survey";
+import type { SurveyAnswerValue, SurveyQuestionItem, SurveyQuestionKind } from "~/lib/survey";
 import {
   getProfileSurveyAnswers,
   listSurveyQuestions,
@@ -65,23 +59,6 @@ export type MemberProfileView = {
   surveySections: MemberProfileSurveySection[];
   activityItems: MemberProfileActivityItem[];
 };
-
-function parseContactLinksJson(raw: unknown): ContactLink[] {
-  if (!Array.isArray(raw)) return [];
-  const out: ContactLink[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    const obj = item as Record<string, unknown>;
-    const url = safePublicUrl(obj.url);
-    if (!url) continue;
-    const rawKind = String(obj.kind ?? "other");
-    const kind: ContactLink["kind"] =
-      rawKind === "website" || rawKind === "linkedin" || rawKind === "mastodon" ? rawKind : "other";
-    const label = String(obj.label ?? "").trim().slice(0, 60) || "Link";
-    out.push({ kind, label, url });
-  }
-  return out;
-}
 
 /**
  * Loads one active member's public-to-members profile view.
@@ -251,7 +228,7 @@ export async function getMemberProfileView(
     countryCode: row.countryCode,
     timeZone: row.timeZone,
     email: row.email,
-    contactLinks: parseContactLinksJson(row.contactLinks),
+    contactLinks: readContactLinks(row.contactLinks),
     showActivity: row.showActivity,
     allowDirectMessages: row.allowDirectMessages,
     affiliations,
@@ -373,7 +350,7 @@ export async function getOwnProfileEditorData(
       countryCode: profile.countryCode ?? "US",
       timeZone: profile.timeZone ?? "",
       showEmail: profile.showEmail,
-      contactLinks: parseContactLinksJson(profile.contactLinks),
+      contactLinks: readContactLinks(profile.contactLinks),
     },
     // An empty address saved before the country could be blank still holds a country; show none.
     privateAddress:
