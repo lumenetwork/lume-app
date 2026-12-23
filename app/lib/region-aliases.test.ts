@@ -3,10 +3,36 @@ import { describe, expect, test } from "vitest";
 import { expandRegionQuery, placeTextMatches } from "./region-aliases";
 
 describe("region aliases", () => {
-  test("expands shorthand metropolitan and regional queries", () => {
+  test("a region's name finds the places in it, and a place its neighbours", () => {
     expect(expandRegionQuery("Bay Area")).toContain("oakland");
     expect(placeTextMatches("Cambridge, MA", "greater boston")).toBe(true);
     expect(placeTextMatches("Zurich, Switzerland", "DACH")).toBe(true);
+    expect(placeTextMatches("Mississauga, Ontario", "Toronto")).toBe(true);
     expect(placeTextMatches("Wellington, NZ", "bay area")).toBe(false);
+  });
+
+  test("finds a region while its name is still being typed", () => {
+    expect(placeTextMatches("Oakland, California", "bay")).toBe(true);
+    expect(placeTextMatches("Rotterdam", "bene")).toBe(true);
+  });
+
+  test("matches any part of a place's own name", () => {
+    expect(placeTextMatches("São Paulo, Brazil", "paulo")).toBe(true);
+    expect(placeTextMatches("Milwaukee, Wisconsin", "wauk")).toBe(true);
+    expect(placeTextMatches("", "paulo")).toBe(false);
+    expect(placeTextMatches("São Paulo", "")).toBe(true);
+  });
+
+  test("a region's short names match only as whole words", () => {
+    // "uk" is in Milwaukee and Ukraine, and "anz" in Tanzania.
+    expect(placeTextMatches("Milwaukee, Wisconsin", "London")).toBe(false);
+    expect(placeTextMatches("London, England", "Ukraine")).toBe(false);
+    expect(placeTextMatches("Dar es Salaam, Tanzania", "Sydney")).toBe(false);
+    expect(placeTextMatches("Sydney, Australia", "Tanzania")).toBe(false);
+  });
+
+  test("a letter or two doesn't expand to every region", () => {
+    expect(expandRegionQuery("in")).toEqual(["in"]);
+    expect(expandRegionQuery("uk")).toContain("london");
   });
 });
