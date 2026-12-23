@@ -4,7 +4,7 @@ import type { Viewer, ViewerAccess } from "~/context";
 import type { Db } from "~/lib/db.server";
 import { authErrorDetail, type RecordAuthEvent } from "~/lib/auth-events.server";
 import { EMAIL_LINK_TYPE } from "~/lib/email-link";
-import { textField } from "~/lib/form-fields";
+import { readText } from "~/lib/form-fields";
 import { readInviteCookie } from "~/lib/invites.server";
 import { transferArchiveOwnership } from "~/lib/legacy-import.server";
 import { nextOnboardingPath } from "~/lib/onboarding";
@@ -125,7 +125,7 @@ export async function startSignInOrOtp(
   }
 
   if (intent === "verify_otp") {
-    const token = textField(form, "token");
+    const token = readText(form, "token");
     if (!/^\d{6}$/.test(token)) {
       await record({ kind: "sign_in", method: "email_code", outcome: "failed", email, detail: "malformed_code" });
       return data(

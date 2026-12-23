@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { multilineField, parseFields, textField } from "~/lib/form-fields";
+import { parseFields, readMultiline, readText } from "~/lib/form-fields";
 import { emailField, introductionField, locationField, nameFields, shortBioField, timeZoneField } from "~/lib/person-fields";
 
 export type OnboardingState = {
@@ -36,13 +36,13 @@ const applicationSchema = z.object({
 /** Parses the application on `/sign-up`. */
 export function parseColdApplicationForm(form: FormData) {
   const fields = {
-    firstName: textField(form, "firstName"),
-    lastName: textField(form, "lastName"),
-    email: textField(form, "email"),
-    location: textField(form, "location"),
-    countryCode: textField(form, "countryCode").toUpperCase(),
-    introduction: multilineField(form, "introduction"),
-    referralNote: textField(form, "referralNote"),
+    firstName: readText(form, "firstName"),
+    lastName: readText(form, "lastName"),
+    email: readText(form, "email"),
+    location: readText(form, "location"),
+    countryCode: readText(form, "countryCode").toUpperCase(),
+    introduction: readMultiline(form, "introduction"),
+    referralNote: readText(form, "referralNote"),
   };
   const parsed = parseFields(applicationSchema, fields);
   return parsed.ok ? parsed : { ...parsed, fields };
@@ -58,11 +58,11 @@ const welcomeProfileSchema = z.object({
 /** Parses the first welcome step. */
 export function parseWelcomeProfileForm(form: FormData) {
   const fields = {
-    firstName: textField(form, "firstName"),
-    lastName: textField(form, "lastName"),
-    location: textField(form, "location"),
-    countryCode: textField(form, "countryCode").toUpperCase(),
-    timeZone: textField(form, "timeZone"),
+    firstName: readText(form, "firstName"),
+    lastName: readText(form, "lastName"),
+    location: readText(form, "location"),
+    countryCode: readText(form, "countryCode").toUpperCase(),
+    timeZone: readText(form, "timeZone"),
   };
   const parsed = parseFields(welcomeProfileSchema, fields);
   return parsed.ok ? parsed : { ...parsed, fields };
@@ -77,7 +77,7 @@ const welcomeIntroSchema = z.object({
 export function parseWelcomeIntroForm(form: FormData):
   | { ok: true; shortBio: string | null; introduction: string }
   | { ok: false; error: string; shortBio: string; introduction: string } {
-  const fields = { shortBio: textField(form, "shortBio"), introduction: multilineField(form, "introduction") };
+  const fields = { shortBio: readText(form, "shortBio"), introduction: readMultiline(form, "introduction") };
   const parsed = parseFields(welcomeIntroSchema, fields);
   if (parsed.ok) return { ok: true, ...parsed.value };
   return { ok: false, error: parsed.errors.shortBio ?? parsed.errors.introduction!, ...fields };

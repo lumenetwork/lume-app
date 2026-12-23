@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { multilineField, textField } from "~/lib/form-fields";
+import { readMultiline, readText } from "~/lib/form-fields";
+
 
 export const REVIEW_NOTE_MAX = 1000;
 
@@ -23,9 +24,9 @@ const reviewSchema = z.object({
 /** Parses the Approve/Decline form on `/admin/applications`. */
 export function parseReviewForm(form: FormData): { ok: true; value: ReviewInput } | { ok: false; error: string } {
   const parsed = reviewSchema.safeParse({
-    applicationId: textField(form, "applicationId"),
-    decision: textField(form, "decision"),
-    note: multilineField(form, "note"),
+    applicationId: readText(form, "applicationId"),
+    decision: readText(form, "decision"),
+    note: readMultiline(form, "note"),
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
   return {

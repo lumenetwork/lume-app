@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { multilineField, textField } from "~/lib/form-fields";
+import { readMultiline, readText } from "~/lib/form-fields";
+
 
 // 32 unambiguous characters (omits I, O, 0, 1) so `byte & 31` has zero modulo bias.
 export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -53,8 +54,8 @@ export function parseCreateInviteForm(form: FormData):
   | { ok: true; value: { note: string; inviterStrength: 1 | 2 | 3 | 4 | null } }
   | { ok: false; error: string } {
   const parsed = createInviteSchema.safeParse({
-    note: multilineField(form, "note"),
-    inviterStrength: textField(form, "inviterStrength"),
+    note: readMultiline(form, "note"),
+    inviterStrength: readText(form, "inviterStrength"),
   });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check your invite details." };

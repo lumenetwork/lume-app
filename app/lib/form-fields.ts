@@ -2,18 +2,18 @@
 import type { z } from "zod";
 
 /** A one-line field, trimmed. */
-export function textField(form: FormData, name: string): string {
+export function readText(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === "string" ? value.trim() : "";
 }
 
 /** A textarea, trimmed. Browsers send its line breaks as CRLF; this gives them back as the `\n` the page counts. */
-export function multilineField(form: FormData, name: string): string {
-  return textField(form, name).replace(/\r\n/g, "\n");
+export function readMultiline(form: FormData, name: string): string {
+  return readText(form, name).replace(/\r\n/g, "\n");
 }
 
 /** Every value of a repeated one-line field, trimmed. */
-export function textFields(form: FormData, name: string): string[] {
+export function readTexts(form: FormData, name: string): string[] {
   return form.getAll(name).map((value) => (typeof value === "string" ? value.trim() : ""));
 }
 

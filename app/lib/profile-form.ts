@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 import { parseContactLinkFields } from "~/lib/contact-links";
-import { isChecked, multilineField, parseFields, textField, textFields } from "~/lib/form-fields";
+import { isChecked, parseFields, readMultiline, readText, readTexts } from "~/lib/form-fields";
 import { IMAGE_KEY } from "~/lib/media";
 import { introductionField, locationField, nameFields, shortBioField, timeZoneField } from "~/lib/person-fields";
 import { ROLE_TITLE_MAX } from "~/lib/profile-limits";
@@ -25,9 +25,9 @@ export type OrgAffiliationInput = { organizationId: string; roleTitle: string };
 
 /** The organizations listed in the form, each once. */
 function parseAffiliationFields(form: FormData): OrgAffiliationInput[] {
-  const roles = textFields(form, "affiliationRoleTitle");
+  const roles = readTexts(form, "affiliationRoleTitle");
   const byId = new Map<string, OrgAffiliationInput>();
-  textFields(form, "affiliationOrgId").forEach((organizationId, i) => {
+  readTexts(form, "affiliationOrgId").forEach((organizationId, i) => {
     if (!isUuid(organizationId) || byId.has(organizationId)) return;
     byId.set(organizationId, { organizationId, roleTitle: (roles[i] ?? "").slice(0, ROLE_TITLE_MAX) });
   });
@@ -36,14 +36,14 @@ function parseAffiliationFields(form: FormData): OrgAffiliationInput[] {
 
 export function parseProfileEditForm(form: FormData) {
   const parsed = parseFields(profileSchema, {
-    firstName: textField(form, "firstName"),
-    lastName: textField(form, "lastName"),
-    location: textField(form, "location"),
-    countryCode: textField(form, "countryCode").toUpperCase(),
-    timeZone: textField(form, "timeZone"),
-    shortBio: textField(form, "shortBio"),
-    introduction: multilineField(form, "introduction"),
-    avatarR2Key: textField(form, "avatarR2Key"),
+    firstName: readText(form, "firstName"),
+    lastName: readText(form, "lastName"),
+    location: readText(form, "location"),
+    countryCode: readText(form, "countryCode").toUpperCase(),
+    timeZone: readText(form, "timeZone"),
+    shortBio: readText(form, "shortBio"),
+    introduction: readMultiline(form, "introduction"),
+    avatarR2Key: readText(form, "avatarR2Key"),
   });
   const contactLinks = parseContactLinkFields(form);
 
@@ -78,14 +78,14 @@ export type PrivateAddressInput = {
 export function parsePrivateAddressForm(form: FormData):
   | { ok: true; value: PrivateAddressInput }
   | { ok: false; error: string } {
-  const addressLine1 = textField(form, "addressLine1").slice(0, 200);
-  const addressLine2 = textField(form, "addressLine2").slice(0, 200);
-  const city = textField(form, "city").slice(0, 120);
-  const stateRegion = textField(form, "stateRegion").slice(0, 120);
-  const postalCode = textField(form, "postalCode").slice(0, 40);
+  const addressLine1 = readText(form, "addressLine1").slice(0, 200);
+  const addressLine2 = readText(form, "addressLine2").slice(0, 200);
+  const city = readText(form, "city").slice(0, 120);
+  const stateRegion = readText(form, "stateRegion").slice(0, 120);
+  const postalCode = readText(form, "postalCode").slice(0, 40);
   const hasAny = Boolean(addressLine1 || addressLine2 || city || stateRegion || postalCode);
   // Blank until the member picks one, and blank again when they clear the address.
-  const countryCode = hasAny ? textField(form, "addressCountryCode").toUpperCase().slice(0, 2) : "";
+  const countryCode = hasAny ? readText(form, "addressCountryCode").toUpperCase().slice(0, 2) : "";
 
   if (countryCode && !/^[A-Z]{2}$/.test(countryCode)) {
     return { ok: false, error: "Select a valid 2-letter country code." };

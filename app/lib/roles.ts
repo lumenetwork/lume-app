@@ -3,7 +3,7 @@
  * Admins can grant roles (including Admin) and remove Admin from any Admin while another active
  * Admin remains, so Lume always has one, and must provide a reason whenever any role is removed.
  */
-import { textField } from "~/lib/form-fields";
+import { readText } from "~/lib/form-fields";
 import { isUuid } from "~/lib/uuid";
 
 export const ADMIN_ROLE = "admin";
@@ -19,11 +19,11 @@ export const REMOVAL_REASON_MAX = 300;
 export function parseAdminRoleForm(
   form: FormData,
 ): { ok: true; value: { profileId: string; admin: boolean; reason: string } } | { ok: false; error: string } {
-  const intent = textField(form, "intent");
+  const intent = readText(form, "intent");
   if (intent !== "grant_admin" && intent !== "remove_admin") return { ok: false, error: "Unknown action." };
-  const profileId = textField(form, "profileId");
+  const profileId = readText(form, "profileId");
   if (!isUuid(profileId)) return { ok: false, error: "Choose a member." };
-  return { ok: true, value: { profileId, admin: intent === "grant_admin", reason: textField(form, "reason") } };
+  return { ok: true, value: { profileId, admin: intent === "grant_admin", reason: readText(form, "reason") } };
 }
 
 export type RoleInfo = {

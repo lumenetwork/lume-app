@@ -1,7 +1,7 @@
 /**
  * The Adult-Development Survey: its questions, members' answers, and the changes Admins make to it.
  */
-import { isChecked, multilineField, textField, textFields } from "~/lib/form-fields";
+import { isChecked, readMultiline, readText, readTexts } from "~/lib/form-fields";
 import { isUuid } from "~/lib/uuid";
 
 export type SurveyQuestionKind = "single_select" | "multi_select" | "short_text" | "long_text";
@@ -69,7 +69,7 @@ export function parseSurveyAnswersFromFormData(
 
     if (!hasOptions(question)) {
       const limit = question.kind === "short_text" ? SHORT_ANSWER_MAX : LONG_ANSWER_MAX;
-      const textValue = multilineField(form, `survey:${question.id}`);
+      const textValue = readMultiline(form, `survey:${question.id}`);
       if (textValue.length > limit) {
         errors[question.id] = `Keep "${question.label}" under ${limit} characters.`;
       } else if (question.required && textValue.length === 0) {
@@ -79,10 +79,10 @@ export function parseSurveyAnswersFromFormData(
       continue;
     }
 
-    const rawValues = textFields(form, `survey:${question.id}`).filter(Boolean);
+    const rawValues = readTexts(form, `survey:${question.id}`).filter(Boolean);
     const otherChecked = rawValues.includes(OTHER_OPTION_SENTINEL);
     const rawOtherText = question.allowOther
-      ? textField(form, `survey_other:${question.id}`).slice(0, OTHER_ANSWER_MAX)
+      ? readText(form, `survey_other:${question.id}`).slice(0, OTHER_ANSWER_MAX)
       : "";
     const otherText =
       question.allowOther && (otherChecked || (question.kind === "multi_select" && rawOtherText.length > 0))
@@ -184,11 +184,11 @@ export type AdminSurveyMutation =
 export function parseAdminSurveyMutation(
   form: FormData,
 ): { ok: true; mutation: AdminSurveyMutation } | { ok: false; error: string } {
-  const action = textField(form, "surveyAction");
+  const action = readText(form, "surveyAction");
 
   if (action === "add_question") {
-    const label = textField(form, "label");
-    const kind = textField(form, "kind") as SurveyQuestionKind;
+    const label = readText(form, "label");
+    const kind = readText(form, "kind") as SurveyQuestionKind;
     if (label.length < 2 || label.length > 160) {
       return { ok: false, error: "Question label must be between 2 and 160 characters." };
     }
@@ -201,8 +201,8 @@ export function parseAdminSurveyMutation(
         action,
         label,
         kind,
-        helpText: textField(form, "helpText").slice(0, 300),
-        placeholder: textField(form, "placeholder").slice(0, 160),
+        helpText: readText(form, "helpText").slice(0, 300),
+        placeholder: readText(form, "placeholder").slice(0, 160),
         allowOther: isChecked(form, "allowOther"),
         required: isChecked(form, "required"),
       },
@@ -210,8 +210,8 @@ export function parseAdminSurveyMutation(
   }
 
   if (action === "update_question") {
-    const questionId = textField(form, "questionId");
-    const label = textField(form, "label");
+    const questionId = readText(form, "questionId");
+    const label = readText(form, "label");
     if (!isUuid(questionId)) return { ok: false, error: "Unknown survey question." };
     if (label.length < 2 || label.length > 160) {
       return { ok: false, error: "Question label must be between 2 and 160 characters." };
@@ -222,8 +222,8 @@ export function parseAdminSurveyMutation(
         action,
         questionId,
         label,
-        helpText: textField(form, "helpText").slice(0, 300),
-        placeholder: textField(form, "placeholder").slice(0, 160),
+        helpText: readText(form, "helpText").slice(0, 300),
+        placeholder: readText(form, "placeholder").slice(0, 160),
         allowOther: isChecked(form, "allowOther"),
         required: isChecked(form, "required"),
         hidden: isChecked(form, "hidden"),
@@ -232,8 +232,8 @@ export function parseAdminSurveyMutation(
   }
 
   if (action === "move_question") {
-    const questionId = textField(form, "questionId");
-    const direction = textField(form, "direction");
+    const questionId = readText(form, "questionId");
+    const direction = readText(form, "direction");
     if (!isUuid(questionId) || (direction !== "up" && direction !== "down")) {
       return { ok: false, error: "Invalid question reorder request." };
     }
@@ -241,8 +241,8 @@ export function parseAdminSurveyMutation(
   }
 
   if (action === "add_option") {
-    const questionId = textField(form, "questionId");
-    const label = textField(form, "label");
+    const questionId = readText(form, "questionId");
+    const label = readText(form, "label");
     if (!isUuid(questionId)) return { ok: false, error: "Unknown survey question." };
     if (label.length < 1 || label.length > 100) {
       return { ok: false, error: "Option label must be 1 to 100 characters." };
@@ -251,8 +251,8 @@ export function parseAdminSurveyMutation(
   }
 
   if (action === "rename_option") {
-    const optionId = textField(form, "optionId");
-    const label = textField(form, "label");
+    const optionId = readText(form, "optionId");
+    const label = readText(form, "label");
     if (!isUuid(optionId)) return { ok: false, error: "Unknown survey option." };
     if (label.length < 1 || label.length > 100) {
       return { ok: false, error: "Option label must be 1 to 100 characters." };
@@ -261,14 +261,14 @@ export function parseAdminSurveyMutation(
   }
 
   if (action === "toggle_option_hidden") {
-    const optionId = textField(form, "optionId");
+    const optionId = readText(form, "optionId");
     if (!isUuid(optionId)) return { ok: false, error: "Unknown survey option." };
     return {
       ok: true,
       mutation: {
         action,
         optionId,
-        hidden: textField(form, "hidden") === "1" || textField(form, "hidden") === "true",
+        hidden: readText(form, "hidden") === "1" || readText(form, "hidden") === "true",
       },
     };
   }

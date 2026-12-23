@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 
-import { isChecked, multilineField, parseFields, textField, textFields } from "./form-fields";
+import { isChecked, parseFields, readMultiline, readText, readTexts } from "./form-fields";
+
 
 function form(...entries: [string, string | File][]) {
   const data = new FormData();
@@ -12,17 +13,17 @@ function form(...entries: [string, string | File][]) {
 describe("reading form fields", () => {
   test("trims text, and reads a missing field or a file as empty", () => {
     const data = form(["name", "  Ada "], ["photo", new File([], "a.png")]);
-    expect(textField(data, "name")).toBe("Ada");
-    expect(textField(data, "photo")).toBe("");
-    expect(textField(data, "missing")).toBe("");
+    expect(readText(data, "name")).toBe("Ada");
+    expect(readText(data, "photo")).toBe("");
+    expect(readText(data, "missing")).toBe("");
   });
 
   test("gives a textarea's line breaks back as the page counted them", () => {
-    expect(multilineField(form(["bio", "One\r\n\r\nTwo\r\n"]), "bio")).toBe("One\n\nTwo");
+    expect(readMultiline(form(["bio", "One\r\n\r\nTwo\r\n"]), "bio")).toBe("One\n\nTwo");
   });
 
   test("keeps repeated fields in order, blanks included, so paired fields line up", () => {
-    expect(textFields(form(["url", " a "], ["url", ""], ["url", "c"]), "url")).toEqual(["a", "", "c"]);
+    expect(readTexts(form(["url", " a "], ["url", ""], ["url", "c"]), "url")).toEqual(["a", "", "c"]);
   });
 
   test("reads a ticked checkbox", () => {

@@ -1,5 +1,5 @@
 /** The links under "How to reach me" on a member's profile. */
-import { textFields } from "~/lib/form-fields";
+import { readTexts } from "~/lib/form-fields";
 import { safePublicUrl } from "~/lib/public-url";
 
 export const CONTACT_LINKS_MAX = 6;
@@ -33,9 +33,9 @@ export function readContactLinks(stored: unknown): ContactLink[] {
 
 /** The links in the profile form, skipping rows with no address; null when an address isn't a public web one. */
 export function parseContactLinkFields(form: FormData): ContactLink[] | null {
-  const kinds = textFields(form, "contactLinkKind");
-  const labels = textFields(form, "contactLinkLabel");
-  const links = textFields(form, "contactLinkUrl")
+  const kinds = readTexts(form, "contactLinkKind");
+  const labels = readTexts(form, "contactLinkLabel");
+  const links = readTexts(form, "contactLinkUrl")
     .slice(0, CONTACT_LINKS_MAX)
     .flatMap((url, i) => (url ? [toContactLink({ kind: kinds[i], label: labels[i], url })] : []));
   return links.every((link) => link !== null) ? links : null;

@@ -9,7 +9,7 @@ import { SurveyBuilder } from "~/components/survey-builder";
 import { SurveyFormFields } from "~/components/survey-form";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
-import { multilineField, textField } from "~/lib/form-fields";
+import { readMultiline, readText } from "~/lib/form-fields";
 import { mediaUrl } from "~/lib/media";
 import { pick } from "~/lib/pick";
 import { parsePrivateAddressForm, parseProfileEditForm } from "~/lib/profile-form";
@@ -57,10 +57,10 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   if (intent === "create_org") {
     const created = await createOrganization(sql, viewerId, {
-      name: textField(form, "orgName"),
-      websiteUrl: textField(form, "orgWebsite") || null,
-      description: multilineField(form, "orgDescription"),
-      logoR2Key: textField(form, "orgLogoR2Key") || null,
+      name: readText(form, "orgName"),
+      websiteUrl: readText(form, "orgWebsite") || null,
+      description: readMultiline(form, "orgDescription"),
+      logoR2Key: readText(form, "orgLogoR2Key") || null,
     });
     if (!created.ok) {
       return data({ createOrgError: created.error }, { status: 400 });

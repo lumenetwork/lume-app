@@ -3,7 +3,7 @@
  * form, who may see a meeting link, when a change warrants an email, and live-feed tokens.
  */
 import { parseDesireIdList } from "~/lib/desire-wall";
-import { isChecked, multilineField, textField } from "~/lib/form-fields";
+import { isChecked, readMultiline, readText } from "~/lib/form-fields";
 import { instantToZoned, isValidTimeZone, zonedToInstant } from "~/lib/zoned-time";
 
 export const EVENT_CATEGORIES = [
@@ -77,19 +77,19 @@ function parseUrl(value: string): string | null | "invalid" {
 
 export function parseEventForm(form: FormData): EventFormResult {
   const fields: EventFormFields = {
-    title: textField(form, "title").replace(/\s+/g, " "),
-    description: multilineField(form, "description"),
-    category: textField(form, "category"),
-    date: textField(form, "date"),
-    time: textField(form, "time"),
-    timezone: textField(form, "timezone"),
-    durationMinutes: textField(form, "durationMinutes"),
-    locationKind: textField(form, "locationKind"),
-    meetingUrl: textField(form, "meetingUrl"),
-    venueText: textField(form, "venueText"),
+    title: readText(form, "title").replace(/\s+/g, " "),
+    description: readMultiline(form, "description"),
+    category: readText(form, "category"),
+    date: readText(form, "date"),
+    time: readText(form, "time"),
+    timezone: readText(form, "timezone"),
+    durationMinutes: readText(form, "durationMinutes"),
+    locationKind: readText(form, "locationKind"),
+    meetingUrl: readText(form, "meetingUrl"),
+    venueText: readText(form, "venueText"),
     isExternalCrosspost: isChecked(form, "isExternalCrosspost"),
-    externalUrl: textField(form, "externalUrl"),
-    originDesireIds: textField(form, "originDesireIds"),
+    externalUrl: readText(form, "externalUrl"),
+    originDesireIds: readText(form, "originDesireIds"),
   };
   const errors: Partial<Record<keyof EventFormFields, string>> = {};
 
