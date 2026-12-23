@@ -39,6 +39,15 @@ describe("region aliases", () => {
     expect(placeTextMatches("São Paulo", "")).toBe(true);
   });
 
+  test("searches in any script, rather than finding everyone", () => {
+    // Two characters are a whole name here, and aren't set apart by spaces.
+    expect(placeTextMatches("東京都", "東京")).toBe(true);
+    expect(placeTextMatches("Leeds", "京都")).toBe(false);
+    expect(placeTextMatches("Київ, Україна", "київ")).toBe(true);
+    // Two letters of a word that is spaced are still too few.
+    expect(placeTextMatches("Київ, Україна", "ра")).toBe(false);
+  });
+
   test("a region's short names match only as whole words", () => {
     // "uk" is in Milwaukee and Ukraine, and "anz" in Tanzania.
     expect(placeTextMatches("Milwaukee, Wisconsin", "London")).toBe(false);

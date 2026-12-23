@@ -16,6 +16,9 @@ const REGIONS = [
   ["anz", "sydney", "melbourne", "wellington", "auckland", "australia", "new zealand"],
 ];
 
+/** Characters of Chinese and Japanese, which don't put spaces between words. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
 const hasWords = (text: string, words: string) => ` ${text} `.includes(` ${words} `);
 const hasWordStarting = (text: string, start: string) => ` ${text}`.includes(` ${start}`);
 
@@ -42,12 +45,12 @@ export function matchesPlace(
 
 /**
  * Whether a place's text has the query in it, or names somewhere in the region the query means. One or
- * two letters have to be a whole word, such as a country's code.
+ * two letters have to be a whole word, such as a country's code, except in Chinese and Japanese.
  */
 export function placeTextMatches(place: string, query: string): boolean {
   const text = foldText(place);
   if (!text) return false;
   const [q, ...regionNames] = expandRegionQuery(query);
   if (!q) return true;
-  return (q.length > 2 ? text.includes(q) : hasWords(text, q)) || regionNames.some((name) => hasWords(text, name));
+  return (q.length > 2 || UNSPACED.test(q) ? text.includes(q) : hasWords(text, q)) || regionNames.some((name) => hasWords(text, name));
 }
