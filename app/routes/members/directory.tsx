@@ -3,7 +3,6 @@ import { data, Link, useSearchParams } from "react-router";
 
 import { ConnectionDialog } from "~/components/connection-dialog";
 import { countries } from "~/content/countries";
-import { servicesContext } from "~/context";
 import { parseConnectionMutationForm } from "~/lib/connections";
 import {
   deleteMemberConnection,
@@ -19,7 +18,7 @@ import {
 } from "~/lib/matching";
 import { mediaUrl } from "~/lib/media";
 import { placeTextMatches } from "~/lib/region-aliases";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/directory";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -31,16 +30,13 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const directory = await loadDirectoryData(services.db(), viewerId);
+  const { sql, viewerId } = signedIn(context);
+  const directory = await loadDirectoryData(sql, viewerId);
   return { ...directory, viewerId };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { sql, viewerId } = signedIn(context);
   const form = await request.formData();
 
   const parsed = parseConnectionMutationForm(form);

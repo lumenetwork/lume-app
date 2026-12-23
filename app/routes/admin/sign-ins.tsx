@@ -1,8 +1,7 @@
 import { Form, Link } from "react-router";
 
-import { servicesContext } from "~/context";
 import { AUTH_EVENTS_PAGE_SIZE, listAuthEvents, type AuthEventRow } from "~/lib/auth-events.server";
-import { requireAdmin } from "~/middleware/guards.server";
+import { requireAdmin, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/sign-ins";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];
@@ -48,8 +47,7 @@ function timeFormatter(zone: string | null): { format: (date: Date) => string; z
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const sql = services.db();
+  const { sql, viewerId } = signedIn(context);
   const params = new URL(request.url).searchParams;
   const requested = Number(params.get("page") ?? "1");
   const page = Number.isInteger(requested) && requested >= 1 ? requested : 1;
@@ -59,7 +57,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const [{ events, total }, [viewer]] = await Promise.all([
     listAuthEvents(sql, page, { email, failedOnly }),
     sql<{ timeZone: string | null }[]>`
-      select time_zone as "timeZone" from public.profiles where id = ${services.viewer!.userId}
+      select time_zone as "timeZone" from public.profiles where id = ${viewerId}
     `,
   ]);
   const time = timeFormatter(viewer?.timeZone ?? null);

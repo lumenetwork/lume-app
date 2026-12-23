@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 
 import { GearIcon } from "~/components/gear-icon";
-import { servicesContext } from "~/context";
 import { initialsOf } from "~/lib/initials";
 import { isoDay } from "~/lib/iso-day";
 import { mediaUrl } from "~/lib/media";
@@ -9,7 +8,7 @@ import { formatUpdateDate, networkUpdates } from "~/lib/network-updates";
 import { listRecentArrivals, type RecentArrival } from "~/lib/recent-arrivals.server";
 import { getUserRoles } from "~/lib/roles.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/dashboard";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -19,9 +18,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const userId = services.viewer!.userId;
-  const sql = services.db();
+  const { sql, viewerId, email } = signedIn(context);
 
   const [profile] = await sql<{
     displayName: string;
@@ -38,25 +35,25 @@ export async function loader({ request, context }: Route.LoaderArgs) {
            joined_at as "joinedAt",
            exists (select 1 from public.user_archive where claimed_by_user_id = p.id) as returning
     from public.profiles p
-    where id = ${userId}
+    where id = ${viewerId}
     limit 1
   `;
 
   const [period] = await sql<{ endsAt: Date; kind: string }[]>`
     select ends_at as "endsAt", kind
     from public.membership_periods
-    where profile_id = ${userId}
+    where profile_id = ${viewerId}
     order by ends_at desc
     limit 1
   `;
 
-  const roles = await getUserRoles(sql, userId);
-  const { zone } = await getViewerZone(sql, userId, request.headers.get("Cookie"));
+  const roles = await getUserRoles(sql, viewerId);
+  const { zone } = await getViewerZone(sql, viewerId, request.headers.get("Cookie"));
   const recentArrivals = await listRecentArrivals(sql, zone);
 
   return {
     recentArrivals,
-    displayName: profile?.displayName || profile?.firstName || services.viewer?.email || "Member",
+    displayName: profile?.displayName || profile?.firstName || email || "Member",
     location: profile?.location ?? null,
     activationSource: profile?.activationSource ?? null,
     membershipEndsAt: period ? isoDay(period.endsAt) : null,

@@ -276,6 +276,10 @@ export async function getSignUpDraft(sql: Db, rawEmail: string | null): Promise<
   return draft ?? null;
 }
 
+export async function deleteSignUpDraft(sql: Db, rawEmail: string | null): Promise<void> {
+  await sql`delete from public.application_drafts where email = ${normalizeEmail(rawEmail)}`;
+}
+
 /**
  * Determines where a freshly verified Supabase auth user should be redirected:
  * 1. Unclaimed `user_archive` email match -> claim it (`claimArchiveForUser`) -> the welcome steps

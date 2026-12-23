@@ -4,7 +4,6 @@ import { data, Link, useSearchParams } from "react-router";
 import { ConnectionDialog } from "~/components/connection-dialog";
 import { MapTabs } from "~/components/map-tabs";
 import { NetworkSvgMap } from "~/components/network-map/svg-map";
-import { servicesContext } from "~/context";
 import { parseConnectionMutationForm } from "~/lib/connections";
 import {
   deleteMemberConnection,
@@ -14,7 +13,7 @@ import {
 } from "~/lib/directory.server";
 import { NODE_RING } from "~/lib/network-map-config";
 import { placeTextMatches } from "~/lib/region-aliases";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/network";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -24,18 +23,17 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
+  const { sql, viewerId } = signedIn(context);
   const url = new URL(request.url);
   const includeAlumni = url.searchParams.get("alumni") === "1";
   const includeOrganizations = url.searchParams.get("orgs") === "1";
 
-  const mapData = await loadNetworkMapData(services.db(), viewerId, {
+  const mapData = await loadNetworkMapData(sql, viewerId, {
     includeAlumni,
     includeOrganizations,
   });
   // The Alumni toggle shows only when the layer would have someone on it.
-  const alumniAvailable = includeAlumni ? mapData.alumniCount > 0 : await hasConnectedAlumni(services.db());
+  const alumniAvailable = includeAlumni ? mapData.alumniCount > 0 : await hasConnectedAlumni(sql);
 
   return {
     ...mapData,
@@ -47,9 +45,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { sql, viewerId } = signedIn(context);
   const form = await request.formData();
 
   const parsed = parseConnectionMutationForm(form);

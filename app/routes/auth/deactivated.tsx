@@ -1,6 +1,6 @@
 import { Form, Link, redirect } from "react-router";
 
-import { servicesContext } from "~/context";
+import { signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/deactivated";
 
 export function meta({}: Route.MetaArgs) {
@@ -8,12 +8,11 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  if (!services.viewer) throw redirect("/sign-in");
+  const { services, email } = signedIn(context);
   const access = await services.access();
   if (access.status === "active") throw redirect(access.nextWelcomePath);
   if (access.status === "pending") throw redirect("/pending");
-  return { email: services.viewer.email };
+  return { email };
 }
 
 export default function DeactivatedAccount({ loaderData }: Route.ComponentProps) {

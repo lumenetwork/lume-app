@@ -1,13 +1,12 @@
 import { data, Form, useNavigation } from "react-router";
 
-import { servicesContext } from "~/context";
 import { approvalEmail, parseReviewForm, REVIEW_NOTE_MAX } from "~/lib/applications";
 import {
   listPendingApplications,
   listRecentlyReviewedApplications,
   reviewApplication,
 } from "~/lib/applications.server";
-import { requireAdmin } from "~/middleware/guards.server";
+import { requireAdmin, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/applications";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];
@@ -17,7 +16,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const sql = context.get(servicesContext).db();
+  const { sql } = signedIn(context);
   const [pending, reviewed] = await Promise.all([
     listPendingApplications(sql),
     listRecentlyReviewedApplications(sql),
@@ -26,13 +25,13 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId } = signedIn(context);
   const parsed = parseReviewForm(await request.formData());
   if (!parsed.ok) return data({ error: parsed.error }, { status: 400 });
 
-  const result = await reviewApplication(services.db(), {
+  const result = await reviewApplication(sql, {
     ...parsed.value,
-    reviewerId: services.viewer!.userId,
+    reviewerId: viewerId,
   });
   if (!result.ok) return data({ error: result.problem }, { status: 409 });
 

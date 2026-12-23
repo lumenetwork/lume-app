@@ -1,9 +1,8 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
-import { servicesContext } from "~/context";
 import { parseAdminRoleForm, REMOVAL_REASON_MAX } from "~/lib/roles";
 import { listActiveMembersAdminStatus, listRecentRoleChanges, setAdminRole } from "~/lib/roles.server";
-import { requireAdmin } from "~/middleware/guards.server";
+import { requireAdmin, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/admins";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];
@@ -13,23 +12,21 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const sql = services.db();
+  const { sql, viewerId } = signedIn(context);
   const [members, roleChanges] = await Promise.all([
     listActiveMembersAdminStatus(sql),
     listRecentRoleChanges(sql),
   ]);
-  return { members, roleChanges, viewerId: services.viewer!.userId };
+  return { members, roleChanges, viewerId };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
+  const { sql, viewerId } = signedIn(context);
   const parsed = parseAdminRoleForm(await request.formData());
   if (!parsed.ok) return data({ error: parsed.error }, { status: 400 });
 
   const { profileId, admin, reason } = parsed.value;
-  const result = await setAdminRole(services.db(), { profileId, admin, by: viewerId, reason });
+  const result = await setAdminRole(sql, { profileId, admin, by: viewerId, reason });
   if (!result.ok) return data({ error: result.problem }, { status: 409 });
 
   // Without Admin, this page would 404.

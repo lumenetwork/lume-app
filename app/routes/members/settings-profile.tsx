@@ -6,7 +6,6 @@ import { PhotoCropper } from "~/components/photo-cropper";
 import { AdminSurveyBuilderPanel, SurveyFormFields } from "~/components/survey-form";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
-import { servicesContext } from "~/context";
 import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
 import { multilineField, textField } from "~/lib/form-fields";
 import { mediaUrl } from "~/lib/media";
@@ -20,7 +19,7 @@ import {
 } from "~/lib/profiles.server";
 import { parseAdminSurveyMutation, parseSurveyAnswersFromFormData } from "~/lib/survey";
 import { applyAdminSurveyMutation, listSurveyQuestions } from "~/lib/survey.server";
-import { requireActiveMember } from "~/middleware/guards.server";
+import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/settings-profile";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];
@@ -30,12 +29,12 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const url = new URL(request.url);
   const editSurveyMode = access.isAdmin && url.searchParams.get("editSurvey") === "1";
 
-  const editor = await getOwnProfileEditorData(services.db(), services.viewer!.userId, {
+  const editor = await getOwnProfileEditorData(sql, viewerId, {
     includeHiddenSurvey: editSurveyMode,
   });
   if (!editor) throw new Response("Not found", { status: 404 });
@@ -48,15 +47,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
-  const userId = services.viewer!.userId;
-  const sql = services.db();
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "save_profile");
 
   if (intent === "create_org") {
-    const created = await createOrganization(sql, userId, {
+    const created = await createOrganization(sql, viewerId, {
       name: textField(form, "orgName"),
       websiteUrl: textField(form, "orgWebsite") || null,
       description: multilineField(form, "orgDescription"),
@@ -85,7 +82,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (!parsed.ok) {
       return data({ addressError: parsed.error }, { status: 400 });
     }
-    await saveOwnPrivateAddress(sql, userId, parsed.value);
+    await saveOwnPrivateAddress(sql, viewerId, parsed.value);
     return { addressSaved: true };
   }
 
@@ -103,7 +100,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     );
   }
 
-  await saveOwnProfileEditorData(sql, userId, parsedProfile.value, questions, parsedSurvey.answers);
+  await saveOwnProfileEditorData(sql, viewerId, parsedProfile.value, questions, parsedSurvey.answers);
   return { profileSaved: true };
 }
 

@@ -1,7 +1,7 @@
 import { Form, Link, redirect } from "react-router";
 
-import { servicesContext } from "~/context";
 import { getOwnApplicationStatus } from "~/lib/applications.server";
+import { signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/unrecognized-email";
 
 export function meta({}: Route.MetaArgs) {
@@ -13,12 +13,11 @@ export function meta({}: Route.MetaArgs) {
  * application. Saying so only after sign-in keeps the sign-in form from revealing who's a member.
  */
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  if (!services.viewer) throw redirect("/sign-in");
+  const { services, sql, viewerId, email } = signedIn(context);
   const access = await services.access();
   if (access.status !== "pending" || access.hasUnclaimedArchive) throw redirect(access.nextWelcomePath);
-  if (await getOwnApplicationStatus(services.db(), services.viewer.userId)) throw redirect("/pending");
-  return { email: services.viewer.email ?? "" };
+  if (await getOwnApplicationStatus(sql, viewerId)) throw redirect("/pending");
+  return { email: email ?? "" };
 }
 
 export default function UnrecognizedEmail({ loaderData }: Route.ComponentProps) {

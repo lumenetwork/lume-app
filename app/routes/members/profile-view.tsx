@@ -1,12 +1,11 @@
 import { Link, useSearchParams } from "react-router";
 
 import { countries } from "~/content/countries";
-import { servicesContext } from "~/context";
 import { loadMemberDesires } from "~/lib/desire-wall.server";
 import { isoDay } from "~/lib/iso-day";
 import { mediaUrl } from "~/lib/media";
 import { getMemberProfileView } from "~/lib/profiles.server";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/profile-view";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -18,15 +17,15 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export async function loader({ params, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const member = await getMemberProfileView(services.db(), params.profileId);
+  const { sql, viewerId } = signedIn(context);
+  const member = await getMemberProfileView(sql, params.profileId);
   if (!member) throw new Response("Not found", { status: 404 });
-  const desires = await loadMemberDesires(services.db(), member.id);
+  const desires = await loadMemberDesires(sql, member.id);
 
   return {
     member,
     desires,
-    isSelf: services.viewer?.userId === member.id,
+    isSelf: viewerId === member.id,
   };
 }
 

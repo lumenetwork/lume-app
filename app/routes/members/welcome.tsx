@@ -2,14 +2,12 @@ import { data, Form, redirect, useNavigation } from "react-router";
 
 import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
-import { servicesContext } from "~/context";
-import { getSignUpDraft } from "~/lib/auth.server";
+import { deleteSignUpDraft, getSignUpDraft } from "~/lib/auth.server";
 import { textField } from "~/lib/form-fields";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
 import { SHORT_BIO_MAX } from "~/lib/profile-limits";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/profiles.server";
-import { normalizeEmail } from "~/lib/validation";
-import { requireActiveMember } from "~/middleware/guards.server";
+import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/welcome";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];
@@ -21,7 +19,7 @@ export function meta({}: Route.MetaArgs) {
 const VALID_STEPS = new Set(["profile", "introduction"]);
 
 export async function loader({ params, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId, email } = signedIn(context);
   const access = await services.access();
   const step = params.step;
 
@@ -36,7 +34,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     throw redirect("/dashboard");
   }
 
-  const [profile] = await services.db()<{
+  const [profile] = await sql<{
     firstName: string;
     lastName: string;
     location: string | null;
@@ -55,15 +53,15 @@ export async function loader({ params, context }: Route.LoaderArgs) {
            introduction,
            activation_source as "activationSource"
     from public.profiles
-    where id = ${services.viewer!.userId}
+    where id = ${viewerId}
     limit 1
   `;
 
   const orgSuggestion =
-    step === "profile" ? await getArchiveOrganizationSuggestion(services.db(), services.viewer!.userId) : null;
+    step === "profile" ? await getArchiveOrganizationSuggestion(sql, viewerId) : null;
   // A returning member who filled in /sign-up before we recognized them gets what they wrote
   // there, which is newer than their archive record.
-  const draft = await getSignUpDraft(services.db(), services.viewer!.email);
+  const draft = await getSignUpDraft(sql, email);
 
   const base = profile ?? {
     firstName: "",
@@ -86,17 +84,15 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const userId = services.viewer!.userId;
+  const { sql, viewerId, email } = signedIn(context);
   const step = params.step;
   const form = await request.formData();
 
   if (step === "profile") {
-    const sql = services.db();
     const parsed = parseWelcomeProfileForm(form);
     // A returning member adds or leaves off the organization their old profile named; the
     // choice has no default, since adding it can create an organization every member sees.
-    const orgSuggestion = await getArchiveOrganizationSuggestion(sql, userId);
+    const orgSuggestion = await getArchiveOrganizationSuggestion(sql, viewerId);
     const orgChoice = textField(form, "archiveOrganization");
     const orgError =
       orgSuggestion && orgChoice !== "add" && orgChoice !== "skip"
@@ -125,10 +121,10 @@ export async function action({ params, request, context }: Route.ActionArgs) {
             time_zone = ${timeZone},
             profile_completed_at = coalesce(profile_completed_at, now()),
             updated_at = now()
-        where id = ${userId}
+        where id = ${viewerId}
       `;
       if (orgSuggestion && orgChoice === "add") {
-        await addOrganizationByName(tx, userId, orgSuggestion);
+        await addOrganizationByName(tx, viewerId, orgSuggestion);
       }
     });
     throw redirect("/welcome/introduction");
@@ -142,8 +138,6 @@ export async function action({ params, request, context }: Route.ActionArgs) {
         { status: 400 },
       );
     }
-    const sql = services.db();
-    const email = normalizeEmail(services.viewer!.email);
     await sql.begin(async (tx) => {
       await tx`
         update public.profiles
@@ -152,10 +146,10 @@ export async function action({ params, request, context }: Route.ActionArgs) {
             introduction_completed_at = coalesce(introduction_completed_at, now()),
             onboarding_completed_at = coalesce(onboarding_completed_at, now()),
             updated_at = now()
-        where id = ${userId}
+        where id = ${viewerId}
       `;
       // The sign-up draft has done its job of prefilling these steps.
-      if (email) await tx`delete from public.application_drafts where email = ${email}`;
+      await deleteSignUpDraft(tx, email);
     });
     throw redirect("/dashboard");
   }

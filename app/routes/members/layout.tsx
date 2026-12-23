@@ -2,25 +2,24 @@ import { Form, Link, NavLink, Outlet, useLocation, type ShouldRevalidateFunction
 
 import { GearIcon } from "~/components/gear-icon";
 import { Logo } from "~/components/logo";
-import { servicesContext } from "~/context";
 import { mediaUrl } from "~/lib/media";
-import { requireActiveMember } from "~/middleware/guards.server";
+import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/layout";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId, email } = signedIn(context);
   const [access, [profile]] = await Promise.all([
     services.access(),
-    services.db()<{ avatarR2Key: string | null; firstName: string; lastName: string }[]>`
+    sql<{ avatarR2Key: string | null; firstName: string; lastName: string }[]>`
       select avatar_r2_key as "avatarR2Key", first_name as "firstName", last_name as "lastName"
       from public.profiles
-      where id = ${services.viewer!.userId}
+      where id = ${viewerId}
     `,
   ]);
   return {
-    email: services.viewer?.email ?? "",
+    email: email ?? "",
     isAdmin: access.isAdmin,
     avatarSrc: profile?.avatarR2Key ? mediaUrl(profile.avatarR2Key) : null,
     initials: (profile?.firstName[0] ?? "") + (profile?.lastName[0] ?? ""),

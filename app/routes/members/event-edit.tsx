@@ -1,7 +1,6 @@
 import { data, redirect, useNavigation } from "react-router";
 
 import { EventForm } from "~/components/event-form";
-import { servicesContext } from "~/context";
 import { parseDesireIdList } from "~/lib/desire-wall";
 import { loadPromotableDesires, promoteDesiresToEvent } from "~/lib/desire-wall.server";
 import {
@@ -20,7 +19,7 @@ import { getViewerZone } from "~/lib/viewer-zone.server";
 import { instantToZoned, timeZoneNames } from "~/lib/zoned-time";
 import { addDays } from "~/lib/calendar";
 import { isUuid } from "~/lib/uuid";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/event-edit";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -31,12 +30,12 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 /** Loads an event the viewer may edit, or throws 404 for a missing one and 403 for someone else's. */
 async function editableEvent(context: Route.LoaderArgs["context"], eventId: string) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId } = signedIn(context);
   if (!isUuid(eventId)) throw new Response("Not found", { status: 404 });
-  const record = await getEventRecord(services.db(), eventId);
+  const record = await getEventRecord(sql, eventId);
   if (!record) throw new Response("Not found", { status: 404 });
   const access = await services.access();
-  if (!canEditEvent({ viewerId: services.viewer!.userId, isAdmin: access.isAdmin, hostId: record.hostId, cohostIds: record.cohostIds })) {
+  if (!canEditEvent({ viewerId, isAdmin: access.isAdmin, hostId: record.hostId, cohostIds: record.cohostIds })) {
     throw new Response("Only the event's hosts or an Admin can edit it.", { status: 403 });
   }
   if (record.status === "cancelled") throw redirect(`/events/${record.id}`);
@@ -44,8 +43,7 @@ async function editableEvent(context: Route.LoaderArgs["context"], eventId: stri
 }
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const sql = services.db();
+  const { sql, viewerId } = signedIn(context);
   const timeZones = timeZoneNames();
 
   if (params.eventId) {
@@ -54,7 +52,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
     return { editing: true, eventId: record.id, fields: eventToFormFields(record), timeZones, originDesires };
   }
 
-  const { zone } = await getViewerZone(sql, services.viewer!.userId, request.headers.get("Cookie"));
+  const { zone } = await getViewerZone(sql, viewerId, request.headers.get("Cookie"));
   const desireIds = parseDesireIdList(new URL(request.url).searchParams.get("desires"));
   const originDesires = await loadPromotableDesires(sql, desireIds);
   const fields: EventFormFields = {
@@ -76,9 +74,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { services, sql, viewerId } = signedIn(context);
   const parsed = parseEventForm(await request.formData());
   if (!parsed.ok) return data({ errors: parsed.errors, fields: parsed.fields }, { status: 400 });
   const input = parsed.value;

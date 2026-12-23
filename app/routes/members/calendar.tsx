@@ -3,13 +3,12 @@ import { data, Link, useFetcher, useRevalidator } from "react-router";
 
 import { CalendarSubscribe } from "~/components/calendar-subscribe";
 import { ScheduleCalendar } from "~/components/schedule-calendar";
-import { servicesContext } from "~/context";
 import { addMonths, LAYOUTS, monthDays, parseDate, parseLayout, viewRange, type ScheduleLayout } from "~/lib/calendar";
 import { getOrCreateCalendarToken, listCalendarEvents, resetCalendarToken } from "~/lib/events.server";
 import { ZONE_COOKIE } from "~/lib/viewer-zone";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { instantToZoned } from "~/lib/zoned-time";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/calendar";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -19,9 +18,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { sql, viewerId } = signedIn(context);
   const url = new URL(request.url);
 
   const { zone, source } = await getViewerZone(sql, viewerId, request.headers.get("Cookie"));
@@ -101,10 +98,10 @@ function usePrefetchMonths(hrefs: string[]) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
+  const { sql, viewerId } = signedIn(context);
   const form = await request.formData();
   if (form.get("intent") === "rotate_feed") {
-    await resetCalendarToken(services.db(), services.viewer!.userId);
+    await resetCalendarToken(sql, viewerId);
     return { ok: true };
   }
   return data({ error: "Unknown action." }, { status: 400 });

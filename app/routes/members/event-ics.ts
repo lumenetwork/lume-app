@@ -1,9 +1,8 @@
-import { servicesContext } from "~/context";
 import { toIcsEvent } from "~/lib/calendar-links";
 import { getEventRecord } from "~/lib/events.server";
 import { buildIcsCalendar } from "~/lib/ics";
 import { isUuid } from "~/lib/uuid";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/event-ics";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -15,8 +14,8 @@ export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
  */
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   if (!isUuid(params.eventId)) throw new Response("Not found", { status: 404 });
-  const services = context.get(servicesContext);
-  const event = await getEventRecord(services.db(), params.eventId);
+  const { sql } = signedIn(context);
+  const event = await getEventRecord(sql, params.eventId);
   if (!event) throw new Response("Not found", { status: 404 });
 
   const body = buildIcsCalendar([toIcsEvent(event, new URL(request.url).origin)], { name: event.title });

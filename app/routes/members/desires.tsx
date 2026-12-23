@@ -4,11 +4,10 @@ import { data, useFetcher, useSearchParams } from "react-router";
 import { DesireWallCanvas } from "~/components/desire-wall/canvas";
 import { DesireDetailDrawer, DesireFields } from "~/components/desire-wall/detail-drawer";
 import { MapTabs } from "~/components/map-tabs";
-import { servicesContext } from "~/context";
 import { clampPosition, NOTE_HEIGHT, NOTE_WIDTH, parseDesireWallForm } from "~/lib/desire-wall";
 import { applyDesireWallMutation, loadDesireDetail, loadDesireWall } from "~/lib/desire-wall.server";
 import { isUuid } from "~/lib/uuid";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/desires";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -18,9 +17,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const wall = await loadDesireWall(sql, viewerId);
 
@@ -34,14 +31,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const parsed = parseDesireWallForm(await request.formData());
   if (!parsed.ok) return data({ error: parsed.error }, { status: 400 });
 
   const result = await applyDesireWallMutation(
-    services.db(),
-    { id: services.viewer!.userId, isAdmin: access.isAdmin },
+    sql,
+    { id: viewerId, isAdmin: access.isAdmin },
     parsed.value,
   );
   if (!result.ok) return data({ error: result.error }, { status: result.status });

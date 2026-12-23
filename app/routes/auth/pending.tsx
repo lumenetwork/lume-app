@@ -1,7 +1,7 @@
 import { Form, Link, redirect } from "react-router";
 
-import { servicesContext } from "~/context";
 import { getOwnApplicationStatus } from "~/lib/applications.server";
+import { signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/pending";
 
 export function meta({}: Route.MetaArgs) {
@@ -9,18 +9,17 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  if (!services.viewer) throw redirect("/sign-in");
+  const { services, sql, viewerId, email } = signedIn(context);
   const access = await services.access();
   if (access.hasUnclaimedArchive) throw redirect("/claim");
   if (access.status === "active") throw redirect(access.nextWelcomePath);
   if (access.status === "deactivated") throw redirect("/deactivated");
 
-  const applicationStatus = await getOwnApplicationStatus(services.db(), services.viewer.userId);
+  const applicationStatus = await getOwnApplicationStatus(sql, viewerId);
   // Without an application, there's nothing under review: the email matched no one.
   if (!applicationStatus) throw redirect("/unrecognized-email");
   return {
-    email: services.viewer.email,
+    email,
     declined: applicationStatus === "declined",
     contactEmail: services.settings.contactEmail,
   };

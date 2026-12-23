@@ -1,10 +1,9 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
-import { servicesContext } from "~/context";
 import { deactivateAccount, isOnlyAdmin } from "~/lib/deactivation.server";
 import { DEFAULT_EMAIL_CHOICES, EMAIL_CHOICES, readEmailChoices } from "~/lib/email-choices";
 import { isChecked } from "~/lib/form-fields";
-import { requireActiveMember } from "~/middleware/guards.server";
+import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/settings-account";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];
@@ -14,9 +13,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const userId = services.viewer!.userId;
-  const sql = services.db();
+  const { sql, viewerId, email } = signedIn(context);
 
   const [prefs] = await sql<{
     showInDirectory: boolean;
@@ -29,14 +26,14 @@ export async function loader({ context }: Route.LoaderArgs) {
            show_activity as "showActivity",
            email_choices as "emailChoices"
     from public.member_preferences
-    where profile_id = ${userId}
+    where profile_id = ${viewerId}
     limit 1
   `;
 
-  const soleAdmin = await isOnlyAdmin(sql, userId);
+  const soleAdmin = await isOnlyAdmin(sql, viewerId);
 
   return {
-    email: services.viewer?.email ?? "",
+    email: email ?? "",
     showInDirectory: prefs?.showInDirectory ?? true,
     allowDirectMessages: prefs?.allowDirectMessages ?? true,
     showActivity: prefs?.showActivity ?? true,
@@ -46,9 +43,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const userId = services.viewer!.userId;
-  const sql = services.db();
+  const { services, sql, viewerId } = signedIn(context);
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "preferences");
 
@@ -59,7 +54,7 @@ export async function action({ request, context }: Route.ActionArgs) {
         { status: 400 },
       );
     }
-    const result = await deactivateAccount(sql, { profileId: userId, by: userId });
+    const result = await deactivateAccount(sql, { profileId: viewerId, by: viewerId });
     if (!result.ok) {
       return data({ deactivateError: result.problem }, { status: 400 });
     }
@@ -79,7 +74,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       profile_id, show_in_directory, allow_direct_messages, show_activity, email_choices, updated_at
     )
     values (
-      ${userId}, ${showInDirectory}, ${allowDirectMessages}, ${showActivity}, ${emailChoices}::text[], now()
+      ${viewerId}, ${showInDirectory}, ${allowDirectMessages}, ${showActivity}, ${emailChoices}::text[], now()
     )
     on conflict (profile_id) do update
     set show_in_directory = excluded.show_in_directory,

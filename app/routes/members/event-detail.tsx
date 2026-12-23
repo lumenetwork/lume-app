@@ -2,7 +2,6 @@ import { data, Form, Link, useNavigation } from "react-router";
 
 import { AddToCalendar } from "~/components/add-to-calendar";
 import { EventBadges } from "~/components/schedule-calendar";
-import { servicesContext } from "~/context";
 import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
 import { canEditEvent, categoryLabel, eventChangeEmail, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
 import { eventInvitation, rsvpConfirmationEmail } from "~/lib/event-emails";
@@ -11,7 +10,7 @@ import { emailMembers } from "~/lib/notify.server";
 import { setRsvp } from "~/lib/rsvps.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { isUuid } from "~/lib/uuid";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/event-detail";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -22,9 +21,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   if (!isUuid(params.eventId)) throw new Response("Not found", { status: 404 });
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const [view, viewerZone] = await Promise.all([
     getEventForViewer(sql, params.eventId, { id: viewerId, isAdmin: access.isAdmin }),
@@ -51,9 +48,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 
 export async function action({ params, request, context }: Route.ActionArgs) {
   if (!isUuid(params.eventId)) throw new Response("Not found", { status: 404 });
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { services, sql, viewerId } = signedIn(context);
   const form = await request.formData();
   const intent = form.get("intent");
 
@@ -93,9 +88,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
  * turned RSVP confirmations off. A failed send doesn't undo the RSVP.
  */
 async function sendRsvpConfirmation(context: Route.ActionArgs["context"], request: Request, eventId: string) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { services, sql, viewerId } = signedIn(context);
   const event = await getEventRecord(sql, eventId);
   if (!event) return;
   const [hostNames, { zone }] = await Promise.all([

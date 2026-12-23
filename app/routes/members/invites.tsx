@@ -1,9 +1,8 @@
 import { data, Form, useNavigation } from "react-router";
 
-import { servicesContext } from "~/context";
 import { parseCreateInviteForm } from "~/lib/invites";
 import { createInvite, listInvitesForCreator, revokeInvite } from "~/lib/invites.server";
-import { requireOnboardedMember } from "~/middleware/guards.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/invites";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -13,22 +12,21 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const invites = await listInvitesForCreator(services.db(), services.viewer!.userId);
+  const { sql, viewerId } = signedIn(context);
+  const invites = await listInvitesForCreator(sql, viewerId);
   const origin = new URL(request.url).origin;
   return { invites, origin };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const userId = services.viewer!.userId;
+  const { sql, viewerId } = signedIn(context);
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "create");
 
   if (intent === "revoke") {
     const inviteId = String(form.get("inviteId") ?? "");
     if (inviteId) {
-      await revokeInvite(services.db(), { inviteId, creatorId: userId });
+      await revokeInvite(sql, { inviteId, creatorId: viewerId });
     }
     return data({ ok: true });
   }
@@ -38,8 +36,8 @@ export async function action({ request, context }: Route.ActionArgs) {
     return data({ error: parsed.error }, { status: 400 });
   }
 
-  const created = await createInvite(services.db(), {
-    createdBy: userId,
+  const created = await createInvite(sql, {
+    createdBy: viewerId,
     note: parsed.value.note,
     inviterStrength: parsed.value.inviterStrength,
   });
