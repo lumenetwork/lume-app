@@ -16,8 +16,36 @@ import type { DesireLinkRow, DesireNote } from "~/lib/desire-wall.server";
 import { type View, zoomAround } from "~/lib/pan-zoom";
 
 const ZOOM = { min: 0.25, max: 2 };
-/** How far a pointer must travel before a press on a note counts as a drag rather than a click. */
+/** How far a pointer must travel before a press counts as a drag rather than a click. */
 const DRAG_THRESHOLD = 4;
+
+/**
+ * Follows a pressed pointer until it's let go, calling `onMove` with how far it has come. It ends as a
+ * click, a drop, or `cancelled` when the browser takes the pointer over, as for a gesture of its own.
+ */
+function followPointer(
+  event: React.PointerEvent<HTMLElement>,
+  onMove: (dx: number, dy: number, dragging: boolean) => void,
+  onEnd: (how: "clicked" | "dropped" | "cancelled") => void,
+) {
+  const element = event.currentTarget;
+  const from = { x: event.clientX, y: event.clientY };
+  const following = new AbortController();
+  const { signal } = following;
+  let dragging = false;
+  element.setPointerCapture(event.pointerId);
+  element.addEventListener("pointermove", (e: PointerEvent) => {
+    const [dx, dy] = [e.clientX - from.x, e.clientY - from.y];
+    dragging ||= Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD;
+    onMove(dx, dy, dragging);
+  }, { signal });
+  const end = (how: Parameters<typeof onEnd>[0]) => {
+    following.abort();
+    onEnd(how);
+  };
+  element.addEventListener("pointerup", () => end(dragging ? "dropped" : "clicked"), { signal });
+  element.addEventListener("pointercancel", () => end("cancelled"), { signal });
+}
 
 export type DesireWallCanvasProps = {
   desires: DesireNote[];
@@ -96,23 +124,13 @@ export function DesireWallCanvas({
 
   const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
-    const start = { px: event.clientX, py: event.clientY, x: view.x, y: view.y };
-    let moved = false;
-    const target = event.currentTarget;
-    target.setPointerCapture(event.pointerId);
-    const onMove = (e: PointerEvent) => {
-      const dx = e.clientX - start.px;
-      const dy = e.clientY - start.py;
-      if (Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD) moved = true;
-      setView((v) => ({ ...v, x: start.x + dx, y: start.y + dy }));
-    };
-    const onUp = () => {
-      target.removeEventListener("pointermove", onMove);
-      target.removeEventListener("pointerup", onUp);
-      if (!moved) onSelect(null);
-    };
-    target.addEventListener("pointermove", onMove);
-    target.addEventListener("pointerup", onUp);
+    followPointer(
+      event,
+      (dx, dy) => setView((v) => ({ ...v, x: view.x + dx, y: view.y + dy })),
+      (how) => {
+        if (how === "clicked") onSelect(null);
+      },
+    );
   };
 
   const startNoteDrag = (note: DesireNote, event: React.PointerEvent<HTMLDivElement>) => {
@@ -129,32 +147,22 @@ export function DesireWallCanvas({
 
     const canMove = canManageDesire(note, viewer);
     const origin = dragged[note.id] ?? { x: note.posX, y: note.posY };
-    const start = { px: event.clientX, py: event.clientY };
     let last = origin;
-    let moved = false;
-    const target = event.currentTarget;
-    target.setPointerCapture(event.pointerId);
-
-    const onMove = (e: PointerEvent) => {
-      const dx = e.clientX - start.px;
-      const dy = e.clientY - start.py;
-      if (!moved && Math.abs(dx) + Math.abs(dy) <= DRAG_THRESHOLD) return;
-      moved = true;
-      if (!canMove) return;
-      last = clampPosition(origin.x + dx / view.k, origin.y + dy / view.k);
-      setDragged((d) => ({ ...d, [note.id]: last }));
-    };
-    const onUp = () => {
-      target.removeEventListener("pointermove", onMove);
-      target.removeEventListener("pointerup", onUp);
-      if (!moved) {
-        onSelect(note.id);
-      } else if (canMove && (last.x !== note.posX || last.y !== note.posY)) {
-        fetcher.submit({ intent: "move", desireId: note.id, posX: String(last.x), posY: String(last.y) }, { method: "post" });
-      }
-    };
-    target.addEventListener("pointermove", onMove);
-    target.addEventListener("pointerup", onUp);
+    followPointer(
+      event,
+      (dx, dy, dragging) => {
+        if (!dragging || !canMove) return;
+        last = clampPosition(origin.x + dx / view.k, origin.y + dy / view.k);
+        setDragged((d) => ({ ...d, [note.id]: last }));
+      },
+      (how) => {
+        if (how === "clicked") onSelect(note.id);
+        else if (how === "cancelled") setDragged(({ [note.id]: _, ...others }) => others);
+        else if (last.x !== note.posX || last.y !== note.posY) {
+          fetcher.submit({ intent: "move", desireId: note.id, posX: String(last.x), posY: String(last.y) }, { method: "post" });
+        }
+      },
+    );
   };
 
   const positioned = desires.map((note) => {

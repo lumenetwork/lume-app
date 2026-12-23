@@ -98,6 +98,18 @@ export function NetworkSvgMap({
     reheatRafRef.current = requestAnimationFrame(loop);
   }
 
+  /** Ends a drag or a pan. Someone with connections is no longer held in place; anyone else stays where they were left. */
+  function letGo() {
+    const node = dragNodeRef.current?.node;
+    dragNodeRef.current = null;
+    panRef.current = null;
+    layoutResult.simulation.alphaTarget(0);
+    if (node && !node.isIsolate) {
+      node.fx = null;
+      node.fy = null;
+    }
+  }
+
   function zoomBy(factor: number, point = { x: WIDTH / 2, y: HEIGHT / 2 }) {
     setTransform((prev) => zoomAround(prev, factor, point, ZOOM));
   }
@@ -172,22 +184,11 @@ export function NetworkSvgMap({
           setTransform((prev) => ({ ...prev, x: pan.view.x + point.x - pan.from.x, y: pan.view.y + point.y - pan.from.y }));
         }}
         onPointerUp={() => {
-          if (dragNodeRef.current) {
-            const { node, moved } = dragNodeRef.current;
-            dragNodeRef.current = null;
-            layoutResult.simulation.alphaTarget(0);
-            if (!node.isIsolate) {
-              node.fx = null;
-              node.fy = null;
-            }
-            if (!moved) onSelect(node.id);
-          }
-          panRef.current = null;
+          const pressed = dragNodeRef.current;
+          letGo();
+          if (pressed && !pressed.moved) onSelect(pressed.node.id);
         }}
-        onPointerCancel={() => {
-          dragNodeRef.current = null;
-          panRef.current = null;
-        }}
+        onPointerCancel={letGo}
       >
         <defs>
           {/* Sized to whatever it clips, so every photo shares it. */}
