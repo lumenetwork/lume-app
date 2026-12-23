@@ -1,0 +1,99 @@
+import { expect, test } from "vitest";
+
+import type { Db } from "~/lib/db.server";
+import { getEventRecord } from "~/lib/events.server";
+import { addMember, connectTestDb, describeDb } from "~/lib/test-db";
+import { createTestContext, postTo } from "~/lib/test-services";
+import { action as eventAction } from "./event-detail";
+import { action as editAction } from "./event-edit";
+
+const form = {
+  title: "Salon",
+  description: "",
+  category: "salon",
+  date: "2030-03-17",
+  time: "12:00",
+  timezone: "America/Toronto",
+  durationMinutes: "60",
+  locationKind: "online",
+  meetingUrl: "https://zoom.us/j/secret",
+};
+
+describeDb("hosting an event, against Postgres", () => {
+  const { inRolledBackTransaction } = connectTestDb();
+
+  /** A member's session on the event pages, with the email their actions send. */
+  async function session(sql: Db, name: string) {
+    const viewerId = await addMember(sql, `${name}@example.org`, { firstName: name, lastName: "" });
+    const { context, sent } = createTestContext({ viewerId, sql });
+    return {
+      viewerId,
+      sent,
+      edit: (fields: Record<string, string>, eventId?: string) =>
+        postTo(editAction, fields, { context, params: eventId ? { eventId } : {} }),
+      act: (eventId: string, fields: Record<string, string>) => postTo(eventAction, fields, { context, params: { eventId } }),
+    };
+  }
+
+  const create = async (host: Awaited<ReturnType<typeof session>>, fields = {}) => {
+    const { location } = await host.edit({ ...form, ...fields });
+    return location!.replace("/events/", "");
+  };
+
+  test("a host creates an event, and everyone going hears when it moves or is cancelled, once each", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const host = await session(sql, "hana");
+      const guest = await session(sql, "gia");
+      const eventId = await create(host);
+
+      expect(await guest.act(eventId, { intent: "rsvp", going: "1" })).toEqual({ status: 200, data: { status: "You're going." } });
+      await guest.act(eventId, { intent: "rsvp", going: "1" });
+      expect(guest.sent.map((m) => [m.to, m.tag])).toEqual([["gia@example.org", "rsvp-confirmation"]]);
+
+      // A new title alone isn't worth an email; a new time is.
+      await host.edit({ ...form, title: "Renamed" }, eventId);
+      expect(host.sent).toEqual([]);
+      await host.edit({ ...form, title: "Renamed", time: "15:00" }, eventId);
+      expect(host.sent).toMatchObject([{ to: "gia@example.org", subject: "New time: Renamed", stream: "outbound" }]);
+      expect(host.sent[0]!.textBody).toContain("3:00");
+      expect(host.sent[0]!.attachments![0]!.content).toContain("METHOD:REQUEST");
+
+      await host.act(eventId, { intent: "cancel" });
+      await host.act(eventId, { intent: "cancel" });
+      expect(host.sent.slice(1)).toMatchObject([{ to: "gia@example.org", subject: "Cancelled: Renamed" }]);
+      expect(host.sent[1]!.attachments![0]!.content).toContain("METHOD:CANCEL");
+      expect(JSON.stringify([host.sent, guest.sent])).not.toContain("secret");
+    });
+  });
+
+  test("only its hosts and Admins can change an event", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const host = await session(sql, "hana");
+      const other = await session(sql, "omar");
+      const eventId = await create(host);
+
+      expect(await other.edit({ ...form, title: "Mine now" }, eventId)).toMatchObject({ status: 403 });
+      expect(await other.act(eventId, { intent: "cancel" })).toMatchObject({ status: 403 });
+      expect(await getEventRecord(sql, eventId)).toMatchObject({ title: "Salon", status: "scheduled" });
+      expect(await other.edit(form, "not-an-id")).toMatchObject({ status: 404 });
+      expect(await other.act(eventId, { intent: "wave" })).toMatchObject({ status: 400 });
+    });
+  });
+
+  test("an event that grows out of a desire tells whoever posted or +1'd it", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const host = await session(sql, "hana");
+      const author = await session(sql, "avi");
+      const fan = await session(sql, "fay");
+      const [desire] = await sql<{ id: string }[]>`
+        insert into public.desires (author_id, title) values (${author.viewerId}, 'More poetry') returning id
+      `;
+      await sql`insert into public.desire_votes (desire_id, profile_id) values (${desire!.id}, ${fan.viewerId}), (${desire!.id}, ${host.viewerId})`;
+
+      const eventId = await create(host, { originDesireIds: desire!.id });
+      expect(host.sent.map((m) => m.to).sort()).toEqual(["avi@example.org", "fay@example.org"]);
+      expect(host.sent[0]!.textBody).toContain('+1\'d: "More poetry"');
+      expect(host.sent[0]!.textBody).toContain(`/events/${eventId}`);
+    });
+  });
+});

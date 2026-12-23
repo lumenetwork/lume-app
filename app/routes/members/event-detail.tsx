@@ -4,10 +4,9 @@ import { AddToCalendar } from "~/components/add-to-calendar";
 import { FieldError } from "~/components/messages";
 import { EventBadges } from "~/components/schedule-calendar";
 import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
-import { canEditEvent, categoryLabel, eventChangeEmail, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
-import { eventInvitation, rsvpConfirmationEmail } from "~/lib/event-emails";
-import { cancelEvent, eventHostNames, getEventForViewer, getEventRecord, rsvpMemberIds } from "~/lib/events.server";
-import { emailMembers } from "~/lib/notify.server";
+import { notifyEventChange, sendRsvpConfirmation } from "~/lib/event-notifications.server";
+import { canEditEvent, categoryLabel, eventEndsAt, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
+import { cancelEvent, getEventForViewer, getEventRecord } from "~/lib/events.server";
 import { pick } from "~/lib/pick";
 import { setRsvp } from "~/lib/rsvps.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
@@ -30,7 +29,6 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
     getViewerZone(sql, viewerId, request.headers.get("Cookie")),
   ]);
   if (!view) throw new Response("Not found", { status: 404 });
-  const ended = new Date(view.event.startsAt).getTime() + view.event.durationMinutes * 60_000 < Date.now();
   const forCalendarApps = { ...view.event, startsAt: new Date(view.event.startsAt), updatedAt: new Date(view.event.updatedAt) };
   const origin = new URL(request.url).origin;
   return {
@@ -41,7 +39,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
       ics: `/events/${view.event.id}/calendar.ics`,
     },
     zone: viewerZone.zone,
-    ended,
+    ended: eventEndsAt(forCalendarApps) < new Date(),
     canEdit: canEditEvent(view.access),
     isHost: isEventHost(view.access),
     viewerRsvp: view.access.hasRsvp,
@@ -57,7 +55,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   if (intent === "rsvp") {
     const result = await setRsvp(sql, params.eventId, viewerId, form.get("going") === "1");
     if (!result.ok) return data({ error: result.error }, { status: result.status });
-    if (result.going && result.changed) await sendRsvpConfirmation(context, request, params.eventId);
+    if (result.going && result.changed) await sendRsvpConfirmation({ services, request, viewerId }, params.eventId);
     return { status: result.going ? "You're going." : "RSVP removed." };
   }
 
@@ -69,42 +67,12 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       return data({ error: "Only the event's hosts or an Admin can cancel it." }, { status: 403 });
     }
     if (await cancelEvent(sql, record.id)) {
-      const origin = new URL(request.url).origin;
-      const link = `${origin}/events/${record.id}`;
-      // Reloaded so the invitation's SEQUENCE comes after the cancellation.
-      const cancelled = (await getEventRecord(sql, record.id)) ?? record;
-      const recipients = (await rsvpMemberIds(sql, record.id)).filter((id) => id !== viewerId);
-      await emailMembers(sql, services.sendEmail, recipients, { stream: "outbound", tag: "event-cancelled" }, (recipient) => ({
-        ...eventChangeEmail("cancelled", record, link),
-        attachments: [eventInvitation(cancelled, recipient, "CANCEL", origin)],
-      }));
+      await notifyEventChange({ services, request, viewerId }, record.id, "cancelled");
     }
     return { status: "Event cancelled. Members who RSVP'd have been emailed." };
   }
 
   return data({ error: "Unknown action." }, { status: 400 });
-}
-
-/**
- * Emails the member who just RSVP'd the event's details and a calendar invitation, unless they've
- * turned RSVP confirmations off. A failed send doesn't undo the RSVP.
- */
-async function sendRsvpConfirmation(context: Route.ActionArgs["context"], request: Request, eventId: string) {
-  const { services, sql, viewerId } = signedIn(context);
-  const event = await getEventRecord(sql, eventId);
-  if (!event) return;
-  const [hostNames, { zone }] = await Promise.all([
-    eventHostNames(sql, event),
-    getViewerZone(sql, viewerId, request.headers.get("Cookie")),
-  ]);
-  const origin = new URL(request.url).origin;
-  await emailMembers(
-    sql,
-    services.sendEmail,
-    [viewerId],
-    { stream: "notifications-stream", choice: "rsvp_confirmation", tag: "rsvp-confirmation" },
-    (recipient) => rsvpConfirmationEmail({ event, hostNames, recipient, zone, origin }),
-  );
 }
 
 export default function EventDetailPage({ loaderData, actionData }: Route.ComponentProps) {

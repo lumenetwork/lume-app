@@ -3,18 +3,9 @@ import { data, redirect, useNavigation } from "react-router";
 import { EventForm } from "~/components/event-form";
 import { parseDesireIdList } from "~/lib/desire-wall";
 import { loadPromotableDesires, promoteDesiresToEvent } from "~/lib/desire-wall.server";
-import {
-  canEditEvent,
-  eventChangeEmail,
-  eventToFormFields,
-  formatEventWhen,
-  parseEventForm,
-  scheduleChanged,
-  type EventFormFields,
-} from "~/lib/events";
-import { eventInvitation } from "~/lib/event-emails";
-import { createEvent, getEventRecord, rsvpMemberIds, updateEvent } from "~/lib/events.server";
-import { emailMembers } from "~/lib/notify.server";
+import { notifyDesirePromoted, notifyEventChange } from "~/lib/event-notifications.server";
+import { canEditEvent, type EventFormFields, eventToFormFields, parseEventForm, scheduleChanged } from "~/lib/events";
+import { createEvent, getEventRecord, updateEvent } from "~/lib/events.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { instantToZoned, timeZoneNames } from "~/lib/zoned-time";
 import { addDays } from "~/lib/calendar";
@@ -83,38 +74,18 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     const before = await editableEvent(context, params.eventId);
     await updateEvent(sql, before.id, input);
     if (scheduleChanged(before, input)) {
-      const origin = new URL(request.url).origin;
-      const link = `${origin}/events/${before.id}`;
-      // Reloaded so the invitation carries the new time and a SEQUENCE after the old one's.
-      const after = (await getEventRecord(sql, before.id))!;
-      const recipients = (await rsvpMemberIds(sql, before.id)).filter((id) => id !== viewerId);
-      await emailMembers(sql, services.sendEmail, recipients, { stream: "outbound", tag: "event-rescheduled" }, (recipient) => ({
-        ...eventChangeEmail("rescheduled", { ...input, title: input.title }, link),
-        attachments: [eventInvitation(after, recipient, "REQUEST", origin)],
-      }));
+      await notifyEventChange({ services, request, viewerId }, before.id, "rescheduled");
     }
     throw redirect(`/events/${before.id}`);
   }
 
   // Only desires still open or scheduled can seed an event.
   const promotable = await loadPromotableDesires(sql, input.originDesireIds);
-  const eventId = await createEvent(sql, viewerId, { ...input, originDesireIds: promotable.map((d) => d.id) });
-  const promoted = await promoteDesiresToEvent(sql, promotable.map((d) => d.id), eventId);
-  if (promoted.memberIds.length) {
-    const link = new URL(`/events/${eventId}`, request.url).toString();
-    const when = formatEventWhen(input, input.timezone);
-    await emailMembers(
-      sql,
-      services.sendEmail,
-      promoted.memberIds.filter((id) => id !== viewerId),
-      { stream: "notifications-stream", choice: "desire_promoted", tag: "desire-promoted" },
-      () => ({
-        subject: `A desire you shared is happening: ${input.title}`,
-        textBody: `A Lume member is hosting "${input.title}" (${when}), growing out of a desire you posted or +1'd: ${promoted.titles.map((t) => `"${t}"`).join(", ")}.\n\nRSVP here:\n${link}\n\nYou can turn these emails off in My settings.\n`,
-      }),
-    );
-  }
-  throw redirect(`/events/${eventId}`);
+  const originDesireIds = promotable.map((desire) => desire.id);
+  const id = await createEvent(sql, viewerId, { ...input, originDesireIds });
+  const promoted = await promoteDesiresToEvent(sql, originDesireIds, id);
+  await notifyDesirePromoted({ services, request, viewerId }, { ...input, id }, promoted);
+  throw redirect(`/events/${id}`);
 }
 
 export default function EventEditPage({ loaderData, actionData }: Route.ComponentProps) {
