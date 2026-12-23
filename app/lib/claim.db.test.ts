@@ -1,27 +1,16 @@
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
 import { getActivityHistory, getActivityHistorySummary } from "./activity-history.server";
 import type { AuthEvent } from "./auth-events.server";
 import { claimArchiveForUser, getSignUpDraft, resolvePostSignIn } from "./auth.server";
 import type { Db } from "./db.server";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "./profiles.server";
-import { connectTestDb, testDbReachable } from "./test-db";
-
-const describeDb = (await testDbReachable()) ? describe : describe.skip;
+import { addAuthUser, addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("claiming an archive record at sign-in, against Postgres", () => {
   const { inRolledBackTransaction } = connectTestDb();
   const email = "returning-member@example.org";
   const longBio = `Long-time practitioner. ${"x".repeat(300)}`;
-
-  async function authUser(tx: Db, address = email) {
-    const [user] = await tx<{ id: string }[]>`
-      insert into auth.users (id, email, aud, role)
-      values (gen_random_uuid(), ${address}, 'authenticated', 'authenticated')
-      returning id
-    `;
-    return user!.id;
-  }
 
   async function archive(tx: Db) {
     const [row] = await tx<{ id: string }[]>`
@@ -40,7 +29,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
   test("sign-in claims the record, prefills the profile, and goes on to the welcome steps", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const userId = await authUser(tx);
+      const userId = await addAuthUser(tx, email);
       const archiveId = await archive(tx);
       const events: AuthEvent[] = [];
 
@@ -79,7 +68,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
   test("a pending applicant keeps what they wrote, and their application is approved", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const userId = await authUser(tx);
+      const userId = await addAuthUser(tx, email);
       await archive(tx);
       await tx`
         insert into public.profiles (id, email, first_name, last_name, display_name, introduction, status)
@@ -101,7 +90,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
   test("what a returning member wrote on /sign-up awaits the welcome steps, not the profile or an application", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const userId = await authUser(tx);
+      const userId = await addAuthUser(tx, email);
       await archive(tx);
       // The form takes any email, so the draft could be someone else's: claiming leaves it alone.
       await tx`
@@ -142,7 +131,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
   test("the old organization is offered until the member adds it, reusing an organization of that name", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const userId = await authUser(tx);
+      const userId = await addAuthUser(tx, email);
       await archive(tx);
       await tx`
         insert into public.organizations (slug, name) values ('integral-institute-test', 'integral institute')
@@ -165,7 +154,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
   test("the old organization isn't offered once the welcome profile step is done", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const userId = await authUser(tx);
+      const userId = await addAuthUser(tx, email);
       await archive(tx);
       await claimArchiveForUser(tx, { userId, email });
       await tx`update public.profiles set profile_completed_at = now() where id = ${userId}`;
@@ -175,7 +164,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
   test("nothing is claimed without a matching record or for a deactivated account", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const userId = await authUser(tx);
+      const userId = await addAuthUser(tx, email);
       expect(await claimArchiveForUser(tx, { userId, email })).toEqual({ claimed: false });
 
       const archiveId = await archive(tx);
@@ -188,17 +177,16 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
 
   test("an email Lume doesn't know goes to /unrecognized-email", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const userId = await authUser(tx, "stranger@example.org");
+      const userId = await addAuthUser(tx, "stranger@example.org");
       expect(await resolvePostSignIn(tx, { id: userId, email: "stranger@example.org" })).toBe("/unrecognized-email");
     });
   });
 
   test("the claimed member's history counts and lists what came over", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const userId = await authUser(tx);
+      const userId = await addAuthUser(tx, email);
       const archiveId = await archive(tx);
-      const peer = await authUser(tx, "peer@example.org");
-      await tx`insert into public.profiles (id, email, display_name, status) values (${peer}, 'peer@example.org', 'Pat Peer', 'active')`;
+      const peer = await addMember(tx, "peer@example.org", { displayName: "Pat Peer" });
       const [thread] = await tx<{ id: string }[]>`
         insert into public.legacy_forum_threads (legacy_id, title, slug, author_archive_id)
         values ('t-claim-test', 'On growing edges', 'on-growing-edges', ${archiveId})

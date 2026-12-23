@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 
 import { authErrorDetail, authEventRecorder, listAuthEvents } from "./auth-events.server";
-import { connectTestDb, testDbReachable } from "./test-db";
+import { addMember, connectTestDb, describeDb } from "./test-db";
 
 describe("authErrorDetail", () => {
   test("prefers Supabase's error code, then its status", () => {
@@ -11,8 +11,6 @@ describe("authErrorDetail", () => {
     expect(authErrorDetail(null)).toBeNull();
   });
 });
-
-const describeDb = (await testDbReachable()) ? describe : describe.skip;
 
 describeDb("recording auth events against Postgres", () => {
   const { inRolledBackTransaction } = connectTestDb();
@@ -46,21 +44,13 @@ describeDb("recording auth events against Postgres", () => {
   test("lists events newest first, a page at a time, naming the member", async () => {
     await inRolledBackTransaction(async (tx) => {
       const email = "listed-member@example.org";
-      const [user] = await tx<{ id: string }[]>`
-        insert into auth.users (id, email, aud, role)
-        values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated')
-        returning id
-      `;
-      await tx`
-        insert into public.profiles (id, email, display_name, status)
-        values (${user!.id}, ${email}, 'Lee Listed', 'active')
-      `;
+      const memberId = await addMember(tx, email, { displayName: "Lee Listed" });
       // Dated ahead of anything else in the table, so they're its newest three.
       await tx`
         insert into public.auth_events (kind, method, outcome, email, user_id, detail, created_at)
         values
           ('link_requested', null, 'succeeded', ${email}, null, null, now() + interval '3 hours'),
-          ('sign_in', 'email_code', 'succeeded', ${email}, ${user!.id}, null, now() + interval '2 hours'),
+          ('sign_in', 'email_code', 'succeeded', ${email}, ${memberId}, null, now() + interval '2 hours'),
           ('sign_in', 'email_link', 'failed', null, null, 'otp_expired', now() + interval '1 hour')
       `;
 
@@ -71,7 +61,7 @@ describeDb("recording auth events against Postgres", () => {
         ["sign_in", "email_code", "succeeded"],
       ]);
       expect(first.events[0]!.member).toBeNull();
-      expect(first.events[1]!.member).toEqual({ id: user!.id, displayName: "Lee Listed", active: true });
+      expect(first.events[1]!.member).toEqual({ id: memberId, displayName: "Lee Listed", active: true });
 
       const second = await listAuthEvents(tx, 2, {}, 2);
       expect(second.events[0]).toMatchObject({ kind: "sign_in", outcome: "failed", email: null, detail: "otp_expired" });

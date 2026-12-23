@@ -1,9 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
 import { hasConnectedAlumni } from "./directory.server";
-import { connectTestDb, testDbReachable } from "./test-db";
-
-const describeDb = (await testDbReachable()) ? describe : describe.skip;
+import { addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("the Network Map's Alumni layer, against Postgres", () => {
   const { inRolledBackTransaction } = connectTestDb();
@@ -19,20 +17,15 @@ describeDb("the Network Map's Alumni layer, against Postgres", () => {
         values ('alumni-layer-test', 'alumni-layer@example.org', 'Ada Archive')
         returning id
       `;
-      const [peer] = await tx<{ id: string }[]>`
-        insert into auth.users (id, email, aud, role)
-        values (gen_random_uuid(), 'alumni-peer@example.org', 'authenticated', 'authenticated')
-        returning id
-      `;
-      await tx`insert into public.profiles (id, email, display_name, status) values (${peer!.id}, 'alumni-peer@example.org', 'Pat Peer', 'active')`;
+      const peer = await addMember(tx, "alumni-peer@example.org");
       await tx`
         insert into public.connections (source_archive_id, target_profile_id, strength, reason)
-        values (${archive!.id}, ${peer!.id}, 2, 'Old friends')
+        values (${archive!.id}, ${peer}, 2, 'Old friends')
       `;
       expect(await hasConnectedAlumni(tx)).toBe(true);
 
       // A claimed record is a member now, not alumni.
-      await tx`update public.user_archive set claimed_by_user_id = ${peer!.id} where id = ${archive!.id}`;
+      await tx`update public.user_archive set claimed_by_user_id = ${peer} where id = ${archive!.id}`;
       expect(await hasConnectedAlumni(tx)).toBe(false);
     });
   });

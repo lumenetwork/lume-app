@@ -1,26 +1,14 @@
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
 import type { Db } from "./db.server";
 import { listActiveMembersAdminStatus, listRecentRoleChanges, setAdminRole } from "./roles.server";
-import { connectTestDb, testDbReachable } from "./test-db";
-
-const describeDb = (await testDbReachable()) ? describe : describe.skip;
+import { addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("granting and removing Admin against Postgres", () => {
   const { inRolledBackTransaction } = connectTestDb();
 
-  async function member(tx: Db, email: string, status: "active" | "pending" = "active") {
-    const [user] = await tx<{ id: string }[]>`
-      insert into auth.users (id, email, aud, role)
-      values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated')
-      returning id
-    `;
-    await tx`
-      insert into public.profiles (id, email, display_name, status)
-      values (${user!.id}, ${email}, ${email.split("@")[0]!}, ${status})
-    `;
-    return user!.id;
-  }
+  const member = (tx: Db, email: string, status: "active" | "pending" = "active") =>
+    addMember(tx, email, { displayName: email.split("@")[0], status });
 
   // Other admins may exist in the local database; these tests count only their own members.
   const adminsAmong = async (tx: Db, ids: string[]) =>
