@@ -17,6 +17,7 @@ test("the application says why it refused each field, and keeps what was typed",
     fields: { firstName: "Ada", introduction: "Hello there" },
   });
   for (const name of names) expect(html).toContain(`Problem with ${name}.`);
+  expect(html.match(/aria-describedby="/g)).toHaveLength(names.length);
   expect(html).toContain('value="Ada"');
   expect(html).toContain("Hello there");
 });

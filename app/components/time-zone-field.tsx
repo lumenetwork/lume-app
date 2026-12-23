@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 
+import type { ControlProps } from "~/components/form-fields";
 import {
   buildTimeZoneOptions,
   currentZoneName,
@@ -20,12 +21,8 @@ export function TimeZoneField({
   defaultValue,
   className = "",
   "aria-invalid": invalid,
-}: {
-  id?: string;
-  defaultValue: string;
-  className?: string;
-  "aria-invalid"?: true;
-}) {
+  "aria-describedby": describedBy,
+}: Partial<ControlProps> & { defaultValue: string; className?: string }) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   // Built on first use, in the browser: computing every zone's offset is wasted work on the server.
@@ -98,6 +95,7 @@ export function TimeZoneField({
         name="timeZone"
         required
         aria-invalid={invalid}
+        aria-describedby={describedBy}
         value={value}
         onChange={(event) => {
           // Valid while typing, so a validation message already showing goes away.

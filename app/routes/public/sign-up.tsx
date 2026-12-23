@@ -3,7 +3,7 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import { AccountBox, AccountPage } from "~/components/account-page";
 import { EmailCodeStep } from "~/components/email-code-step";
-import { CountryOptions } from "~/components/form-fields";
+import { type ControlProps, CountryOptions } from "~/components/form-fields";
 import { SiteFieldError, SiteFormError } from "~/components/messages";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 import { servicesContext, type RequestServices } from "~/context";
@@ -100,17 +100,18 @@ function Field({
   label: string;
   required?: boolean;
   error?: string;
-  children: (control: { id: string; required: boolean; "aria-invalid"?: true }) => React.ReactNode;
+  children: (control: ControlProps & { required: boolean }) => React.ReactNode;
 }) {
   const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-[15px] font-bold text-muted">
         {label}
         {required && <span className="text-red-600"> *</span>}
       </label>
-      {children({ id, required, "aria-invalid": error ? true : undefined })}
-      <SiteFieldError>{error}</SiteFieldError>
+      {children({ id, required, "aria-invalid": error ? true : undefined, "aria-describedby": error && errorId })}
+      <SiteFieldError id={errorId}>{error}</SiteFieldError>
     </div>
   );
 }

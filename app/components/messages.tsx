@@ -1,12 +1,12 @@
 /** Messages about how something went. Each shows nothing when there's nothing to say. */
 
-type MessageProps = { children?: React.ReactNode; className?: string };
+type MessageProps = { children?: React.ReactNode; className?: string; id?: string };
 
 /** What went wrong, as a line of text. A span, so it can sit inside a field's label. */
-export function FieldError({ children, className = "" }: MessageProps) {
+export function FieldError({ children, className = "", id }: MessageProps) {
   if (!children) return null;
   return (
-    <span role="alert" className={`field-error block ${className}`}>
+    <span id={id} role="alert" className={`field-error block ${className}`}>
       {children}
     </span>
   );
@@ -43,7 +43,7 @@ export function SiteFormError({ children, className = "" }: MessageProps) {
 }
 
 /** What's wrong with a field on the public website, under it. */
-export function SiteFieldError({ children, id }: { children?: React.ReactNode; id?: string }) {
+export function SiteFieldError({ children, id }: Omit<MessageProps, "className">) {
   if (!children) return null;
   return (
     <p id={id} role="alert" className="mt-1 text-sm text-red-700">

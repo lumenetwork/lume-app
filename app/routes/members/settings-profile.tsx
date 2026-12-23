@@ -264,8 +264,14 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
               <label htmlFor="profile-time-zone" className={FIELD_LABEL}>
                 Time Zone *
               </label>
-              <TimeZoneField id="profile-time-zone" defaultValue={profile.timeZone} className="field mt-1" />
-              <FieldError>{profileErrors?.timeZone}</FieldError>
+              <TimeZoneField
+                id="profile-time-zone"
+                defaultValue={profile.timeZone}
+                className="field mt-1"
+                aria-invalid={profileErrors?.timeZone ? true : undefined}
+                aria-describedby={profileErrors?.timeZone && "profile-time-zone-error"}
+              />
+              <FieldError id="profile-time-zone-error">{profileErrors?.timeZone}</FieldError>
             </div>
           </div>
 

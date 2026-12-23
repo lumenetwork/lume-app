@@ -18,5 +18,6 @@ test("the welcome profile step says why it refused each field", () => {
   const fields = ["firstName", "lastName", "location", "countryCode", "timeZone"];
   const html = render({ errors: Object.fromEntries(fields.map((f) => [f, `Problem with ${f}.`])) });
   for (const field of fields) expect(html).toContain(`Problem with ${field}.`);
+  expect(html.match(/aria-describedby="/g)).toHaveLength(fields.length);
   expect(render()).not.toContain('role="alert"');
 });

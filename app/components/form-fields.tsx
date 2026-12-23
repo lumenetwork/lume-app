@@ -11,6 +11,9 @@ type LabelledProps = { label: React.ReactNode; error?: string; className?: strin
 
 const invalid = (error: string | undefined) => (error ? true : undefined);
 
+/** What ties a control to its label and to the message saying what's wrong with it. */
+export type ControlProps = { id: string; "aria-invalid"?: true; "aria-describedby"?: string };
+
 export function TextField({ label, error, className = "", ...input }: LabelledProps & React.ComponentProps<"input">) {
   return (
     <label className={FIELD_LABEL}>
@@ -52,16 +55,17 @@ export function Labelled({
 }: {
   label: React.ReactNode;
   error?: string;
-  children: (control: { id: string; "aria-invalid"?: true }) => React.ReactNode;
+  children: (control: ControlProps) => React.ReactNode;
 }) {
   const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div>
       <label htmlFor={id} className="field-label">
         {label}
       </label>
-      {children({ id, "aria-invalid": invalid(error) })}
-      <FieldError>{error}</FieldError>
+      {children({ id, "aria-invalid": invalid(error), "aria-describedby": error && errorId })}
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }
