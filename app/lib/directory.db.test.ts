@@ -98,6 +98,10 @@ describeDb("logging a connection, against Postgres", () => {
     await inRolledBackTransaction(async (tx) => {
       const viewer = await addMember(tx, "conn-viewer@example.org");
       const peer = await addMember(tx, "conn-peer@example.org");
+      const other = await addMember(tx, "conn-other@example.org");
+      const withOthers = { strength: 1, reason: "Pod" };
+      await saveMemberConnection(tx, viewer, other, withOthers);
+      await saveMemberConnection(tx, other, peer, withOthers);
       const mine = async () => (await loadDirectoryData(tx, viewer)).viewerConnections[peer];
 
       expect(await saveMemberConnection(tx, viewer, peer, { strength: 2, reason: "Met at a Salon" })).toBe(true);
@@ -108,6 +112,9 @@ describeDb("logging a connection, against Postgres", () => {
       await deleteMemberConnection(tx, viewer, peer);
       expect(await mine()).toBeUndefined();
       expect((await loadDirectoryData(tx, viewer)).incomingConnections[peer]).toEqual({ strength: 1, reason: "Barely" });
+
+      expect((await loadDirectoryData(tx, viewer)).viewerConnections).toEqual({ [other]: withOthers });
+      expect((await loadDirectoryData(tx, other)).viewerConnections).toEqual({ [peer]: withOthers });
     });
   });
 
