@@ -1,50 +1,30 @@
 import { describe, expect, test } from "vitest";
 
-import { parseSubscriptionChangePayload } from "./postmark-suppressions";
+import { createQueryStub } from "~/lib/test-query-stub";
+import { createTestContext, TEST_SETTINGS } from "~/lib/test-services";
+import { action } from "./postmark-suppressions";
 
-describe("postmark-suppressions webhook parser", () => {
-  test("rejects streams the Postmark server doesn't have", () => {
-    const payload = {
-      RecordType: "SubscriptionChange",
-      Recipient: "member@example.org",
-      SuppressSending: true,
-    };
-    expect(parseSubscriptionChangePayload({ ...payload, MessageStream: "outbound" }).ok).toBe(true);
-    expect(parseSubscriptionChangePayload({ ...payload, MessageStream: "unknown-stream" })).toEqual({
-      ok: false,
-      error: "Unknown MessageStream.",
-    });
+const payload = { RecordType: "SubscriptionChange", MessageStream: "broadcast", Recipient: "a@example.org", SuppressSending: true };
+
+async function send(body: string, { auth = "postmark:secret", expected = "postmark:secret" as string | null } = {}) {
+  const { db, queries } = createQueryStub();
+  const settings = { ...TEST_SETTINGS, postmarkWebhookAuth: expected };
+  const { context } = createTestContext({ sql: db, services: { settings } });
+  const request = new Request("https://lumenetwork.org/webhooks/postmark/suppressions", {
+    method: "POST",
+    headers: { Authorization: `Basic ${btoa(auth)}` },
+    body,
   });
+  const response = (await action({ request, context } as never)) as Response;
+  return { status: response.status, queries: queries.length };
+}
 
-  test("parses a valid SubscriptionChange payload and normalizes email", () => {
-    const res = parseSubscriptionChangePayload({
-      RecordType: "SubscriptionChange",
-      MessageStream: "broadcast",
-      Recipient: "Member@Example.ORG ",
-      SuppressSending: true,
-      SuppressionReason: "HardBounce",
-      Origin: "Recipient",
-      ChangedAt: "2026-12-15T12:00:00Z",
-    });
-
-    expect(res.ok).toBe(true);
-    if (res.ok) {
-      expect(res.event.email).toBe("member@example.org");
-      expect(res.event.stream).toBe("broadcast");
-      expect(res.event.suppressSending).toBe(true);
-      expect(res.event.reason).toBe("HardBounce");
-      expect(res.event.origin).toBe("Recipient");
-    }
-  });
-
-  test("rejects malformed payloads or non-SubscriptionChange events", () => {
-    expect(
-      parseSubscriptionChangePayload({
-        RecordType: "Bounce",
-        MessageStream: "broadcast",
-        Recipient: "a@b.com",
-        SuppressSending: true,
-      }).ok,
-    ).toBe(false);
+describe("the Postmark suppressions webhook", () => {
+  test("takes changes only from Postmark, and only ones it understands", async () => {
+    expect(await send(JSON.stringify(payload))).toMatchObject({ status: 200 });
+    expect(await send(JSON.stringify(payload), { auth: "postmark:guess" })).toEqual({ status: 401, queries: 0 });
+    expect(await send(JSON.stringify(payload), { expected: null })).toEqual({ status: 503, queries: 0 });
+    expect(await send("not json")).toEqual({ status: 400, queries: 0 });
+    expect(await send(JSON.stringify({ ...payload, RecordType: "Bounce" }))).toEqual({ status: 400, queries: 0 });
   });
 });

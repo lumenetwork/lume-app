@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 
-import { DEFAULT_EMAIL_CHOICES, type EmailChoice, type PostmarkStream } from "../../lib/email-choices";
-import { deliverableRecipients } from "../../lib/notify.server";
-import { addMember, connectTestDb, describeDb } from "../../lib/test-db";
-import { applySuppressionEvent } from "./postmark-suppressions";
+import { DEFAULT_EMAIL_CHOICES, type EmailChoice, type PostmarkStream } from "./email-choices";
+import { deliverableRecipients } from "./notify.server";
+import { addMember, connectTestDb, describeDb } from "./test-db";
+import { applySuppressionEvent } from "./email-suppressions.server";
 
 describeDb("Postmark's suppressions, against Postgres", () => {
   const { inRolledBackTransaction } = connectTestDb();

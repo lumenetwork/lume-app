@@ -7,6 +7,15 @@ import { VISITOR_ACCESS } from "./viewer-access.server";
 
 export const ACTIVE_MEMBER: ViewerAccess = { ...VISITOR_ACCESS, status: "active", nextWelcomePath: "/dashboard" };
 
+export const TEST_SETTINGS: RequestServices["settings"] = {
+  googleSignInEnabled: false,
+  turnstileSiteKey: null,
+  emailFrom: "admin@example.org",
+  contactEmail: "contact@example.org",
+  postmarkWebhookAuth: null,
+  postmarkConfigured: true,
+};
+
 /**
  * A route's context for tests that call its loader, action or middleware directly: signed out unless
  * `viewerId` is given, and recording the email it sends instead of sending it. `services` overrides
@@ -41,14 +50,7 @@ export function createTestContext({
     },
     recordAuthEvent: async () => {},
     verifyTurnstile: async () => ({ ok: true }),
-    settings: {
-      googleSignInEnabled: false,
-      turnstileSiteKey: null,
-      emailFrom: "admin@example.org",
-      contactEmail: "contact@example.org",
-      postmarkWebhookAuth: null,
-      postmarkConfigured: true,
-    },
+    settings: TEST_SETTINGS,
     get media() {
       return missing("media")();
     },
