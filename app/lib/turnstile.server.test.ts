@@ -98,7 +98,8 @@ describe("verifyTurnstileSubmission", () => {
     });
   });
 
-  test("asks the visitor to try again when Cloudflare can't be reached", async () => {
+  test("asks the visitor to try again when Cloudflare can't be reached, and logs why", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const offline = (async () => {
       throw new TypeError("Network connection lost.");
     }) as typeof fetch;
@@ -116,6 +117,11 @@ describe("verifyTurnstileSubmission", () => {
       status: 502,
       error: "Verification service is temporarily unavailable. Please try again.",
     });
+    expect(logged).toHaveBeenCalledWith({
+      turnstile: "unreachable",
+      error: expect.objectContaining({ message: "Network connection lost." }),
+    });
+    logged.mockRestore();
   });
 
   test("rejects a token earned on another hostname, such as localhost", async () => {

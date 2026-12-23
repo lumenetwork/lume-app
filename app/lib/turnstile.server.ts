@@ -3,6 +3,7 @@
  * Fails closed whenever Turnstile keys are missing, except when Cloudflare's documented
  * always-pass test secret is configured for offline local previews and tests.
  */
+import { describeError } from "~/lib/log-error";
 
 export const TEST_TURNSTILE_SITE_KEY = "1x00000000000000000000AA";
 export const TEST_TURNSTILE_SECRET = "1x0000000000000000000000000000000AA";
@@ -49,7 +50,8 @@ async function siteverify(fields: Record<string, string>, fetchFn: typeof fetch)
       body: new URLSearchParams(fields),
     });
     return res.ok ? ((await res.json()) as SiteverifyResponse) : null;
-  } catch {
+  } catch (error) {
+    console.error({ turnstile: "unreachable", error: describeError(error) });
     return null;
   }
 }
