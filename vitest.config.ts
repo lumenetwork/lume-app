@@ -15,7 +15,7 @@ export default defineConfig({
     // mostly covered by the e2e suite, which this doesn't measure.
     coverage: {
       include: ["app/**/*.{ts,tsx}", "workers/**/*.ts"],
-      exclude: ["**/*.test.*", "app/lib/test-*.ts"],
+      exclude: ["**/*.test.*", "app/lib/test-*.{ts,tsx}"],
       reporter: ["text"],
     },
   },

@@ -21,14 +21,14 @@ export function SignInForm({
   turnstileSiteKey: string | null;
   /** What `signInFormAction` last answered. */
   answer: { error?: string | null; sentTo?: string | null; sendId?: string } | undefined;
-  /** Why a sign-in link brought the member here. */
+  /** Why a sign-in link brought the member here, shown until they use the form. */
   linkError?: string | null;
   defaultEmail?: string;
   submitLabel?: string;
 }) {
   const busy = useNavigation().state !== "idle";
   const { sentTo, sendId } = answer ?? {};
-  const error = answer?.error ?? linkError;
+  const error = answer ? answer.error : linkError;
 
   // The code step stays up through a wrong code or a failed resend, which return no `sendId`;
   // each email sent shows it again, for the address it went to.
