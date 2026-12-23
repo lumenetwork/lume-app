@@ -1,31 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import type { Db } from "./db.server";
 import { getMemberProfileView } from "./profiles.server";
 import { applyAdminSurveyMutation } from "./survey.server";
-
-function createQueryStub(responses: unknown[][] = []) {
-  const queries: { sql: string; values: unknown[] }[] = [];
-  let idx = 0;
-
-  const tag = (strings: TemplateStringsArray, ...values: unknown[]) => {
-    queries.push({ sql: strings.join("?").replace(/\s+/g, " ").trim(), values });
-    const result = responses[idx] ?? [];
-    idx++;
-    return Promise.resolve(result);
-  };
-
-  const db = new Proxy(tag, {
-    get(target, prop) {
-      if (prop === "begin") {
-        return async (work: (tx: Db) => Promise<unknown>) => work(db as unknown as Db);
-      }
-      return Reflect.get(target, prop);
-    },
-  }) as unknown as Db;
-
-  return { db, queries };
-}
+import { createQueryStub } from "./test-query-stub";
 
 describe("getMemberProfileView privacy boundary (PRO-1, PRO-5)", () => {
   test("never queries private_member_addresses, respects show_email, and filters empty survey sections", async () => {

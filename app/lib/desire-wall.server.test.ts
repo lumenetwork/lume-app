@@ -1,18 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import type { Db } from "./db.server";
 import { applyDesireWallMutation, loadDesireWall } from "./desire-wall.server";
-
-/** A stand-in for the `sql` tag that records each query and answers from `responses` in order. */
-function createQueryStub(responses: unknown[][] = []) {
-  const queries: { sql: string; values: unknown[] }[] = [];
-  let idx = 0;
-  const tag = (strings: TemplateStringsArray, ...values: unknown[]) => {
-    queries.push({ sql: strings.join("?").replace(/\s+/g, " ").trim(), values });
-    return Promise.resolve(responses[idx++] ?? []);
-  };
-  return { db: tag as unknown as Db, queries };
-}
+import { createQueryStub } from "./test-query-stub";
 
 const AUTHOR = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";

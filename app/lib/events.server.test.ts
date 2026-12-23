@@ -1,18 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import type { Db } from "./db.server";
 import { getEventForViewer, listCalendarEvents, listFeedEvents } from "./events.server";
 import { setRsvp } from "./rsvps.server";
-
-function createQueryStub(responses: unknown[][] = []) {
-  const queries: { sql: string; values: unknown[] }[] = [];
-  let idx = 0;
-  const tag = (strings: TemplateStringsArray, ...values: unknown[]) => {
-    queries.push({ sql: strings.join("?").replace(/\s+/g, " ").trim(), values });
-    return Promise.resolve(responses[idx++] ?? []);
-  };
-  return { db: tag as unknown as Db, queries };
-}
+import { createQueryStub } from "./test-query-stub";
 
 const HOST = "11111111-1111-4111-8111-111111111111";
 const MEMBER = "33333333-3333-4333-8333-333333333333";
