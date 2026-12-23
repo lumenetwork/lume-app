@@ -4,7 +4,6 @@ import {
   OTHER_OPTION_SENTINEL,
   parseAdminSurveyMutation,
   parseSurveyAnswersFromFormData,
-  remapRenamedOptionInValues,
   type SurveyQuestionItem,
 } from "./survey";
 
@@ -102,14 +101,6 @@ describe("parseSurveyAnswersFromFormData", () => {
   });
 });
 
-describe("remapRenamedOptionInValues", () => {
-  test("renames matching option labels while preserving order and deduplicating", () => {
-    expect(
-      remapRenamedOptionInValues(["Sociocracy", "Kegan", "Constructive-Developmental"], "kegan", "Constructive-Developmental"),
-    ).toEqual(["Sociocracy", "Constructive-Developmental"]);
-  });
-});
-
 describe("parseAdminSurveyMutation", () => {
   test("parses admin question and option mutations", () => {
     const form = new FormData();
@@ -125,5 +116,19 @@ describe("parseAdminSurveyMutation", () => {
         label: "Updated Label",
       },
     });
+  });
+
+  test.each([
+    [{ surveyAction: "add_question", label: "New?", kind: "essay" }, "Choose a valid question type."],
+    [{ surveyAction: "add_question", label: "N", kind: "short_text" }, "Question label must be between 2 and 160 characters."],
+    [{ surveyAction: "update_question", label: "New?", questionId: "1" }, "Unknown survey question."],
+    [{ surveyAction: "move_question", questionId: SAMPLE_QUESTIONS[0]!.id, direction: "left" }, "Invalid question reorder request."],
+    [{ surveyAction: "add_option", questionId: SAMPLE_QUESTIONS[0]!.id, label: " " }, "Option label must be 1 to 100 characters."],
+    [{ surveyAction: "toggle_option_hidden", optionId: "" }, "Unknown survey option."],
+    [{ surveyAction: "delete_everything" }, "Unknown survey action."],
+  ])("refuses %o", (fields, error) => {
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) form.set(name, value);
+    expect(parseAdminSurveyMutation(form)).toEqual({ ok: false, error });
   });
 });

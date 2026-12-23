@@ -115,31 +115,6 @@ export function parseSurveyAnswersFromFormData(
   return { ok: true, answers };
 }
 
-/**
- * Remaps `oldLabel` to `newLabel` inside stored `selected_values` arrays, preserving order
- * and removing duplicates when both were present.
- */
-export function remapRenamedOptionInValues(
-  values: readonly string[],
-  oldLabel: string,
-  newLabel: string,
-): string[] {
-  const oldLower = oldLabel.trim().toLowerCase();
-  const nextTrimmed = newLabel.trim();
-  const out: string[] = [];
-  const seen = new Set<string>();
-
-  for (const raw of values) {
-    const mapped = raw.trim().toLowerCase() === oldLower ? nextTrimmed : raw;
-    if (!mapped) continue;
-    const key = mapped.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(mapped);
-  }
-  return out;
-}
-
 export type AdminSurveyMutation =
   | {
       action: "add_question";
@@ -181,99 +156,58 @@ export type AdminSurveyMutation =
       hidden: boolean;
     };
 
+const QUESTION_KINDS: readonly SurveyQuestionKind[] = ["single_select", "multi_select", "short_text", "long_text"];
+
+/** Parses one of the survey builder's forms, by its `surveyAction`. */
 export function parseAdminSurveyMutation(
   form: FormData,
 ): { ok: true; mutation: AdminSurveyMutation } | { ok: false; error: string } {
+  const accept = (mutation: AdminSurveyMutation) => ({ ok: true as const, mutation });
+  const refuse = (error: string) => ({ ok: false as const, error });
+
+  const questionId = readText(form, "questionId");
+  const optionId = readText(form, "optionId");
+  const label = readText(form, "label");
+  const wording = {
+    label,
+    helpText: readText(form, "helpText").slice(0, 300),
+    placeholder: readText(form, "placeholder").slice(0, 160),
+    allowOther: isChecked(form, "allowOther"),
+    required: isChecked(form, "required"),
+  };
+  const goodQuestionLabel = label.length >= 2 && label.length <= 160;
+  const goodOptionLabel = label.length >= 1 && label.length <= 100;
+
   const action = readText(form, "surveyAction");
-
-  if (action === "add_question") {
-    const label = readText(form, "label");
-    const kind = readText(form, "kind") as SurveyQuestionKind;
-    if (label.length < 2 || label.length > 160) {
-      return { ok: false, error: "Question label must be between 2 and 160 characters." };
+  switch (action) {
+    case "add_question": {
+      const kind = QUESTION_KINDS.find((known) => known === readText(form, "kind"));
+      if (!goodQuestionLabel) return refuse("Question label must be between 2 and 160 characters.");
+      return kind ? accept({ action, kind, ...wording }) : refuse("Choose a valid question type.");
     }
-    if (!["single_select", "multi_select", "short_text", "long_text"].includes(kind)) {
-      return { ok: false, error: "Choose a valid question type." };
+    case "update_question":
+      if (!isUuid(questionId)) return refuse("Unknown survey question.");
+      if (!goodQuestionLabel) return refuse("Question label must be between 2 and 160 characters.");
+      return accept({ action, questionId, ...wording, hidden: isChecked(form, "hidden") });
+    case "move_question": {
+      const direction = readText(form, "direction");
+      return isUuid(questionId) && (direction === "up" || direction === "down")
+        ? accept({ action, questionId, direction })
+        : refuse("Invalid question reorder request.");
     }
-    return {
-      ok: true,
-      mutation: {
-        action,
-        label,
-        kind,
-        helpText: readText(form, "helpText").slice(0, 300),
-        placeholder: readText(form, "placeholder").slice(0, 160),
-        allowOther: isChecked(form, "allowOther"),
-        required: isChecked(form, "required"),
-      },
-    };
+    case "add_option":
+      if (!isUuid(questionId)) return refuse("Unknown survey question.");
+      return goodOptionLabel ? accept({ action, questionId, label }) : refuse("Option label must be 1 to 100 characters.");
+    case "rename_option":
+      if (!isUuid(optionId)) return refuse("Unknown survey option.");
+      return goodOptionLabel ? accept({ action, optionId, label }) : refuse("Option label must be 1 to 100 characters.");
+    case "toggle_option_hidden":
+      return isUuid(optionId)
+        ? accept({ action, optionId, hidden: readText(form, "hidden") === "1" })
+        : refuse("Unknown survey option.");
+    default:
+      return refuse("Unknown survey action.");
   }
-
-  if (action === "update_question") {
-    const questionId = readText(form, "questionId");
-    const label = readText(form, "label");
-    if (!isUuid(questionId)) return { ok: false, error: "Unknown survey question." };
-    if (label.length < 2 || label.length > 160) {
-      return { ok: false, error: "Question label must be between 2 and 160 characters." };
-    }
-    return {
-      ok: true,
-      mutation: {
-        action,
-        questionId,
-        label,
-        helpText: readText(form, "helpText").slice(0, 300),
-        placeholder: readText(form, "placeholder").slice(0, 160),
-        allowOther: isChecked(form, "allowOther"),
-        required: isChecked(form, "required"),
-        hidden: isChecked(form, "hidden"),
-      },
-    };
-  }
-
-  if (action === "move_question") {
-    const questionId = readText(form, "questionId");
-    const direction = readText(form, "direction");
-    if (!isUuid(questionId) || (direction !== "up" && direction !== "down")) {
-      return { ok: false, error: "Invalid question reorder request." };
-    }
-    return { ok: true, mutation: { action, questionId, direction } };
-  }
-
-  if (action === "add_option") {
-    const questionId = readText(form, "questionId");
-    const label = readText(form, "label");
-    if (!isUuid(questionId)) return { ok: false, error: "Unknown survey question." };
-    if (label.length < 1 || label.length > 100) {
-      return { ok: false, error: "Option label must be 1 to 100 characters." };
-    }
-    return { ok: true, mutation: { action, questionId, label } };
-  }
-
-  if (action === "rename_option") {
-    const optionId = readText(form, "optionId");
-    const label = readText(form, "label");
-    if (!isUuid(optionId)) return { ok: false, error: "Unknown survey option." };
-    if (label.length < 1 || label.length > 100) {
-      return { ok: false, error: "Option label must be 1 to 100 characters." };
-    }
-    return { ok: true, mutation: { action, optionId, label } };
-  }
-
-  if (action === "toggle_option_hidden") {
-    const optionId = readText(form, "optionId");
-    if (!isUuid(optionId)) return { ok: false, error: "Unknown survey option." };
-    return {
-      ok: true,
-      mutation: {
-        action,
-        optionId,
-        hidden: readText(form, "hidden") === "1" || readText(form, "hidden") === "true",
-      },
-    };
-  }
-
-  return { ok: false, error: "Unknown survey action." };
 }
 
 export function slugifyQuestionKey(label: string): string {
