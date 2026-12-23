@@ -316,8 +316,7 @@ export async function resolvePostSignIn(
   const metaLast = typeof meta.family_name === "string" ? meta.family_name.trim() : "";
 
   if (options.inviteCode) {
-    const redeemed = await sql.begin(async (begun) => {
-      const tx = begun as unknown as Db;
+    const redeemed = await sql.begin(async (tx) => {
       const [invite] = await tx<{ id: string; createdBy: string; inviterStrength: number | null }[]>`
         select id, created_by as "createdBy", inviter_strength as "inviterStrength"
         from public.invites
@@ -383,8 +382,7 @@ export async function resolvePostSignIn(
 
   // An active member's draft isn't an application: a returning member's draft only prefills
   // their welcome steps (`getSignUpDraft`).
-  const submittedDraft = existing.status === "active" ? null : await sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
+  const submittedDraft = existing.status === "active" ? null : await sql.begin(async (tx) => {
     const [draft] = await tx<{
       firstName: string;
       lastName: string;
@@ -473,8 +471,7 @@ export async function claimArchiveForUser(
   const email = normalizeEmail(viewer.email);
   if (!email) return { claimed: false };
 
-  return sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
+  return sql.begin<{ claimed: boolean }>(async (tx) => {
     const [archive] = await tx<{
       id: string;
       firstName: string | null;
@@ -570,5 +567,5 @@ export async function claimArchiveForUser(
     `;
     await transferArchiveOwnership(tx, archive.id, viewer.userId);
     return { claimed: true };
-  }) as Promise<{ claimed: boolean }>;
+  });
 }

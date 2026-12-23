@@ -552,13 +552,12 @@ export async function saveMemberConnection(
     return { ok: false, status: 400, error: "Select a connection depth between 1 and 4." };
   }
 
-  return sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
+  return sql.begin<{ ok: true } | { ok: false; status: number; error: string }>(async (tx) => {
     const [target] = await tx<{ id: string }[]>`
       select id from public.profiles where id = ${targetProfileId} and status = 'active' limit 1
     `;
     if (!target) {
-      return { ok: false as const, status: 404, error: "That member could not be found." };
+      return { ok: false, status: 404, error: "That member could not be found." };
     }
 
     const updated = await tx<{ id: string }[]>`
@@ -581,8 +580,8 @@ export async function saveMemberConnection(
       `;
     }
 
-    return { ok: true as const };
-  }) as Promise<{ ok: true } | { ok: false; status: number; error: string }>;
+    return { ok: true };
+  });
 }
 
 export async function deleteMemberConnection(

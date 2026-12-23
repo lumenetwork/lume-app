@@ -114,8 +114,7 @@ export async function createInvite(
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = generateInviteCode();
     try {
-      const created = await sql.begin(async (begun) => {
-        const tx = begun as unknown as Db;
+      const created = await sql.begin(async (tx) => {
         const expiresAt = new Date(Date.now() + INVITE_LIFETIME_DAYS * 86_400_000);
         const [inv] = await tx<{ id: string; code: string; expiresAt: Date }[]>`
           insert into public.invites (code, created_by, note, inviter_strength, expires_at)

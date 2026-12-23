@@ -1,7 +1,7 @@
 /// <reference types="node" />
 // Vitest runs this in Node, which the app's own tsconfig doesn't include.
 import postgres from "postgres";
-import { afterAll, describe, expect } from "vitest";
+import { afterAll, describe } from "vitest";
 
 import type { Db } from "./db.server";
 
@@ -42,16 +42,11 @@ export function connectTestDb() {
    * test that opens its own transaction gets a savepoint, as inside the app's per-request
    * transaction (`asActor`).
    */
-  async function inRolledBackTransaction(work: (tx: Db) => Promise<void>) {
-    const rollback = new Error("rollback");
-    await expect(
-      sql.begin(async (tx) => {
-        const savepoint = (...args: unknown[]) => tx.savepoint(args.at(-1) as (sql: typeof tx) => unknown);
-        const db = new Proxy(tx, { get: (target, key) => (key === "begin" ? savepoint : Reflect.get(target, key)) });
-        await work(db as unknown as Db);
-        throw rollback;
-      }),
-    ).rejects.toBe(rollback);
+  function inRolledBackTransaction(work: (tx: Db) => Promise<void>) {
+    return sql.begin(async (tx) => {
+      await work(tx);
+      await tx.rollback();
+    });
   }
 
   return { sql, inRolledBackTransaction };

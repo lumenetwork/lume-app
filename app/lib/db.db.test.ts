@@ -23,7 +23,7 @@ describeDb("asActor against Postgres", () => {
       const response = await asActor(tx, ACTOR, async (sql) => {
         expect(await sql`select current_setting('app.actor') as actor`).toEqual([{ actor: ACTOR }]);
         await insert(sql, "outer");
-        await sql.begin(async (inner) => void (await insert(inner as unknown as Db, "inner")));
+        await sql.begin(async (inner) => void (await insert(inner, "inner")));
         return new Response("saved");
       });
       expect(await response.text()).toBe("saved");

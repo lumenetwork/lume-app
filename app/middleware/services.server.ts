@@ -62,7 +62,7 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
   }
 
   const nonce = createNonce();
-  let sql: Db | undefined;
+  let sql: ReturnType<typeof createDb> | undefined;
   let tx: Db | undefined;
   const connection = () => (sql ??= createDb(env.HYPERDRIVE.connectionString));
   const db = () => tx ?? connection();

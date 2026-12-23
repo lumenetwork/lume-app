@@ -107,8 +107,7 @@ export async function setUserRoles(
     reason,
   }: { profileId: string; roleKeys: string[]; by: string; reason?: string },
 ): Promise<{ ok: true } | { ok: false; problem: string }> {
-  return sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
+  return sql.begin<{ ok: true } | { ok: false; problem: string }>(async (tx) => {
     const [profile] = await tx<{ status: string }[]>`
       select status
       from public.profiles
@@ -116,7 +115,7 @@ export async function setUserRoles(
       for no key update
     `;
     if (!profile) {
-      return { ok: false as const, problem: "Member profile not found." };
+      return { ok: false, problem: "Member profile not found." };
     }
 
     const allRoles = await tx<{ key: string; name: string }[]>`
@@ -176,6 +175,6 @@ export async function setUserRoles(
       `;
     }
 
-    return { ok: true as const };
-  }) as Promise<{ ok: true } | { ok: false; problem: string }>;
+    return { ok: true };
+  });
 }

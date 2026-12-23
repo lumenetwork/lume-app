@@ -102,8 +102,7 @@ export async function reviewApplication(
   sql: Db,
   input: ReviewInput & { reviewerId: string },
 ): Promise<ReviewResult> {
-  return sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
+  return sql.begin<ReviewResult>(async (tx) => {
     const [app] = await tx<{
       status: string;
       profileId: string;
@@ -123,12 +122,12 @@ export async function reviewApplication(
       where a.id = ${input.applicationId}
       for update
     `;
-    if (!app) return { ok: false as const, problem: "That application no longer exists." };
+    if (!app) return { ok: false, problem: "That application no longer exists." };
     if (app.status !== "pending") {
-      return { ok: false as const, problem: `${app.displayName}'s application was already ${app.status}.` };
+      return { ok: false, problem: `${app.displayName}'s application was already ${app.status}.` };
     }
     if (input.decision === "approved" && app.profileStatus === "deactivated") {
-      return { ok: false as const, problem: `${app.displayName}'s account is deactivated, so it can't be approved.` };
+      return { ok: false, problem: `${app.displayName}'s account is deactivated, so it can't be approved.` };
     }
 
     await tx`
@@ -164,11 +163,11 @@ export async function reviewApplication(
     }
 
     return {
-      ok: true as const,
+      ok: true,
       decision: input.decision,
       applicant: { email: app.email, firstName: app.firstName, displayName: app.displayName },
     };
-  }) as Promise<ReviewResult>;
+  });
 }
 
 /** The viewer's own application status, for `/pending` to tell a declined applicant so. */

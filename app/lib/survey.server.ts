@@ -185,9 +185,7 @@ export async function applyAdminSurveyMutation(
     return { ok: false, status: 403, error: "Only Admins can edit survey questions." };
   }
 
-  return sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
-
+  return sql.begin<AdminSurveyMutationResult>(async (tx) => {
     if (mutation.action === "add_question") {
       const [maxRow] = await tx<{ maxOrder: number | null }[]>`
         select max(sort_order) as "maxOrder" from public.survey_questions
@@ -337,5 +335,5 @@ export async function applyAdminSurveyMutation(
     }
 
     return { ok: false, status: 400, error: "Unsupported survey operation." };
-  }) as Promise<AdminSurveyMutationResult>;
+  });
 }

@@ -112,8 +112,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     }
     const { firstName, lastName, location, countryCode, timeZone } = parsed.value;
     const displayName = `${firstName} ${lastName}`.trim();
-    await sql.begin(async (begun) => {
-      const tx = begun as unknown as typeof sql;
+    await sql.begin(async (tx) => {
       await tx`
         update public.profiles
         set first_name = ${firstName},
@@ -143,8 +142,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     }
     const sql = services.db();
     const email = normalizeEmail(services.viewer!.email);
-    await sql.begin(async (begun) => {
-      const tx = begun as unknown as typeof sql;
+    await sql.begin(async (tx) => {
       await tx`
         update public.profiles
         set short_bio = ${parsed.shortBio},

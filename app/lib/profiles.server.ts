@@ -395,9 +395,7 @@ export async function saveOwnProfileEditorData(
   questions: SurveyQuestionItem[],
   answers: Record<string, SurveyAnswerValue>,
 ): Promise<void> {
-  await sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
-
+  await sql.begin(async (tx) => {
     let verifiedAvatarKey: string | null = null;
     if (profileInput.avatarR2Key && IMAGE_KEY.test(profileInput.avatarR2Key)) {
       const [media] = await tx<{ r2Key: string }[]>`
