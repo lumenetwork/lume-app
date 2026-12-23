@@ -37,12 +37,17 @@ describe("contactEmail", () => {
     const email = contactEmail(contact, "team@example.org");
     expect(email).toMatchObject({
       to: "team@example.org",
-      replyTo: "Ada Rivera <ada@example.org>",
+      replyTo: '"Ada Rivera" <ada@example.org>',
       subject: "Lume contact from Ada Rivera",
       stream: "outbound",
       tag: "contact-form",
     });
     expect(email.textBody).toBe("Name: Ada Rivera\nEmail: ada@example.org\n\nHello there, a question about Lume.");
+  });
+
+  test("quotes the sender's name, so a comma in it doesn't start another address", () => {
+    const { replyTo } = contactEmail({ ...contact, lastName: 'O"Neil, PhD' }, "team@example.org");
+    expect(replyTo).toBe('"Ada ONeil, PhD" <ada@example.org>');
   });
 
   test("includes the phone number only when given", () => {

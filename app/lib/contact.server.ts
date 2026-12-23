@@ -10,7 +10,8 @@ export function contactEmail(contact: ContactMessage, to: string): Omit<Postmark
   const name = `${contact.firstName} ${contact.lastName}`;
   return {
     to,
-    replyTo: `${name} <${contact.email}>`,
+    // Quoted, since a comma would end the address: "Ada Rivera, PhD".
+    replyTo: `"${name.replace(/["\\]/g, "")}" <${contact.email}>`,
     subject: `Lume contact from ${name}`,
     textBody: [`Name: ${name}`, `Email: ${contact.email}`, contact.phone ? `Phone: ${contact.phone}` : null, "", contact.message]
       .filter((line) => line !== null)
