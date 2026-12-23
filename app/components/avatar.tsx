@@ -2,7 +2,7 @@ import { mediaUrl } from "~/lib/media";
 
 /**
  * A member's photo in a circle or, without one, their initials. `className` sets its size and the
- * initials' type. Give `alt` where nothing beside it says who it is.
+ * initials' type. `alt` describes the photo; without it, screen readers skip the photo or initials.
  */
 export function Avatar({
   photoKey,

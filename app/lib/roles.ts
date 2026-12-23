@@ -26,12 +26,6 @@ export function parseAdminRoleForm(
   return { ok: true, value: { profileId, admin: intent === "grant_admin", reason: readText(form, "reason") } };
 }
 
-export type RoleInfo = {
-  key: string;
-  name: string;
-  builtIn: boolean;
-};
-
 export function checkRoleChange(args: {
   current: readonly string[];
   next: readonly string[];

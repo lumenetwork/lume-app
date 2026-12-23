@@ -1,16 +1,7 @@
 import type { Db } from "~/lib/db.server";
 import { isoDay } from "~/lib/iso-day";
 import { accountName } from "~/lib/member-name.server";
-import { ADMIN_ROLE, checkRoleChange, type RoleInfo } from "~/lib/roles";
-
-export async function listRoles(sql: Db): Promise<RoleInfo[]> {
-  const rows = await sql<{ key: string; name: string; builtIn: boolean }[]>`
-    select key, name, built_in as "builtIn"
-    from public.roles
-    order by built_in desc, lower(name)
-  `;
-  return rows;
-}
+import { ADMIN_ROLE, checkRoleChange } from "~/lib/roles";
 
 export async function getUserRoles(sql: Db, profileId: string): Promise<string[]> {
   const rows = await sql<{ role_key: string }[]>`

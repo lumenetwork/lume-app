@@ -2,7 +2,7 @@ import type { Db } from "~/lib/db.server";
 import { ADMIN_ROLE } from "~/lib/roles";
 import { setUserRoles } from "~/lib/roles.server";
 
-export const DEACTIVATED_REASON = "Account was deactivated";
+const DEACTIVATED_REASON = "Account was deactivated";
 
 /**
  * Deactivates `profileId`'s account for `by` (either self or an Admin).

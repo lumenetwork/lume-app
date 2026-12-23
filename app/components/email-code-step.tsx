@@ -9,7 +9,7 @@ import { TurnstileWidget } from "~/components/turnstile-widget";
  * Rate Limits, 60 seconds by default) must stay shorter, or an early Resend fails with
  * "We couldn't send the sign-in email".
  */
-export const RESEND_AFTER_SECONDS = 90;
+const RESEND_AFTER_SECONDS = 90;
 
 /**
  * Seconds until Resend is allowed. `sendId` is new with each email sent; the wait is timed by

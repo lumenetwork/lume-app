@@ -4,7 +4,14 @@ import { Link, useFetcher } from "react-router";
 import { VoteButton } from "~/components/desire-wall/sticky-card";
 import { FIELD_LABEL } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
-import { canManageDesire, DESIRE_CATEGORIES, DESIRE_COLORS } from "~/lib/desire-wall";
+import {
+  canManageDesire,
+  DESIRE_BODY_MAX,
+  DESIRE_CATEGORIES,
+  DESIRE_COLORS,
+  DESIRE_COMMENT_MAX,
+  DESIRE_TITLE_MAX,
+} from "~/lib/desire-wall";
 import type { DesireDetail, DesireLinkRow, DesireNote } from "~/lib/desire-wall.server";
 
 const input = "mt-1 w-full border border-border-control px-3 py-2 text-sm";
@@ -17,11 +24,11 @@ export function DesireFields({ note }: { note?: Pick<DesireNote, "title" | "body
     <>
       <label className={FIELD_LABEL}>
         Title
-        <input name="title" required maxLength={120} defaultValue={note?.title} className={input} placeholder="I wish we had…" />
+        <input name="title" required maxLength={DESIRE_TITLE_MAX} defaultValue={note?.title} className={input} placeholder="I wish we had…" />
       </label>
       <label className={FIELD_LABEL}>
         Details <span className="font-normal text-ink-muted">(optional)</span>
-        <textarea name="body" rows={4} maxLength={4000} defaultValue={note?.body} className={input} />
+        <textarea name="body" rows={4} maxLength={DESIRE_BODY_MAX} defaultValue={note?.body} className={input} />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className={FIELD_LABEL}>
@@ -215,7 +222,7 @@ export function DesireDetailDrawer({
           <input type="hidden" name="intent" value="comment" />
           <input type="hidden" name="desireId" value={note.id} />
           <label className="sr-only" htmlFor="desire-comment">Add a comment</label>
-          <textarea id="desire-comment" name="body" rows={2} maxLength={2000} required className={input} placeholder="Add a comment…" />
+          <textarea id="desire-comment" name="body" rows={2} maxLength={DESIRE_COMMENT_MAX} required className={input} placeholder="Add a comment…" />
           <FieldError>{commentFetcher.data?.error}</FieldError>
           <button type="submit" className={primary} disabled={commentFetcher.state !== "idle"}>Comment</button>
         </commentFetcher.Form>

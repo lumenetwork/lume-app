@@ -2,7 +2,7 @@ import type { Db } from "~/lib/db.server";
 import { DEFAULT_EMAIL_CHOICES, type EmailChoice } from "~/lib/email-choices";
 
 /** What a member chooses on `/settings/account`. */
-export type MemberPreferences = {
+type MemberPreferences = {
   showInDirectory: boolean;
   allowDirectMessages: boolean;
   showActivity: boolean;

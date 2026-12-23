@@ -42,7 +42,7 @@ export function addMonths(key: string, months: number): string {
 }
 
 /** "2027-03-01" for any day in March 2027. */
-export const monthStart = (key: string) => `${key.slice(0, 7)}-01`;
+const monthStart = (key: string) => `${key.slice(0, 7)}-01`;
 
 /**
  * The Monthly view's grid for the month holding `key`: whole weeks, Sunday first, from the week of

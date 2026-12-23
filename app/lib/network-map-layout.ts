@@ -91,7 +91,7 @@ function layoutSeed(nodes: MapNode[], edges: MapEdge[]) {
   return hashString(`${nodePart}#${edgePart}`);
 }
 
-export function pointInDisk(
+function pointInDisk(
   index: number,
   count: number,
   salt: number,
@@ -105,7 +105,7 @@ export function pointInDisk(
   return { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r };
 }
 
-export function innerOuterLayout(options: {
+function innerOuterLayout(options: {
   extra: number;
   usable: number;
   peripheryCount: number;
@@ -121,7 +121,7 @@ export function innerOuterLayout(options: {
   return { beltInner, beltOuter, spread };
 }
 
-export function layoutAsteroidBelt(
+function layoutAsteroidBelt(
   ids: string[],
   cx: number,
   cy: number,
@@ -150,7 +150,7 @@ export function layoutAsteroidBelt(
   return positions;
 }
 
-export function nodeRadius(node: Pick<MapNode, "isMe" | "nodeKind">): number {
+function nodeRadius(node: Pick<MapNode, "isMe" | "nodeKind">): number {
   if (node.isMe) return 26;
   if (node.nodeKind === "alumni") return 16;
   if (node.nodeKind === "organization") return 19;
@@ -164,7 +164,7 @@ function nodeFootprint(radius: number, config: NetworkMapConfig) {
 /** A connection's depth as one the config has settings for. */
 const depthOf = (weight: number) => clamp(Math.round(weight), 1, 4) as 1 | 2 | 3 | 4;
 
-export function buildAdjacency(edges: MapEdge[]) {
+function buildAdjacency(edges: MapEdge[]) {
   const adjacency = new Map<string, Set<string>>();
   for (const edge of edges) {
     if (!adjacency.has(edge.source)) adjacency.set(edge.source, new Set());
@@ -275,7 +275,7 @@ export function findHubIds(
   return hubs;
 }
 
-export function detectCommunities(
+function detectCommunities(
   nodeIds: string[],
   backboneEdges: MapEdge[],
   hubIds: Set<string>,

@@ -21,7 +21,7 @@ export function photoSize(
   return { width: width * scale, height: height * scale };
 }
 
-export function clampOffset(size: { width: number; height: number }, x: number, y: number) {
+function clampOffset(size: { width: number; height: number }, x: number, y: number) {
   return {
     x: Math.min(0, Math.max(1 - size.width, x)),
     y: Math.min(0, Math.max(1 - size.height, y)),

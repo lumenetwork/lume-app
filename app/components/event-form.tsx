@@ -3,7 +3,14 @@ import { Form, Link } from "react-router";
 
 import { FIELD_LABEL } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
-import { EVENT_CATEGORIES, LOCATION_KINDS, type EventFormFields } from "~/lib/events";
+import {
+  EVENT_CATEGORIES,
+  EVENT_DESCRIPTION_MAX,
+  EVENT_TITLE_MAX,
+  EVENT_VENUE_MAX,
+  type EventFormFields,
+  LOCATION_KINDS,
+} from "~/lib/events";
 
 const input = "mt-1 w-full border border-border-control px-3 py-2";
 
@@ -48,7 +55,7 @@ export function EventForm({
 
       <label className={FIELD_LABEL}>
         Title
-        <input name="title" required maxLength={160} defaultValue={fields.title} className={input} />
+        <input name="title" required maxLength={EVENT_TITLE_MAX} defaultValue={fields.title} className={input} />
         <FieldError>{errors.title}</FieldError>
       </label>
 
@@ -120,14 +127,14 @@ export function EventForm({
       {locationKind !== "online" && (
         <label className={FIELD_LABEL}>
           Venue
-          <input name="venueText" maxLength={500} defaultValue={fields.venueText} className={input} />
+          <input name="venueText" maxLength={EVENT_VENUE_MAX} defaultValue={fields.venueText} className={input} />
           <FieldError>{errors.venueText}</FieldError>
         </label>
       )}
 
       <label className={FIELD_LABEL}>
         Description
-        <textarea name="description" rows={6} maxLength={8000} defaultValue={fields.description} className={input} />
+        <textarea name="description" rows={6} maxLength={EVENT_DESCRIPTION_MAX} defaultValue={fields.description} className={input} />
         <FieldError>{errors.description}</FieldError>
       </label>
 

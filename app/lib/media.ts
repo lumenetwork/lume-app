@@ -30,15 +30,6 @@ export const MEDIA_TYPES: Record<string, { type: string; kind: MediaKind }> = {
   m4a: { type: "audio/mp4", kind: "audio" },
 };
 
-export const IMAGE_ACCEPT = Object.entries(MEDIA_TYPES)
-  .filter(([, meta]) => meta.kind === "image")
-  .map(([ext]) => `.${ext}`)
-  .join(",");
-
-export const FILE_ACCEPT = Object.keys(MEDIA_TYPES)
-  .map((ext) => `.${ext}`)
-  .join(",");
-
 /** Random UUID key plus extension, e.g. `3f2a…-….png`. */
 export const MEDIA_KEY = /^[0-9a-f-]{36}\.([a-z0-9]{2,5})$/;
 export const IMAGE_KEY = /^[0-9a-f-]{36}\.(png|jpg|jpeg|gif|webp)$/;

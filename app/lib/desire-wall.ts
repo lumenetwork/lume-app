@@ -38,7 +38,7 @@ export const DESIRE_CATEGORIES = [
 
 export type DesireCategory = (typeof DESIRE_CATEGORIES)[number]["value"];
 
-export const DESIRE_STATUSES = ["open", "scheduled", "circle_formed", "archived"] as const;
+const DESIRE_STATUSES = ["open", "scheduled", "circle_formed", "archived"] as const;
 export type DesireStatus = (typeof DESIRE_STATUSES)[number];
 
 export function colorOf(value: string) {

@@ -54,7 +54,7 @@ export const NODE_RING = {
 /** Behind the initials of someone, or an organization, without a picture. */
 export const NODE_FILL = { member: "#b2a9ff", alumni: "#e9e9ed", organization: "#fff27c" } as const;
 
-export const CONNECTION_STRENGTH_PALETTE = {
+const CONNECTION_STRENGTH_PALETTE = {
   member: {
     1: "#a7d7ab",
     2: "#6db775",

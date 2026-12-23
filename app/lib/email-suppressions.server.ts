@@ -18,7 +18,7 @@ const subscriptionChangeSchema = z.object({
   ChangedAt: z.string().optional(),
 });
 
-export type ParsedSuppressionEvent = {
+type ParsedSuppressionEvent = {
   email: string;
   stream: PostmarkStream;
   suppressSending: boolean;
