@@ -64,6 +64,8 @@ export async function action({ request, context }: Route.ActionArgs) {
     throw redirect("/");
   }
 
+  if (intent !== "preferences") return data({ error: "Unknown action." }, { status: 400 });
+
   const showInDirectory = isChecked(form, "showInDirectory");
   const allowDirectMessages = isChecked(form, "allowDirectMessages");
   const showActivity = isChecked(form, "showActivity");
@@ -90,6 +92,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function AccountSettings({ loaderData, actionData }: Route.ComponentProps) {
   const busy = useNavigation().state !== "idle";
   const saved = actionData && "saved" in actionData && actionData.saved;
+  const error = actionData && "error" in actionData ? actionData.error : null;
   const deactivateError =
     actionData && "deactivateError" in actionData ? actionData.deactivateError : null;
   const enabledSet = new Set(loaderData.emailChoices);
@@ -103,6 +106,11 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
         {saved && (
           <p role="status" className="notice mt-4">
             Preferences saved.
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="mt-4 field-error">
+            {error}
           </p>
         )}
 

@@ -58,3 +58,28 @@ export async function outcomeOf(run: () => unknown): Promise<unknown> {
     return thrown;
   }
 }
+
+/** Calls a route's action with a posted form, and gives what it answered: its data with the status, or a redirect's address. */
+export async function postTo(
+  action: (args: never) => unknown,
+  fields: Record<string, string> | FormData,
+  { context, params = {}, url = "https://lumenetwork.org/" }: {
+    context: RouterContextProvider;
+    params?: Record<string, string>;
+    url?: string;
+  },
+): Promise<{ status: number; data?: unknown; location?: string }> {
+  const request = new Request(url, {
+    method: "POST",
+    body: fields instanceof FormData ? fields : new URLSearchParams(fields),
+  });
+  const outcome = await outcomeOf(() => action({ request, context, params } as never));
+  if (outcome instanceof Error) throw outcome;
+  if (outcome instanceof Response) {
+    return { status: outcome.status, location: outcome.headers.get("Location") ?? undefined };
+  }
+  const withInit = outcome as { type?: string; data?: unknown; init?: ResponseInit | null };
+  return withInit?.type === "DataWithResponseInit"
+    ? { status: withInit.init?.status ?? 200, data: withInit.data }
+    : { status: 200, data: outcome };
+}

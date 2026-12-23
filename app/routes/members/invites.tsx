@@ -31,6 +31,8 @@ export async function action({ request, context }: Route.ActionArgs) {
     return data({ ok: true });
   }
 
+  if (intent !== "create") return data({ error: "Unknown action." }, { status: 400 });
+
   const parsed = parseCreateInviteForm(form);
   if (!parsed.ok) {
     return data({ error: parsed.error }, { status: 400 });
