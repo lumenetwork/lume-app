@@ -75,6 +75,12 @@ describeDb("the welcome steps, against Postgres", () => {
       expect(await submit("profile", { ...profile, archiveOrganization: "add" })).toMatchObject({ status: 302 });
       expect(await sql`select 1 from public.profile_organizations where profile_id = ${id}`).toHaveLength(1);
 
+      // Back on a finished step, they see what they saved, not what the Join page had.
+      expect(await steps(sql, id, "/welcome/introduction").open("profile")).toMatchObject({ profile: { location: "Lisbon" } });
+      expect(await steps(sql, id, "/welcome/introduction").open("introduction")).toMatchObject({
+        profile: { introduction: "Written on the Join page." },
+      });
+
       await submit("introduction", { introduction: "Glad to be back with you." });
       expect(await getSignUpDraft(sql, email)).toBeNull();
     });

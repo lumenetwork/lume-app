@@ -42,8 +42,9 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const orgSuggestion =
     step === "profile" ? await getArchiveOrganizationSuggestion(sql, viewerId) : null;
   // A returning member who filled in /sign-up before we recognized them gets what they wrote
-  // there, which is newer than their archive record.
-  const draft = await getSignUpDraft(sql, email);
+  // there, which is newer than their archive record, until they've saved the step.
+  const isSaved = step === "profile" && access.nextWelcomePath === "/welcome/introduction";
+  const draft = isSaved ? null : await getSignUpDraft(sql, email);
 
   return {
     step: step as "profile" | "introduction",
