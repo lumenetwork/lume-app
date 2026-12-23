@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-import { LOCAL_DATABASE_URL } from "./supabase/local";
+import { LOCAL_DATABASE_URL } from "./supabase/local.ts";
 
 // Separate from vite.config.ts so tests don't load the Cloudflare and React Router plugins,
 // which build the whole app.
