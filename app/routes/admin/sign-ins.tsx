@@ -133,14 +133,16 @@ export default function AdminSignIns({ loaderData }: Route.ComponentProps) {
           key={`${filter.email}|${filter.failedOnly}`}
           className="flex flex-wrap items-end gap-x-5 gap-y-3"
         >
-          <Labelled id="filter-email" label="Email contains">
-            <input
-              id="filter-email"
-              name="email"
-              type="search"
-              defaultValue={filter.email}
-              className="field py-1.5 text-[14px]"
-            />
+          <Labelled label="Email contains">
+            {(control) => (
+              <input
+                {...control}
+                name="email"
+                type="search"
+                defaultValue={filter.email}
+                className="field py-1.5 text-[14px]"
+              />
+            )}
           </Labelled>
           <label className="flex items-center gap-2 pb-2 text-sm text-ink">
             <input type="checkbox" name="failed" value="1" defaultChecked={filter.failedOnly} />

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
 
-import { CountryOptions, SelectField, TextAreaField, TextField } from "~/components/form-fields";
+import { CountryOptions, FIELD_LABEL, SelectField, TextAreaField, TextField } from "~/components/form-fields";
 import { FieldError, StatusMessage } from "~/components/messages";
 import { OrgAffiliationPicker } from "~/components/org-affiliation-picker";
 import { PhotoCropper } from "~/components/photo-cropper";
@@ -291,7 +291,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
               <CountryOptions />
             </SelectField>
             <div>
-              <label htmlFor="profile-time-zone" className="block text-sm font-medium text-ink">
+              <label htmlFor="profile-time-zone" className={FIELD_LABEL}>
                 Time Zone *
               </label>
               <TimeZoneField id="profile-time-zone" defaultValue={profile.timeZone} className="field mt-1" />

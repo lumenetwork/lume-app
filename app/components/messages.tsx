@@ -2,7 +2,7 @@
 
 type MessageProps = { children?: React.ReactNode; className?: string };
 
-/** What's wrong with a field or a small form, beside it. A span, so it can sit inside the field's label. */
+/** What went wrong, as a line of text. A span, so it can sit inside a field's label. */
 export function FieldError({ children, className = "" }: MessageProps) {
   if (!children) return null;
   return (
@@ -12,7 +12,7 @@ export function FieldError({ children, className = "" }: MessageProps) {
   );
 }
 
-/** What went wrong with a page's action, in a box. */
+/** What went wrong, in a box. */
 export function FormError({ children, className = "" }: MessageProps) {
   if (!children) return null;
   return (
@@ -22,8 +22,8 @@ export function FormError({ children, className = "" }: MessageProps) {
   );
 }
 
-/** That something worked, as the design system's `.notice` unless `className` says otherwise. */
-export function StatusMessage({ children, className = "notice" }: MessageProps) {
+/** That something worked, looking however `className` says. */
+export function StatusMessage({ children, className }: MessageProps & { className: string }) {
   if (!children) return null;
   return (
     <p role="status" className={className}>

@@ -79,23 +79,27 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
 
         <Form method="post" className="mt-5 space-y-4">
           <input type="hidden" name="intent" value="create" />
-          <Labelled id="invite-note" label="Personal note for your invitee">
-            <textarea
-              id="invite-note"
-              name="note"
-              required
-              placeholder="Why I think you'd enjoy Lume Network..."
-              className="field h-24"
-            />
+          <Labelled label="Personal note for your invitee">
+            {(control) => (
+              <textarea
+                {...control}
+                name="note"
+                required
+                placeholder="Why I think you'd enjoy Lume Network..."
+                className="field h-24"
+              />
+            )}
           </Labelled>
-          <Labelled id="invite-strength" label="How well do you know them? (optional seed for your Network Map connection)">
-            <select id="invite-strength" name="inviterStrength" className="field py-1.5 text-[14px]">
-              <option value="">Don't pre-fill connection</option>
-              <option value="1">1 — Met once or twice</option>
-              <option value="2">2 — Connect a few times a year</option>
-              <option value="3">3 — Collaborate or talk monthly</option>
-              <option value="4">4 — Close ongoing peer / collaborator</option>
-            </select>
+          <Labelled label="How well do you know them? (optional seed for your Network Map connection)">
+            {(control) => (
+              <select {...control} name="inviterStrength" className="field py-1.5 text-[14px]">
+                <option value="">Don't pre-fill connection</option>
+                <option value="1">1 — Met once or twice</option>
+                <option value="2">2 — Connect a few times a year</option>
+                <option value="3">3 — Collaborate or talk monthly</option>
+                <option value="4">4 — Close ongoing peer / collaborator</option>
+              </select>
+            )}
           </Labelled>
           <button type="submit" disabled={busy} className="btn">
             {busy ? "Creating..." : "Create invite link"}

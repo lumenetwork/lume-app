@@ -1,4 +1,6 @@
 /** Form controls inside their label, as the members' app draws them, with what's wrong shown underneath. */
+import { useId } from "react";
+
 import { FieldError } from "~/components/messages";
 import { countries } from "~/content/countries";
 
@@ -39,14 +41,26 @@ export function SelectField({ label, error, className = "", ...select }: Labelle
   );
 }
 
-/** A control under its `.field-label`, which names it by `id`, with what's wrong shown underneath. */
-export function Labelled({ id, label, error, children }: { id: string; label: React.ReactNode; error?: string; children: React.ReactNode }) {
+/**
+ * A control under its `.field-label`, with what's wrong shown underneath. `children` draws the control
+ * with the props that tie it to both.
+ */
+export function Labelled({
+  label,
+  error,
+  children,
+}: {
+  label: React.ReactNode;
+  error?: string;
+  children: (control: { id: string; "aria-invalid"?: true }) => React.ReactNode;
+}) {
+  const id = useId();
   return (
     <div>
       <label htmlFor={id} className="field-label">
         {label}
       </label>
-      {children}
+      {children({ id, "aria-invalid": invalid(error) })}
       <FieldError>{error}</FieldError>
     </div>
   );

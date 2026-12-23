@@ -69,14 +69,16 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
                 <Form method="post" className="flex flex-wrap items-end gap-3">
                   <input type="hidden" name="intent" value="remove_admin" />
                   <input type="hidden" name="profileId" value={m.id} />
-                  <Labelled id={`reason-${m.id}`} label="Reason for removing">
-                    <input
-                      id={`reason-${m.id}`}
-                      name="reason"
-                      required
-                      maxLength={REMOVAL_REASON_MAX}
-                      className="field py-1.5 text-[14px]"
-                    />
+                  <Labelled label="Reason for removing">
+                    {(control) => (
+                      <input
+                        {...control}
+                        name="reason"
+                        required
+                        maxLength={REMOVAL_REASON_MAX}
+                        className="field py-1.5 text-[14px]"
+                      />
+                    )}
                   </Labelled>
                   <button type="submit" disabled={busy} className="btn btn-secondary btn-sm">
                     {m.id === viewerId ? "Step down as Admin" : "Remove Admin"}
@@ -92,15 +94,17 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
         {others.length > 0 ? (
           <Form method="post" className="mt-6 flex flex-wrap items-end gap-3">
             <input type="hidden" name="intent" value="grant_admin" />
-            <Labelled id="grant-admin" label="Make an active member an Admin">
-              <select id="grant-admin" name="profileId" required className="field py-1.5 text-[14px]">
-                <option value="">Choose a member</option>
-                {others.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.displayName === m.email ? m.email : `${m.displayName} (${m.email})`}
-                  </option>
-                ))}
-              </select>
+            <Labelled label="Make an active member an Admin">
+              {(control) => (
+                <select {...control} name="profileId" required className="field py-1.5 text-[14px]">
+                  <option value="">Choose a member</option>
+                  {others.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.displayName === m.email ? m.email : `${m.displayName} (${m.email})`}
+                    </option>
+                  ))}
+                </select>
+              )}
             </Labelled>
             <button type="submit" disabled={busy} className="btn btn-sm">
               Make Admin

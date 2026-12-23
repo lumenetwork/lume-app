@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useFetcher } from "react-router";
 
 import { VoteButton } from "~/components/desire-wall/sticky-card";
+import { FIELD_LABEL } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
 import { canManageDesire, DESIRE_CATEGORIES, DESIRE_COLORS } from "~/lib/desire-wall";
 import type { DesireDetail, DesireLinkRow, DesireNote } from "~/lib/desire-wall.server";
 
-const label = "block text-sm font-medium text-ink";
 const input = "mt-1 w-full border border-border-control px-3 py-2 text-sm";
 const primary = "btn btn-sm";
 const secondary = "btn btn-secondary btn-sm";
@@ -15,16 +15,16 @@ const secondary = "btn btn-secondary btn-sm";
 export function DesireFields({ note }: { note?: Pick<DesireNote, "title" | "body" | "category" | "color"> }) {
   return (
     <>
-      <label className={label}>
+      <label className={FIELD_LABEL}>
         Title
         <input name="title" required maxLength={120} defaultValue={note?.title} className={input} placeholder="I wish we had…" />
       </label>
-      <label className={label}>
+      <label className={FIELD_LABEL}>
         Details <span className="font-normal text-ink-muted">(optional)</span>
         <textarea name="body" rows={4} maxLength={4000} defaultValue={note?.body} className={input} />
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <label className={label}>
+        <label className={FIELD_LABEL}>
           Category
           <select name="category" defaultValue={note?.category ?? "general"} className={input}>
             {DESIRE_CATEGORIES.map((c) => (
@@ -33,7 +33,7 @@ export function DesireFields({ note }: { note?: Pick<DesireNote, "title" | "body
           </select>
         </label>
         <fieldset>
-          <legend className={label}>Colour</legend>
+          <legend className={FIELD_LABEL}>Colour</legend>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {DESIRE_COLORS.map((c) => (
               <label key={c.value} className="cursor-pointer" title={c.label}>

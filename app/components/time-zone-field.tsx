@@ -19,10 +19,12 @@ export function TimeZoneField({
   id,
   defaultValue,
   className = "",
+  "aria-invalid": invalid,
 }: {
   id?: string;
   defaultValue: string;
   className?: string;
+  "aria-invalid"?: true;
 }) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -95,6 +97,7 @@ export function TimeZoneField({
         id={id}
         name="timeZone"
         required
+        aria-invalid={invalid}
         value={value}
         onChange={(event) => {
           // Valid while typing, so a validation message already showing goes away.

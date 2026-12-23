@@ -190,40 +190,48 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             basics so fellow members can find and welcome you.
           </p>
           <div className="grid gap-4 md:grid-cols-2">
-            <Labelled id="w-first" label="First Name" error={errors?.firstName}>
-              <input id="w-first" name="firstName" required defaultValue={values.firstName} className="field" />
+            <Labelled label="First Name" error={errors?.firstName}>
+              {(control) => (
+                <input {...control} name="firstName" required defaultValue={values.firstName} className="field" />
+              )}
             </Labelled>
-            <Labelled id="w-last" label="Last Name" error={errors?.lastName}>
-              <input id="w-last" name="lastName" required defaultValue={values.lastName} className="field" />
+            <Labelled label="Last Name" error={errors?.lastName}>
+              {(control) => (
+                <input {...control} name="lastName" required defaultValue={values.lastName} className="field" />
+              )}
             </Labelled>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Labelled id="w-loc" label="City or Region" error={errors?.location}>
-              <input
-                id="w-loc"
-                name="location"
-                required
-                placeholder="e.g., Toronto, Canada"
-                defaultValue={values.location ?? ""}
-                className="field"
-              />
+            <Labelled label="City or Region" error={errors?.location}>
+              {(control) => (
+                <input
+                  {...control}
+                  name="location"
+                  required
+                  placeholder="e.g., Toronto, Canada"
+                  defaultValue={values.location ?? ""}
+                  className="field"
+                />
+              )}
             </Labelled>
-            <Labelled id="w-country" label="Country" error={errors?.countryCode}>
-              <select
-                id="w-country"
-                name="countryCode"
-                required
-                defaultValue={values.countryCode || "US"}
-                className="field py-1.5 text-[14px]"
-              >
-                <CountryOptions />
-              </select>
+            <Labelled label="Country" error={errors?.countryCode}>
+              {(control) => (
+                <select
+                  {...control}
+                  name="countryCode"
+                  required
+                  defaultValue={values.countryCode || "US"}
+                  className="field py-1.5 text-[14px]"
+                >
+                  <CountryOptions />
+                </select>
+              )}
             </Labelled>
           </div>
 
-          <Labelled id="w-tz" label="Time Zone" error={errors?.timeZone}>
-            <TimeZoneField id="w-tz" defaultValue={values.timeZone ?? ""} className="field" />
+          <Labelled label="Time Zone" error={errors?.timeZone}>
+            {(control) => <TimeZoneField {...control} defaultValue={values.timeZone ?? ""} className="field" />}
           </Labelled>
 
           {loaderData.orgSuggestion && (
@@ -261,24 +269,28 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             might surprise us or make us smile.
           </p>
           <FieldError>{pick(actionData, "introError")}</FieldError>
-          <Labelled id="w-intro" label="Introduction">
-            <textarea
-              id="w-intro"
-              name="introduction"
-              required
-              defaultValue={pick(actionData, "introduction") ?? profile.introduction ?? ""}
-              placeholder="I'm exploring..."
-              className="field h-32"
-            />
+          <Labelled label="Introduction">
+            {(control) => (
+              <textarea
+                {...control}
+                name="introduction"
+                required
+                defaultValue={pick(actionData, "introduction") ?? profile.introduction ?? ""}
+                placeholder="I'm exploring..."
+                className="field h-32"
+              />
+            )}
           </Labelled>
-          <Labelled id="w-bio" label="Short Bio (optional, max 200 characters)">
-            <input
-              id="w-bio"
-              name="shortBio"
-              maxLength={SHORT_BIO_MAX}
-              defaultValue={pick(actionData, "shortBio") ?? profile.shortBio ?? ""}
-              className="field"
-            />
+          <Labelled label="Short Bio (optional, max 200 characters)">
+            {(control) => (
+              <input
+                {...control}
+                name="shortBio"
+                maxLength={SHORT_BIO_MAX}
+                defaultValue={pick(actionData, "shortBio") ?? profile.shortBio ?? ""}
+                className="field"
+              />
+            )}
           </Labelled>
           <button type="submit" disabled={busy} className="btn">
             {busy ? "Finishing..." : "Enter Lume Network"}

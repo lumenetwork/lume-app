@@ -100,13 +100,15 @@ export default function AdminApplications({ loaderData, actionData }: Route.Comp
                 )}
                 <Form method="post" className="space-y-3">
                   <input type="hidden" name="applicationId" value={app.id} />
-                  <Labelled id={`note-${app.id}`} label="Note for other admins (optional, not sent to the applicant)">
-                    <textarea
-                      id={`note-${app.id}`}
-                      name="note"
-                      maxLength={REVIEW_NOTE_MAX}
-                      className="field h-16"
-                    />
+                  <Labelled label="Note for other admins (optional, not sent to the applicant)">
+                    {(control) => (
+                      <textarea
+                        {...control}
+                        name="note"
+                        maxLength={REVIEW_NOTE_MAX}
+                        className="field h-16"
+                      />
+                    )}
                   </Labelled>
                   <div className="flex flex-wrap gap-3">
                     <button
