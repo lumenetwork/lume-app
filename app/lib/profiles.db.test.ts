@@ -141,7 +141,8 @@ describeDb("a member's profile page, against Postgres", () => {
       `;
       await tx`
         insert into public.legacy_forum_posts (legacy_id, thread_id, author_profile_id, body_markdown, legacy_created_at)
-        values ('activity-p', ${thread!.id}, ${id}, ${"x".repeat(300)}, '2020-01-01')
+        values ('activity-p', ${thread!.id}, ${id}, ${"x".repeat(300)}, '2020-01-01'),
+               ('activity-undated', ${thread!.id}, ${id}, 'Imported without a date', null)
       `;
       await tx`
         insert into public.legacy_resources (legacy_id, title, summary, author_profile_id, legacy_published_at)

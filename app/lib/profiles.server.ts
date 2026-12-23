@@ -62,6 +62,34 @@ export type MemberProfileView = {
 };
 
 /**
+ * A member's latest posts and resources from the old site, newest first. Leaves out imported posts
+ * with no date, which can't be placed among them.
+ */
+async function loadRecentActivity(sql: Db, profileId: string): Promise<MemberProfileActivityItem[]> {
+  return sql<MemberProfileActivityItem[]>`
+    (
+      select p.id, 'forum_post' as kind, t.title, left(p.body_markdown, 200) as excerpt,
+             p.legacy_created_at as "occurredAt"
+      from public.legacy_forum_posts p
+      join public.legacy_forum_threads t on t.id = p.thread_id
+      where p.author_profile_id = ${profileId} and p.legacy_created_at is not null
+      order by p.legacy_created_at desc
+      limit 5
+    )
+    union all
+    (
+      select r.id, 'resource', r.title, left(r.summary, 200), coalesce(r.legacy_published_at, r.created_at)
+      from public.legacy_resources r
+      where r.author_profile_id = ${profileId}
+      order by coalesce(r.legacy_published_at, r.created_at) desc
+      limit 5
+    )
+    order by "occurredAt" desc
+    limit 8
+  `;
+}
+
+/**
  * Loads one active member's public-to-members profile view.
  * Physically excludes `private_member_addresses` and masks `email` unless `show_email = true`.
  */
@@ -159,63 +187,7 @@ export async function getMemberProfileView(
       (sec) => sec.selectedValues.length > 0 || sec.otherText.length > 0 || sec.textValue.length > 0,
     );
 
-  const activityItems: MemberProfileActivityItem[] = [];
-  if (row.showActivity) {
-    const legacyPosts = await sql<{
-      id: string;
-      threadTitle: string;
-      bodyMarkdown: string;
-      occurredAt: Date;
-    }[]>`
-      select lp.id,
-             coalesce(lt.title, 'Legacy forum post') as "threadTitle",
-             lp.body_markdown as "bodyMarkdown",
-             lp.legacy_created_at as "occurredAt"
-      from public.legacy_forum_posts lp
-      left join public.legacy_forum_threads lt on lt.id = lp.thread_id
-      where lp.author_profile_id = ${profileId}
-      order by lp.legacy_created_at desc
-      limit 5
-    `;
-
-    for (const post of legacyPosts) {
-      activityItems.push({
-        id: post.id,
-        kind: "forum_post",
-        title: post.threadTitle,
-        excerpt: post.bodyMarkdown.slice(0, 200),
-        occurredAt: post.occurredAt,
-      });
-    }
-
-    const legacyResources = await sql<{
-      id: string;
-      title: string;
-      summary: string;
-      occurredAt: Date;
-    }[]>`
-      select id,
-             title,
-             summary,
-             coalesce(legacy_published_at, created_at) as "occurredAt"
-      from public.legacy_resources
-      where author_profile_id = ${profileId}
-      order by coalesce(legacy_published_at, created_at) desc
-      limit 5
-    `;
-
-    for (const res of legacyResources) {
-      activityItems.push({
-        id: res.id,
-        kind: "resource",
-        title: res.title,
-        excerpt: res.summary.slice(0, 200),
-        occurredAt: res.occurredAt,
-      });
-    }
-
-    activityItems.sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
-  }
+  const activityItems = row.showActivity ? await loadRecentActivity(sql, profileId) : [];
 
   return {
     id: row.id,
@@ -234,7 +206,7 @@ export async function getMemberProfileView(
     allowDirectMessages: row.allowDirectMessages,
     affiliations,
     surveySections,
-    activityItems: activityItems.slice(0, 8),
+    activityItems,
   };
 }
 
