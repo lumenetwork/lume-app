@@ -8,11 +8,11 @@
 import type { Db } from "./db.server.ts";
 import {
   deterministicMediaKey,
-  isSafePublicHttpUrl,
   type LegacyMemberRecord,
   type NormalizedLegacyDataset,
   type NormalizedSumAppDataset,
 } from "./legacy-import.ts";
+import { safePublicUrl } from "./public-url.ts";
 import {
   extensionOf,
   looksLikeImage,
@@ -63,7 +63,7 @@ export async function rehostLegacyAvatar(
   legacyId: string,
   adapter: AvatarStorageAdapter,
 ): Promise<RehostedAvatar | null> {
-  const safeUrl = isSafePublicHttpUrl(rawUrl, { httpsOnly: true });
+  const safeUrl = safePublicUrl(rawUrl, { httpsOnly: true });
   if (!safeUrl) return null;
 
   const fetchImpl = adapter.fetchFn ?? fetch;

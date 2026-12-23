@@ -6,9 +6,9 @@ import { authErrorDetail, type RecordAuthEvent } from "~/lib/auth-events.server"
 import { EMAIL_LINK_TYPE } from "~/lib/email-link";
 import { textField } from "~/lib/form-fields";
 import { readInviteCookie } from "~/lib/invites.server";
-import { isSafePublicHttpUrl } from "~/lib/legacy-import";
 import { transferArchiveOwnership } from "~/lib/legacy-import.server";
 import { nextOnboardingPath } from "~/lib/onboarding";
+import { safePublicUrl } from "~/lib/public-url";
 import { ADMIN_ROLE } from "~/lib/roles";
 import type { SupabaseClient } from "~/lib/supabase.server";
 import { normalizeEmail } from "~/lib/validation";
@@ -512,7 +512,7 @@ export async function claimArchiveForUser(
     // The old bio becomes the introduction only. The short bio is a one-line card summary the
     // member writes; a cut-off copy of the old bio would read as broken.
     const bio = archive.bio?.trim() || null;
-    const website = isSafePublicHttpUrl(archive.website);
+    const website = safePublicUrl(archive.website);
     const contactLinks = website ? [{ kind: "website", label: "Website", url: website }] : [];
 
     await tx`

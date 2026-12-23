@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import {
   deterministicMediaKey,
   htmlToCleanMarkdown,
-  isSafePublicHttpUrl,
   normalizeSumAppExport,
   parseCsvRows,
   parseSqlInsertStatements,
@@ -49,21 +48,7 @@ describe("parseCsvRows", () => {
   });
 });
 
-describe("isSafePublicHttpUrl & deterministicMediaKey", () => {
-  test("blocks non-HTTP schemes, credentials, and private/metadata IP targets", () => {
-    expect(isSafePublicHttpUrl("https://cdn.lumenetwork.org/avatars/ada.jpg")).toBe(
-      "https://cdn.lumenetwork.org/avatars/ada.jpg",
-    );
-    expect(isSafePublicHttpUrl("http://lumenetwork.org/about", { httpsOnly: true })).toBeNull();
-    expect(isSafePublicHttpUrl("javascript:alert(1)")).toBeNull();
-    expect(isSafePublicHttpUrl("file:///etc/passwd")).toBeNull();
-    expect(isSafePublicHttpUrl("https://user:pass@example.org/a.png")).toBeNull();
-    expect(isSafePublicHttpUrl("http://127.0.0.1/avatar.png")).toBeNull();
-    expect(isSafePublicHttpUrl("https://169.254.169.254/latest/meta-data")).toBeNull();
-    expect(isSafePublicHttpUrl("https://192.168.1.5/avatar.png")).toBeNull();
-    expect(isSafePublicHttpUrl("http://localhost:8080/test.png")).toBeNull();
-  });
-
+describe("deterministicMediaKey", () => {
   test("produces identical valid UUID-based R2 keys across re-runs", () => {
     const first = deterministicMediaKey("avatar", "lume_sql", "user-42", "JPG");
     const second = deterministicMediaKey("avatar", "lume_sql", "user-42", "jpg");

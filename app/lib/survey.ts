@@ -5,8 +5,8 @@
 import { z } from "zod";
 
 import { isChecked, textField, textFields } from "./form-fields";
-import { isSafePublicHttpUrl } from "./legacy-import";
 import { IMAGE_KEY } from "./media";
+import { safePublicUrl } from "./public-url";
 import { isUuid } from "./uuid";
 import { isValidTimeZone } from "./zoned-time";
 
@@ -371,7 +371,7 @@ export function parseProfileEditForm(form: FormData):
   for (let i = 0; i < Math.min(linkUrls.length, 6); i++) {
     const rawUrl = linkUrls[i] ?? "";
     if (!rawUrl) continue;
-    const safeUrl = isSafePublicHttpUrl(rawUrl);
+    const safeUrl = safePublicUrl(rawUrl);
     if (!safeUrl) {
       errors.contactLinks = "All contact links must be valid public http(s) URLs.";
       break;

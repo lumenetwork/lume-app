@@ -1,6 +1,6 @@
 import type { Db } from "~/lib/db.server";
-import { isSafePublicHttpUrl } from "~/lib/legacy-import";
 import { IMAGE_KEY } from "~/lib/media";
+import { safePublicUrl } from "~/lib/public-url";
 import {
   slugifyOrganizationName,
   type ContactLink,
@@ -72,7 +72,7 @@ function parseContactLinksJson(raw: unknown): ContactLink[] {
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const obj = item as Record<string, unknown>;
-    const url = isSafePublicHttpUrl(obj.url);
+    const url = safePublicUrl(obj.url);
     if (!url) continue;
     const rawKind = String(obj.kind ?? "other");
     const kind: ContactLink["kind"] =
@@ -489,7 +489,7 @@ export async function createOrganization(
   if (name.length < 2) {
     return { ok: false, error: "Enter an organization name (at least 2 characters)." };
   }
-  const safeWebsite = input.websiteUrl ? isSafePublicHttpUrl(input.websiteUrl) : null;
+  const safeWebsite = input.websiteUrl ? safePublicUrl(input.websiteUrl) : null;
   if (input.websiteUrl && !safeWebsite) {
     return { ok: false, error: "Organization website must be a valid public http(s) URL." };
   }
