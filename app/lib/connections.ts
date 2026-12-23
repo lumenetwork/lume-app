@@ -1,4 +1,5 @@
 /** Connection strength scale (1–4), stroke widths, and mutation parsing for Directory & Network Map. */
+import { textField } from "~/lib/form-fields";
 import { isUuid } from "~/lib/uuid";
 
 export const CONNECTION_STRENGTHS = [
@@ -27,8 +28,8 @@ export type ParsedConnectionMutation =
 export function parseConnectionMutationForm(
   form: FormData,
 ): { ok: true; value: ParsedConnectionMutation } | { ok: false; error: string } {
-  const intent = String(form.get("intent") ?? "").trim();
-  const targetProfileId = String(form.get("targetProfileId") ?? "").trim();
+  const intent = textField(form, "intent");
+  const targetProfileId = textField(form, "targetProfileId");
   if (!isUuid(targetProfileId)) {
     return { ok: false, error: "Choose a valid active member." };
   }

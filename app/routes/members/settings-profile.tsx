@@ -7,6 +7,7 @@ import { AdminSurveyBuilderPanel, SurveyFormFields } from "~/components/survey-f
 import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
+import { textField } from "~/lib/form-fields";
 import { mediaUrl } from "~/lib/media";
 import {
   createOrganization,
@@ -59,10 +60,10 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   if (intent === "create_org") {
     const created = await createOrganization(sql, userId, {
-      name: String(form.get("orgName") ?? ""),
-      websiteUrl: String(form.get("orgWebsite") ?? "").trim() || null,
-      description: String(form.get("orgDescription") ?? ""),
-      logoR2Key: String(form.get("orgLogoR2Key") ?? "").trim() || null,
+      name: textField(form, "orgName"),
+      websiteUrl: textField(form, "orgWebsite") || null,
+      description: textField(form, "orgDescription"),
+      logoR2Key: textField(form, "orgLogoR2Key") || null,
     });
     if (!created.ok) {
       return data({ createOrgError: created.error }, { status: 400 });

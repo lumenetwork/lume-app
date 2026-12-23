@@ -4,6 +4,7 @@ import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
 import { getSignUpDraft } from "~/lib/auth.server";
+import { textField } from "~/lib/form-fields";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/profiles.server";
 import { normalizeEmail } from "~/lib/validation";
@@ -95,7 +96,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     // A returning member adds or leaves off the organization their old profile named; the
     // choice has no default, since adding it can create an organization every member sees.
     const orgSuggestion = await getArchiveOrganizationSuggestion(sql, userId);
-    const orgChoice = String(form.get("archiveOrganization") ?? "");
+    const orgChoice = textField(form, "archiveOrganization");
     const orgError =
       orgSuggestion && orgChoice !== "add" && orgChoice !== "skip"
         ? "Choose whether to add this organization to your profile."

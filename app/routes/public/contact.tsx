@@ -7,8 +7,8 @@ import { Masthead } from "~/components/masthead";
 import { PageBody } from "~/components/page-body";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 import { servicesContext } from "~/context";
+import { type ContactFormFields, parseContactForm } from "~/lib/contact";
 import { receiveContactMessage } from "~/lib/contact.server";
-import { parseContactForm, type ContactFormFields } from "~/lib/validation";
 import type { Route } from "./+types/contact";
 
 export function meta({}: Route.MetaArgs) {

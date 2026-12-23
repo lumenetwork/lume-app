@@ -3,6 +3,7 @@ import { data, Form, redirect, useNavigation } from "react-router";
 import { servicesContext } from "~/context";
 import { deactivateAccount, isOnlyAdmin } from "~/lib/deactivation.server";
 import { DEFAULT_EMAIL_CHOICES, EMAIL_CHOICES, readEmailChoices } from "~/lib/email-choices";
+import { isChecked } from "~/lib/form-fields";
 import { requireActiveMember } from "~/middleware/services.server";
 import type { Route } from "./+types/settings-account";
 
@@ -68,9 +69,9 @@ export async function action({ request, context }: Route.ActionArgs) {
     throw redirect("/");
   }
 
-  const showInDirectory = form.get("showInDirectory") === "on";
-  const allowDirectMessages = form.get("allowDirectMessages") === "on";
-  const showActivity = form.get("showActivity") === "on";
+  const showInDirectory = isChecked(form, "showInDirectory");
+  const allowDirectMessages = isChecked(form, "allowDirectMessages");
+  const showActivity = isChecked(form, "showActivity");
   const emailChoices = readEmailChoices(form.getAll("emailChoice"));
 
   await sql`

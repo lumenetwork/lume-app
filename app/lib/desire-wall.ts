@@ -2,6 +2,7 @@
  * The Desire Map's rules (DES-1..6): note sizes from +1 counts, canvas bounds, link validation,
  * arrow geometry, and parsing of the wall's form posts. Pure, so the canvas and the server agree.
  */
+import { multilineField, textField } from "~/lib/form-fields";
 import { isUuid } from "~/lib/uuid";
 
 export const WALL_WIDTH = 3200;
@@ -143,17 +144,14 @@ export type DesireWallMutation =
 
 type Parsed = { ok: true; value: DesireWallMutation } | { ok: false; error: string };
 
-const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
-const multiline = (form: FormData, key: string) => String(form.get(key) ?? "").replace(/\r\n/g, "\n").trim();
-
 function parseNoteFields(form: FormData) {
-  const title = text(form, "title").replace(/\s+/g, " ");
-  const body = multiline(form, "body");
+  const title = textField(form, "title").replace(/\s+/g, " ");
+  const body = multilineField(form, "body");
   if (!title) return { ok: false as const, error: "Give your desire a short title." };
   if (title.length > DESIRE_TITLE_MAX) return { ok: false as const, error: `Keep the title under ${DESIRE_TITLE_MAX} characters.` };
   if (body.length > DESIRE_BODY_MAX) return { ok: false as const, error: `Keep the details under ${DESIRE_BODY_MAX} characters.` };
-  const rawCategory = text(form, "category");
-  const rawColor = text(form, "color");
+  const rawCategory = textField(form, "category");
+  const rawColor = textField(form, "color");
   const category = (DESIRE_CATEGORIES.find((c) => c.value === rawCategory)?.value ?? "general") as DesireCategory;
   const color = (DESIRE_COLORS.find((c) => c.value === rawColor)?.value ?? "yellow") as DesireColor;
   return { ok: true as const, title, body, category, color };
@@ -168,8 +166,8 @@ function optionalNumber(form: FormData, key: string): number | null {
 
 /** Parses one of the Desire Map's form posts, by its `intent`. */
 export function parseDesireWallForm(form: FormData): Parsed {
-  const intent = text(form, "intent");
-  const desireId = text(form, "desireId");
+  const intent = textField(form, "intent");
+  const desireId = textField(form, "desireId");
   const needDesire = (): Parsed | null => (isUuid(desireId) ? null : { ok: false, error: "That desire wasn't found." });
 
   switch (intent) {
@@ -199,7 +197,7 @@ export function parseDesireWallForm(form: FormData): Parsed {
     case "vote": {
       const missing = needDesire();
       if (missing) return missing;
-      return { ok: true, value: { intent, desireId, on: text(form, "vote") !== "off" } };
+      return { ok: true, value: { intent, desireId, on: textField(form, "vote") !== "off" } };
     }
     case "archive": {
       const missing = needDesire();
@@ -207,27 +205,27 @@ export function parseDesireWallForm(form: FormData): Parsed {
       return { ok: true, value: { intent, desireId } };
     }
     case "link": {
-      const fromDesireId = text(form, "fromDesireId");
-      const toDesireId = text(form, "toDesireId");
+      const fromDesireId = textField(form, "fromDesireId");
+      const toDesireId = textField(form, "toDesireId");
       if (!isUuid(fromDesireId) || !isUuid(toDesireId)) return { ok: false, error: "Choose two notes to link." };
       if (fromDesireId === toDesireId) return { ok: false, error: "A note can't link to itself." };
       return { ok: true, value: { intent, fromDesireId, toDesireId } };
     }
     case "unlink": {
-      const linkId = text(form, "linkId");
+      const linkId = textField(form, "linkId");
       if (!isUuid(linkId)) return { ok: false, error: "That link wasn't found." };
       return { ok: true, value: { intent, linkId } };
     }
     case "comment": {
       const missing = needDesire();
       if (missing) return missing;
-      const body = multiline(form, "body");
+      const body = multilineField(form, "body");
       if (!body) return { ok: false, error: "Write a comment first." };
       if (body.length > DESIRE_COMMENT_MAX) return { ok: false, error: `Keep comments under ${DESIRE_COMMENT_MAX} characters.` };
       return { ok: true, value: { intent, desireId, body } };
     }
     case "delete_comment": {
-      const commentId = text(form, "commentId");
+      const commentId = textField(form, "commentId");
       if (!isUuid(commentId)) return { ok: false, error: "That comment wasn't found." };
       return { ok: true, value: { intent, commentId } };
     }

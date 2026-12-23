@@ -1,14 +1,7 @@
+import type { ContactMessage } from "~/lib/contact";
 import type { Db } from "~/lib/db.server";
 import { isoDay } from "~/lib/iso-day";
 import type { PostmarkMessage, SendEmailResult } from "~/lib/postmark.server";
-
-export type ContactMessage = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string | null;
-  message: string;
-};
 
 type Send = (message: Omit<PostmarkMessage, "from">) => Promise<SendEmailResult>;
 

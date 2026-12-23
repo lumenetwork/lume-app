@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 
+import { isChecked, textField, textFields } from "./form-fields";
 import { isSafePublicHttpUrl } from "./legacy-import";
 import { IMAGE_KEY } from "./media";
 import { isUuid } from "./uuid";
@@ -63,11 +64,6 @@ export type OrgAffiliationInput = {
 };
 
 export const OTHER_OPTION_SENTINEL = "__other__";
-function field(form: FormData, key: string): string {
-  const value = form.get(key);
-  return typeof value === "string" ? value : "";
-}
-
 /**
  * Parses and validates member survey answers submitted from `<SurveyForm />`.
  * Hidden questions are skipped; active option labels constrain single/multi-select answers,
@@ -92,7 +88,7 @@ export function parseSurveyAnswersFromFormData(
 
     if (question.kind === "short_text" || question.kind === "long_text") {
       const limit = question.kind === "short_text" ? 280 : 4000;
-      const textValue = field(form, `survey:${question.id}`).trim();
+      const textValue = textField(form, `survey:${question.id}`);
       if (textValue.length > limit) {
         errors[question.id] = `Keep "${question.label}" under ${limit} characters.`;
       } else if (question.required && textValue.length === 0) {
@@ -102,10 +98,10 @@ export function parseSurveyAnswersFromFormData(
       continue;
     }
 
-    const rawValues = form.getAll(`survey:${question.id}`).map((v) => String(v).trim()).filter(Boolean);
+    const rawValues = textFields(form, `survey:${question.id}`).filter(Boolean);
     const otherChecked = rawValues.includes(OTHER_OPTION_SENTINEL);
     const rawOtherText = question.allowOther
-      ? field(form, `survey_other:${question.id}`).trim().slice(0, 240)
+      ? textField(form, `survey_other:${question.id}`).slice(0, 240)
       : "";
     const otherText =
       question.allowOther && (otherChecked || (question.kind === "multi_select" && rawOtherText.length > 0))
@@ -207,11 +203,11 @@ export type AdminSurveyMutation =
 export function parseAdminSurveyMutation(
   form: FormData,
 ): { ok: true; mutation: AdminSurveyMutation } | { ok: false; error: string } {
-  const action = field(form, "surveyAction").trim();
+  const action = textField(form, "surveyAction");
 
   if (action === "add_question") {
-    const label = field(form, "label").trim();
-    const kind = field(form, "kind").trim() as SurveyQuestionKind;
+    const label = textField(form, "label");
+    const kind = textField(form, "kind") as SurveyQuestionKind;
     if (label.length < 2 || label.length > 160) {
       return { ok: false, error: "Question label must be between 2 and 160 characters." };
     }
@@ -224,17 +220,17 @@ export function parseAdminSurveyMutation(
         action,
         label,
         kind,
-        helpText: field(form, "helpText").trim().slice(0, 300),
-        placeholder: field(form, "placeholder").trim().slice(0, 160),
-        allowOther: form.get("allowOther") === "on",
-        required: form.get("required") === "on",
+        helpText: textField(form, "helpText").slice(0, 300),
+        placeholder: textField(form, "placeholder").slice(0, 160),
+        allowOther: isChecked(form, "allowOther"),
+        required: isChecked(form, "required"),
       },
     };
   }
 
   if (action === "update_question") {
-    const questionId = field(form, "questionId").trim();
-    const label = field(form, "label").trim();
+    const questionId = textField(form, "questionId");
+    const label = textField(form, "label");
     if (!isUuid(questionId)) return { ok: false, error: "Unknown survey question." };
     if (label.length < 2 || label.length > 160) {
       return { ok: false, error: "Question label must be between 2 and 160 characters." };
@@ -245,18 +241,18 @@ export function parseAdminSurveyMutation(
         action,
         questionId,
         label,
-        helpText: field(form, "helpText").trim().slice(0, 300),
-        placeholder: field(form, "placeholder").trim().slice(0, 160),
-        allowOther: form.get("allowOther") === "on",
-        required: form.get("required") === "on",
-        hidden: form.get("hidden") === "on",
+        helpText: textField(form, "helpText").slice(0, 300),
+        placeholder: textField(form, "placeholder").slice(0, 160),
+        allowOther: isChecked(form, "allowOther"),
+        required: isChecked(form, "required"),
+        hidden: isChecked(form, "hidden"),
       },
     };
   }
 
   if (action === "move_question") {
-    const questionId = field(form, "questionId").trim();
-    const direction = field(form, "direction").trim();
+    const questionId = textField(form, "questionId");
+    const direction = textField(form, "direction");
     if (!isUuid(questionId) || (direction !== "up" && direction !== "down")) {
       return { ok: false, error: "Invalid question reorder request." };
     }
@@ -264,8 +260,8 @@ export function parseAdminSurveyMutation(
   }
 
   if (action === "add_option") {
-    const questionId = field(form, "questionId").trim();
-    const label = field(form, "label").trim();
+    const questionId = textField(form, "questionId");
+    const label = textField(form, "label");
     if (!isUuid(questionId)) return { ok: false, error: "Unknown survey question." };
     if (label.length < 1 || label.length > 100) {
       return { ok: false, error: "Option label must be 1 to 100 characters." };
@@ -274,8 +270,8 @@ export function parseAdminSurveyMutation(
   }
 
   if (action === "rename_option") {
-    const optionId = field(form, "optionId").trim();
-    const label = field(form, "label").trim();
+    const optionId = textField(form, "optionId");
+    const label = textField(form, "label");
     if (!isUuid(optionId)) return { ok: false, error: "Unknown survey option." };
     if (label.length < 1 || label.length > 100) {
       return { ok: false, error: "Option label must be 1 to 100 characters." };
@@ -284,14 +280,14 @@ export function parseAdminSurveyMutation(
   }
 
   if (action === "toggle_option_hidden") {
-    const optionId = field(form, "optionId").trim();
+    const optionId = textField(form, "optionId");
     if (!isUuid(optionId)) return { ok: false, error: "Unknown survey option." };
     return {
       ok: true,
       mutation: {
         action,
         optionId,
-        hidden: field(form, "hidden") === "1" || field(form, "hidden") === "true",
+        hidden: textField(form, "hidden") === "1" || textField(form, "hidden") === "true",
       },
     };
   }
@@ -339,13 +335,13 @@ export function parseProfileEditForm(form: FormData):
   | { ok: true; value: ParsedProfileEdit }
   | { ok: false; errors: Record<string, string> } {
   const base = {
-    firstName: field(form, "firstName").trim(),
-    lastName: field(form, "lastName").trim(),
-    location: field(form, "location").trim(),
-    countryCode: field(form, "countryCode").trim().toUpperCase(),
-    timeZone: field(form, "timeZone").trim(),
-    shortBio: field(form, "shortBio").trim(),
-    introduction: field(form, "introduction").trim(),
+    firstName: textField(form, "firstName"),
+    lastName: textField(form, "lastName"),
+    location: textField(form, "location"),
+    countryCode: textField(form, "countryCode").toUpperCase(),
+    timeZone: textField(form, "timeZone"),
+    shortBio: textField(form, "shortBio"),
+    introduction: textField(form, "introduction"),
   };
 
   const errors: Record<string, string> = {};
@@ -357,7 +353,7 @@ export function parseProfileEditForm(form: FormData):
     }
   }
 
-  const rawAvatar = field(form, "avatarR2Key").trim();
+  const rawAvatar = textField(form, "avatarR2Key");
   let avatarR2Key: string | null = null;
   if (rawAvatar) {
     if (!IMAGE_KEY.test(rawAvatar)) {
@@ -367,9 +363,9 @@ export function parseProfileEditForm(form: FormData):
     }
   }
 
-  const linkKinds = form.getAll("contactLinkKind").map((v) => String(v).trim());
-  const linkLabels = form.getAll("contactLinkLabel").map((v) => String(v).trim());
-  const linkUrls = form.getAll("contactLinkUrl").map((v) => String(v).trim());
+  const linkKinds = textFields(form, "contactLinkKind");
+  const linkLabels = textFields(form, "contactLinkLabel");
+  const linkUrls = textFields(form, "contactLinkUrl");
   const contactLinks: ContactLink[] = [];
 
   for (let i = 0; i < Math.min(linkUrls.length, 6); i++) {
@@ -387,8 +383,8 @@ export function parseProfileEditForm(form: FormData):
     contactLinks.push({ kind, label, url: safeUrl });
   }
 
-  const orgIds = form.getAll("affiliationOrgId").map((v) => String(v).trim());
-  const orgRoles = form.getAll("affiliationRoleTitle").map((v) => String(v).trim());
+  const orgIds = textFields(form, "affiliationOrgId");
+  const orgRoles = textFields(form, "affiliationRoleTitle");
   const affiliations: OrgAffiliationInput[] = [];
   const seenOrgs = new Set<string>();
   for (let i = 0; i < orgIds.length; i++) {
@@ -416,7 +412,7 @@ export function parseProfileEditForm(form: FormData):
       shortBio: parsed.data.shortBio || null,
       introduction: parsed.data.introduction,
       avatarR2Key,
-      showEmail: form.get("showEmail") === "on",
+      showEmail: isChecked(form, "showEmail"),
       contactLinks,
       affiliations,
     },
@@ -435,14 +431,14 @@ export type PrivateAddressInput = {
 export function parsePrivateAddressForm(form: FormData):
   | { ok: true; value: PrivateAddressInput }
   | { ok: false; error: string } {
-  const addressLine1 = field(form, "addressLine1").trim().slice(0, 200);
-  const addressLine2 = field(form, "addressLine2").trim().slice(0, 200);
-  const city = field(form, "city").trim().slice(0, 120);
-  const stateRegion = field(form, "stateRegion").trim().slice(0, 120);
-  const postalCode = field(form, "postalCode").trim().slice(0, 40);
+  const addressLine1 = textField(form, "addressLine1").slice(0, 200);
+  const addressLine2 = textField(form, "addressLine2").slice(0, 200);
+  const city = textField(form, "city").slice(0, 120);
+  const stateRegion = textField(form, "stateRegion").slice(0, 120);
+  const postalCode = textField(form, "postalCode").slice(0, 40);
   const hasAny = Boolean(addressLine1 || addressLine2 || city || stateRegion || postalCode);
   // Blank until the member picks one, and blank again when they clear the address.
-  const countryCode = hasAny ? field(form, "addressCountryCode").trim().toUpperCase().slice(0, 2) : "";
+  const countryCode = hasAny ? textField(form, "addressCountryCode").toUpperCase().slice(0, 2) : "";
 
   if (countryCode && !/^[A-Z]{2}$/.test(countryCode)) {
     return { ok: false, error: "Select a valid 2-letter country code." };
