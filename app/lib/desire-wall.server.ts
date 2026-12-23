@@ -133,46 +133,37 @@ export async function loadPromotableDesires(sql: Db, ids: readonly string[]) {
  * members to tell: each note's author and supporters.
  */
 export async function promoteDesiresToEvent(sql: Db, desireIds: readonly string[], eventId: string) {
-  if (!desireIds.length) return { desireIds: [] as string[], titles: [] as string[], memberIds: [] as string[] };
+  if (!desireIds.length) return { titles: [], memberIds: [] };
   const updated = await sql<{ id: string; title: string; authorId: string | null }[]>`
     update public.desires
     set status = 'scheduled', promoted_event_id = ${eventId}, updated_at = now()
     where id = any(${[...desireIds]}::uuid[]) and scope = 'global' and status in ('open', 'scheduled')
     returning id, title, author_id as "authorId"
   `;
-  if (!updated.length) return { desireIds: [], titles: [], memberIds: [] };
-  const ids = updated.map((d) => d.id);
   const voters = await sql<{ profileId: string }[]>`
-    select distinct profile_id as "profileId" from public.desire_votes where desire_id = any(${ids}::uuid[])
+    select profile_id as "profileId" from public.desire_votes where desire_id = any(${updated.map((d) => d.id)}::uuid[])
   `;
-  return {
-    desireIds: ids,
-    titles: updated.map((d) => d.title),
-    memberIds: [
-      ...new Set([
-        ...updated.flatMap((d) => (d.authorId ? [d.authorId] : [])),
-        ...voters.map((v) => v.profileId),
-      ]),
-    ],
-  };
-}
-
-/** `authorId` is null once the author's account is deleted. */
-type WallRow = { id: string; authorId: string | null; scope: string; status: DesireStatus };
-
-async function findDesire(sql: Db, desireId: string): Promise<WallRow | null> {
-  const [row] = await sql<WallRow[]>`
-    select id, author_id as "authorId", scope, status from public.desires where id = ${desireId}
-  `;
-  return row ?? null;
+  const memberIds = [...updated.map((d) => d.authorId), ...voters.map((v) => v.profileId)].filter((id) => id !== null);
+  return { titles: updated.map((d) => d.title), memberIds: [...new Set(memberIds)] };
 }
 
 export type MutationResult =
   | { ok: true; message: string; desireId?: string }
   | { ok: false; status: number; error: string };
 
-const notFound: MutationResult = { ok: false, status: 404, error: "That desire wasn't found." };
-const forbidden: MutationResult = { ok: false, status: 403, error: "Only the note's author or an Admin can do that." };
+const done = (message: string, desireId?: string): MutationResult => ({ ok: true, message, desireId });
+const refuse = (status: number, error: string): MutationResult => ({ ok: false, status, error });
+
+const notFound = refuse(404, "That desire wasn't found.");
+
+/** The note's author, if it's on the global wall and not archived. `authorId` is null once their account is deleted. */
+async function findLiveNote(sql: Db, desireId: string): Promise<{ id: string; authorId: string | null } | null> {
+  const [note] = await sql<{ id: string; authorId: string | null }[]>`
+    select id, author_id as "authorId" from public.desires
+    where id = ${desireId} and scope = 'global' and status <> 'archived'
+  `;
+  return note ?? null;
+}
 
 /**
  * Applies one Desire Map change for `viewer`, checking the specific note: it must be on the global
@@ -183,11 +174,6 @@ export async function applyDesireWallMutation(
   viewer: { id: string; isAdmin: boolean },
   mutation: DesireWallMutation,
 ): Promise<MutationResult> {
-  const live = async (desireId: string) => {
-    const row = await findDesire(sql, desireId);
-    return row && row.scope === "global" && row.status !== "archived" ? row : null;
-  };
-
   switch (mutation.intent) {
     case "create": {
       let { posX, posY } = mutation;
@@ -197,50 +183,57 @@ export async function applyDesireWallMutation(
         `;
         ({ x: posX, y: posY } = defaultPosition(count));
       }
-      const [row] = await sql<{ id: string }[]>`
+      const [note] = await sql<{ id: string }[]>`
         insert into public.desires (scope, author_id, title, body, category, color, pos_x, pos_y)
         values ('global', ${viewer.id}, ${mutation.title}, ${mutation.body}, ${mutation.category}, ${mutation.color}, ${posX}, ${posY})
         returning id
       `;
-      return { ok: true, message: "Your desire is on the wall.", desireId: row!.id };
+      return done("Your desire is on the wall.", note!.id);
     }
-    case "update": {
-      const row = await live(mutation.desireId);
-      if (!row) return notFound;
-      if (!canManageDesire(row, viewer)) return forbidden;
-      await sql`
-        update public.desires
-        set title = ${mutation.title}, body = ${mutation.body}, category = ${mutation.category},
-            color = ${mutation.color}, updated_at = now()
-        where id = ${row.id}
-      `;
-      return { ok: true, message: "Desire updated.", desireId: row.id };
-    }
-    case "move": {
-      const row = await live(mutation.desireId);
-      if (!row) return notFound;
-      if (!canManageDesire(row, viewer)) return forbidden;
-      await sql`
-        update public.desires set pos_x = ${mutation.posX}, pos_y = ${mutation.posY}, updated_at = now()
-        where id = ${row.id}
-      `;
-      return { ok: true, message: "Moved.", desireId: row.id };
-    }
-    case "vote": {
-      const row = await live(mutation.desireId);
-      if (!row) return notFound;
-      if (mutation.on) {
+
+    case "update":
+    case "move":
+    case "archive": {
+      const note = await findLiveNote(sql, mutation.desireId);
+      if (!note) return notFound;
+      if (!canManageDesire(note, viewer)) return refuse(403, "Only the note's author or an Admin can do that.");
+      if (mutation.intent === "update") {
         await sql`
-          insert into public.desire_votes (desire_id, profile_id) values (${row.id}, ${viewer.id})
-          on conflict (desire_id, profile_id) do nothing
+          update public.desires
+          set title = ${mutation.title}, body = ${mutation.body}, category = ${mutation.category},
+              color = ${mutation.color}, updated_at = now()
+          where id = ${note.id}
         `;
-      } else {
-        await sql`delete from public.desire_votes where desire_id = ${row.id} and profile_id = ${viewer.id}`;
+        return done("Desire updated.", note.id);
       }
-      return { ok: true, message: mutation.on ? "+1 added." : "+1 removed.", desireId: row.id };
+      if (mutation.intent === "move") {
+        await sql`
+          update public.desires set pos_x = ${mutation.posX}, pos_y = ${mutation.posY}, updated_at = now()
+          where id = ${note.id}
+        `;
+        return done("Moved.", note.id);
+      }
+      await sql`update public.desires set status = 'archived', updated_at = now() where id = ${note.id}`;
+      return done("Desire archived.");
     }
+
+    case "vote": {
+      const note = await findLiveNote(sql, mutation.desireId);
+      if (!note) return notFound;
+      if (!mutation.on) {
+        await sql`delete from public.desire_votes where desire_id = ${note.id} and profile_id = ${viewer.id}`;
+        return done("+1 removed.", note.id);
+      }
+      await sql`
+        insert into public.desire_votes (desire_id, profile_id) values (${note.id}, ${viewer.id})
+        on conflict (desire_id, profile_id) do nothing
+      `;
+      return done("+1 added.", note.id);
+    }
+
     case "link": {
-      const [from, to] = await Promise.all([live(mutation.fromDesireId), live(mutation.toDesireId)]);
+      const from = await findLiveNote(sql, mutation.fromDesireId);
+      const to = await findLiveNote(sql, mutation.toDesireId);
       if (!from || !to) return notFound;
       const existing = await sql<{ fromDesireId: string; toDesireId: string }[]>`
         select from_desire_id as "fromDesireId", to_desire_id as "toDesireId"
@@ -248,53 +241,50 @@ export async function applyDesireWallMutation(
         where from_desire_id in (${from.id}, ${to.id}) and to_desire_id in (${from.id}, ${to.id})
       `;
       const valid = validateDesireLink(from.id, to.id, existing);
-      if (!valid.ok) return { ok: false, status: 409, error: valid.error };
+      if (!valid.ok) return refuse(409, valid.error);
       await sql`
         insert into public.desire_links (from_desire_id, to_desire_id, created_by)
         values (${from.id}, ${to.id}, ${viewer.id})
         on conflict do nothing
       `;
-      return { ok: true, message: "Notes linked.", desireId: from.id };
+      return done("Notes linked.", from.id);
     }
+
     case "unlink": {
-      const [link] = await sql<{ id: string; createdBy: string | null; fromAuthor: string | null; toAuthor: string | null }[]>`
-        select l.id, l.created_by as "createdBy", f.author_id as "fromAuthor", t.author_id as "toAuthor"
+      const [link] = await sql<{ createdBy: string | null; fromAuthor: string | null; toAuthor: string | null }[]>`
+        select l.created_by as "createdBy", f.author_id as "fromAuthor", t.author_id as "toAuthor"
         from public.desire_links l
         join public.desires f on f.id = l.from_desire_id
         join public.desires t on t.id = l.to_desire_id
         where l.id = ${mutation.linkId}
       `;
-      if (!link) return { ok: false, status: 404, error: "That link wasn't found." };
-      const allowed = viewer.isAdmin || [link.createdBy, link.fromAuthor, link.toAuthor].includes(viewer.id);
-      if (!allowed) return { ok: false, status: 403, error: "Only whoever drew the link, the notes' authors or an Admin can remove it." };
-      await sql`delete from public.desire_links where id = ${link.id}`;
-      return { ok: true, message: "Link removed." };
-    }
-    case "comment": {
-      const row = await live(mutation.desireId);
-      if (!row) return notFound;
-      await sql`
-        insert into public.desire_comments (desire_id, author_id, body) values (${row.id}, ${viewer.id}, ${mutation.body})
-      `;
-      return { ok: true, message: "Comment added.", desireId: row.id };
-    }
-    case "delete_comment": {
-      const [comment] = await sql<{ id: string; authorId: string; desireId: string }[]>`
-        select id, author_id as "authorId", desire_id as "desireId" from public.desire_comments where id = ${mutation.commentId}
-      `;
-      if (!comment) return { ok: false, status: 404, error: "That comment wasn't found." };
-      if (!viewer.isAdmin && comment.authorId !== viewer.id) {
-        return { ok: false, status: 403, error: "Only the comment's author or an Admin can remove it." };
+      if (!link) return refuse(404, "That link wasn't found.");
+      if (!viewer.isAdmin && ![link.createdBy, link.fromAuthor, link.toAuthor].includes(viewer.id)) {
+        return refuse(403, "Only whoever drew the link, the notes' authors or an Admin can remove it.");
       }
-      await sql`delete from public.desire_comments where id = ${comment.id}`;
-      return { ok: true, message: "Comment removed.", desireId: comment.desireId };
+      await sql`delete from public.desire_links where id = ${mutation.linkId}`;
+      return done("Link removed.");
     }
-    case "archive": {
-      const row = await live(mutation.desireId);
-      if (!row) return notFound;
-      if (!canManageDesire(row, viewer)) return forbidden;
-      await sql`update public.desires set status = 'archived', updated_at = now() where id = ${row.id}`;
-      return { ok: true, message: "Desire archived." };
+
+    case "comment": {
+      const note = await findLiveNote(sql, mutation.desireId);
+      if (!note) return notFound;
+      await sql`
+        insert into public.desire_comments (desire_id, author_id, body) values (${note.id}, ${viewer.id}, ${mutation.body})
+      `;
+      return done("Comment added.", note.id);
+    }
+
+    case "delete_comment": {
+      const [comment] = await sql<{ authorId: string; desireId: string }[]>`
+        select author_id as "authorId", desire_id as "desireId" from public.desire_comments where id = ${mutation.commentId}
+      `;
+      if (!comment) return refuse(404, "That comment wasn't found.");
+      if (!viewer.isAdmin && comment.authorId !== viewer.id) {
+        return refuse(403, "Only the comment's author or an Admin can remove it.");
+      }
+      await sql`delete from public.desire_comments where id = ${mutation.commentId}`;
+      return done("Comment removed.", comment.desireId);
     }
   }
 }
