@@ -2,13 +2,13 @@ import { data, Link, redirect } from "react-router";
 
 import { SignInForm } from "~/components/sign-in-form";
 import { servicesContext } from "~/context";
-import { resolvePostSignIn } from "~/lib/auth.server";
 import {
   clearInviteCookie,
   getValidInviteByCode,
   readInviteCookie,
   serializeInviteCookie,
 } from "~/lib/invites.server";
+import { resolvePostSignIn } from "~/lib/post-sign-in.server";
 import { signInFormAction } from "~/lib/sign-in.server";
 import type { Route } from "./+types/join";
 

@@ -3,7 +3,7 @@ import { RouterContextProvider } from "react-router";
 import { type RequestServices, servicesContext, type ViewerAccess } from "~/context";
 import type { Db } from "./db.server";
 import type { PostmarkMessage } from "./postmark.server";
-import { VISITOR_ACCESS } from "./auth.server";
+import { VISITOR_ACCESS } from "./viewer-access.server";
 
 export const ACTIVE_MEMBER: ViewerAccess = { ...VISITOR_ACCESS, status: "active", nextWelcomePath: "/dashboard" };
 

@@ -6,8 +6,8 @@ import {
   listPendingApplications,
   reviewApplication,
 } from "./applications.server";
-import { resolvePostSignIn } from "./auth.server";
 import type { Db } from "./db.server";
+import { resolvePostSignIn } from "./post-sign-in.server";
 import { addAuthUser, addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("reviewing applications against Postgres", () => {

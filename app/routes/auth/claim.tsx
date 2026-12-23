@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 import { redirect } from "react-router";
 
 import { servicesContext } from "~/context";
-import { claimArchiveForUser, getViewerAccess } from "~/lib/auth.server";
+import { claimArchiveForUser } from "~/lib/archive-claim.server";
 import { normalizeEmail } from "~/lib/validation";
+import { getViewerAccess } from "~/lib/viewer-access.server";
 import type { Route } from "./+types/claim";
 
 /**

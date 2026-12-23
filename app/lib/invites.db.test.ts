@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 
-import { resolvePostSignIn } from "./auth.server";
 import type { Db } from "./db.server";
 import { createInvite, getValidInviteByCode, listInvitesForCreator, revokeInvite } from "./invites.server";
+import { resolvePostSignIn } from "./post-sign-in.server";
 import { addAuthUser, addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("inviting someone, against Postgres", () => {

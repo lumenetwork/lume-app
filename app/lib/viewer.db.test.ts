@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
-import { getViewerAccess } from "./auth.server";
 import { addAuthUser, addMember, connectTestDb, describeDb } from "./test-db";
+import { getViewerAccess } from "./viewer-access.server";
 import { getViewerZone } from "./viewer-zone.server";
 
 describeDb("what the signed-in viewer may do, against Postgres", () => {

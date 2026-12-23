@@ -6,13 +6,11 @@ import { CountryOptions } from "~/components/form-fields";
 import { SiteFieldError, SiteFormError } from "~/components/messages";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 import { servicesContext, type RequestServices } from "~/context";
-import {
-  getUnclaimedArchiveByEmail,
-  resolvePostSignIn,
-  startSignInOrOtp,
-} from "~/lib/auth.server";
+import { hasUnclaimedArchive } from "~/lib/archive-claim.server";
 import { parseColdApplicationForm } from "~/lib/onboarding";
 import { pick } from "~/lib/pick";
+import { resolvePostSignIn } from "~/lib/post-sign-in.server";
+import { startSignInOrOtp } from "~/lib/sign-in.server";
 import { normalizeEmail } from "~/lib/validation";
 import type { Route } from "./+types/sign-up";
 
@@ -70,7 +68,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const email = normalizeEmail(form.get("email"));
     if (!email) return data({ error: "Enter a valid email address.", sentTo: null }, { status: 400 });
     if (!turnstile.ok) return data({ error: turnstile.error, sentTo: email }, { status: turnstile.status });
-    const recognized = Boolean(await getUnclaimedArchiveByEmail(services.db(), email));
+    const recognized = await hasUnclaimedArchive(services.db(), email);
     return sendCode(request, services, email, recognized);
   }
   if (intent !== "apply") throw new Response("Unknown intent", { status: 400 });
@@ -105,7 +103,7 @@ export async function action({ request, context }: Route.ActionArgs) {
         expires_at = now() + interval '7 days'
   `;
 
-  const recognized = Boolean(await getUnclaimedArchiveByEmail(services.db(), email));
+  const recognized = await hasUnclaimedArchive(services.db(), email);
   if (!recognized && services.viewer && services.viewer.email?.toLowerCase() === email) {
     const nextPath = await resolvePostSignIn(
       services.db(),

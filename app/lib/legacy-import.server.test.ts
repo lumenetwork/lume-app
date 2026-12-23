@@ -6,7 +6,6 @@ import {
   executeLegacyLumeImport,
   executeSumAppImport,
   rehostLegacyAvatar,
-  transferArchiveOwnership,
 } from "./legacy-import.server";
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
@@ -388,19 +387,5 @@ describe("executeLegacyLumeImport & executeSumAppImport", () => {
       attributesUpserted: 1,
       edgesUpserted: 1,
     });
-  });
-
-  test("transferArchiveOwnership updates connections and legacy content tables cleanly", async () => {
-    const { db, queries } = createRecordingDb();
-    await transferArchiveOwnership(db, "arch-1", "prof-1");
-
-    expect(queries.length).toBe(13);
-    expect(queries[0]).toContain("delete from public.connections");
-    expect(queries.some((q) => q.includes("update public.legacy_forum_threads"))).toBe(true);
-    expect(queries.some((q) => q.includes("update public.legacy_forum_posts"))).toBe(true);
-    expect(queries.some((q) => q.includes("update public.legacy_events"))).toBe(true);
-    expect(queries.some((q) => q.includes("update public.legacy_resources"))).toBe(true);
-    expect(queries.some((q) => q.includes("update public.legacy_survey_attributes"))).toBe(true);
-    expect(queries.some((q) => q.includes("update public.media_objects m"))).toBe(true);
   });
 });

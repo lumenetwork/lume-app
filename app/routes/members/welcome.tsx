@@ -3,12 +3,12 @@ import { data, Form, redirect, useNavigation } from "react-router";
 import { CountryOptions, Labelled } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
 import { TimeZoneField } from "~/components/time-zone-field";
-import { deleteSignUpDraft, getSignUpDraft } from "~/lib/auth.server";
 import { readText } from "~/lib/form-fields";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
 import { pick } from "~/lib/pick";
 import { SHORT_BIO_MAX } from "~/lib/profile-limits";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "~/lib/profiles.server";
+import { deleteSignUpDraft, getSignUpDraft } from "~/lib/sign-up-drafts.server";
 import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/welcome";
 

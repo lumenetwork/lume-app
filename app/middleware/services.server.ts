@@ -3,12 +3,12 @@ import type { MiddlewareFunction } from "react-router";
 
 import { servicesContext, type Viewer, type ViewerAccess } from "~/context";
 import { authEventRecorder } from "~/lib/auth-events.server";
-import { getViewerAccess, VISITOR_ACCESS } from "~/lib/auth.server";
 import { asActor, createDb, type Db } from "~/lib/db.server";
 import { describeSendFailure, type PostmarkMessage, sendPostmarkEmail } from "~/lib/postmark.server";
 import { applySecurityHeaders, createNonce } from "~/lib/security-headers";
 import { createSupabaseClient } from "~/lib/supabase.server";
 import { type ProtectBucket, verifyTurnstileSubmission } from "~/lib/turnstile.server";
+import { getViewerAccess, VISITOR_ACCESS } from "~/lib/viewer-access.server";
 
 function optionalEnv(key: string): string | null {
   const value = (env as unknown as Record<string, string | undefined>)[key]?.trim();

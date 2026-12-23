@@ -1,10 +1,12 @@
 import { expect, test } from "vitest";
 
 import { getActivityHistory, getActivityHistorySummary } from "./activity-history.server";
+import { claimArchiveForUser } from "./archive-claim.server";
 import type { AuthEvent } from "./auth-events.server";
-import { claimArchiveForUser, getSignUpDraft, resolvePostSignIn } from "./auth.server";
 import type { Db } from "./db.server";
+import { resolvePostSignIn } from "./post-sign-in.server";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "./profiles.server";
+import { getSignUpDraft } from "./sign-up-drafts.server";
 import { addAuthUser, addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("claiming an archive record at sign-in, against Postgres", () => {
@@ -222,6 +224,41 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
       expect(history!.threads).toEqual([expect.objectContaining({ title: "On growing edges" })]);
       expect(history!.posts[0]!.excerpt.endsWith("…")).toBe(true);
       expect(history!.connections).toEqual([expect.objectContaining({ name: "Pat Peer" })]);
+    });
+  });
+
+  test("connections come over once each, keeping the closer depth, the member's own words, and none to themselves", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await addAuthUser(tx, email);
+      const archiveId = await archive(tx);
+      const known = await addMember(tx, "known@example.org");
+      const fresh = await addMember(tx, "fresh@example.org");
+      await tx`insert into public.profiles (id, email, status) values (${userId}, ${email}, 'pending')`;
+      await tx`
+        insert into public.connections (source_profile_id, source_archive_id, target_profile_id, target_archive_id, strength, reason)
+        values
+          (${userId}, null, ${known}, null, 2, 'Met again'),
+          (null, ${archiveId}, ${known}, null, 4, 'Old friends'),
+          (${known}, null, ${userId}, null, 3, ''),
+          (${known}, null, null, ${archiveId}, 1, 'From the forum'),
+          (null, ${archiveId}, ${fresh}, null, 2, 'Pod'),
+          (${userId}, null, null, ${archiveId}, 1, 'Myself')
+      `;
+
+      await claimArchiveForUser(tx, { userId, email });
+
+      const mine = await tx`
+        select source_profile_id as source, target_profile_id as target, strength, reason from public.connections
+        where ${userId} in (source_profile_id, target_profile_id) or ${archiveId} in (source_archive_id, target_archive_id)
+      `;
+      expect(mine).toHaveLength(3);
+      expect(mine).toEqual(
+        expect.arrayContaining([
+          { source: userId, target: known, strength: 4, reason: "Met again" },
+          { source: known, target: userId, strength: 3, reason: "From the forum" },
+          { source: userId, target: fresh, strength: 2, reason: "Pod" },
+        ]),
+      );
     });
   });
 });
