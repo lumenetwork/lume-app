@@ -5,6 +5,7 @@ import { ExternalLink } from "~/components/external-link";
 import { FieldError, StatusMessage } from "~/components/messages";
 import { EventBadges } from "~/components/schedule-calendar";
 import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
+import { reopenDesiresOf } from "~/lib/desire-wall.server";
 import { notifyEventChange, sendRsvpConfirmation } from "~/lib/event-notifications.server";
 import { canEditEvent, categoryLabel, eventEndsAt, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
 import { cancelEvent, getEventForViewer, getEventRecord } from "~/lib/events.server";
@@ -68,6 +69,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       return data({ error: "Only the event's hosts or an Admin can cancel it." }, { status: 403 });
     }
     if (await cancelEvent(sql, record.id)) {
+      await reopenDesiresOf(sql, record.id);
       await notifyEventChange({ services, request, viewerId }, record.id, "cancelled");
     }
     return { status: "Event cancelled. Members who RSVP'd have been emailed." };

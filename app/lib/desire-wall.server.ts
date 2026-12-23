@@ -158,6 +158,27 @@ export async function promoteDesiresToEvent(sql: Db, desireIds: readonly string[
   return { titles: updated.map((d) => d.title), memberIds: [...new Set(memberIds)] };
 }
 
+/**
+ * Once an event is cancelled, points the notes it grew out of at another event still on that grew out
+ * of them too or, without one, opens them again.
+ */
+export async function reopenDesiresOf(sql: Db, cancelledEventId: string): Promise<void> {
+  await sql`
+    update public.desires d
+    set promoted_event_id = other.id,
+        status = case when other.id is null then 'open' else 'scheduled' end,
+        updated_at = now()
+    from public.desires note
+    left join lateral (
+      select e.id from public.events e
+      where note.id = any(e.origin_desire_ids) and e.status = 'scheduled'
+      order by e.created_at desc
+      limit 1
+    ) other on true
+    where d.id = note.id and note.promoted_event_id = ${cancelledEventId} and note.status = 'scheduled'
+  `;
+}
+
 export type MutationResult =
   | { ok: true; message: string; desireId?: string }
   | { ok: false; status: number; error: string };

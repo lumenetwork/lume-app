@@ -152,4 +152,24 @@ describeDb("hosting an event, against Postgres", () => {
       expect(host.sent[0]!.textBody).toContain(`/events/${eventId}`);
     });
   });
+
+  test("cancelling an event opens the desires it grew out of again, unless another event grew out of them too", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const host = await session(sql, "hana");
+      const [poetry, walks] = await sql<{ id: string }[]>`
+        insert into public.desires (author_id, title) values (${host.viewerId}, 'More poetry'), (${host.viewerId}, 'More walks') returning id
+      `;
+      const first = await create(host, { originDesireIds: `${poetry!.id},${walks!.id}` });
+      const second = await create(host, { originDesireIds: walks!.id });
+      const third = await create(host, { originDesireIds: walks!.id });
+      const desires = () => sql`select status, promoted_event_id as event from public.desires where author_id = ${host.viewerId} order by title`;
+
+      await host.act(first, { intent: "cancel" });
+      expect(await desires()).toEqual([{ status: "open", event: null }, { status: "scheduled", event: third }]);
+      await host.act(third, { intent: "cancel" });
+      expect(await desires()).toEqual([{ status: "open", event: null }, { status: "scheduled", event: second }]);
+      await host.act(second, { intent: "cancel" });
+      expect(await desires()).toEqual([{ status: "open", event: null }, { status: "open", event: null }]);
+    });
+  });
 });
