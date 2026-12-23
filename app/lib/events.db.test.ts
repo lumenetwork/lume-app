@@ -92,6 +92,24 @@ describeDb("the calendar's events, against Postgres", () => {
     });
   });
 
+  test("an edit and a cancellation each date the event, which its invitations' SEQUENCE comes from", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const host = await addMember(tx, "dated-host@example.org");
+      const eventId = await createEvent(tx, host, input(new Date(Date.now() + HOUR)));
+      const updatedAt = async () => (await getEventRecord(tx, eventId))!.updatedAt.getTime();
+      const created = await updatedAt();
+      // The clock stands still within a transaction, so wind the event's date back before each change.
+      const windBack = () => tx`update public.events set updated_at = updated_at - interval '1 hour' where id = ${eventId}`;
+
+      for (const change of [() => updateEvent(tx, eventId, input(new Date(Date.now() + 2 * HOUR))), () => cancelEvent(tx, eventId)]) {
+        await windBack();
+        expect(await updatedAt()).toBeLessThan(created);
+        await change();
+        expect(await updatedAt()).toBe(created);
+      }
+    });
+  });
+
   test("an edit keeps the desires it grew out of, and cancelling works once", async () => {
     await inRolledBackTransaction(async (tx) => {
       const host = await addMember(tx, "edit-host@example.org");
