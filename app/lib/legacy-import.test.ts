@@ -8,7 +8,6 @@ import {
   parseSqlInsertStatements,
   stripHtmlToText,
   summarizeSumAppImportPlan,
-  toPublicAlumniMapNode,
 } from "./legacy-import";
 import { IMAGE_KEY, MEDIA_KEY } from "./media";
 
@@ -86,8 +85,8 @@ describe("htmlToCleanMarkdown", () => {
   });
 });
 
-describe("normalizeSumAppExport & toPublicAlumniMapNode", () => {
-  test("maps strength labels, deduplicates edges, drops self-loops, and hides private fields in alumni projection", () => {
+describe("normalizeSumAppExport", () => {
+  test("maps strength labels, deduplicates edges, and drops self-loops", () => {
     const members = parseCsvRows(
       `id,email,name,location,country_code,Practices & Modalities\n` +
         `sa-1,alice@example.org,Alice Walker,"123 Main St, Portland, OR",US,"Immunity to Change; alice@example.org"\n` +
@@ -116,29 +115,5 @@ describe("normalizeSumAppExport & toPublicAlumniMapNode", () => {
 
     const summary = summarizeSumAppImportPlan(normalized);
     expect(summary.counts).toEqual({ members: 2, surveyAttributes: 2, edges: 1 });
-
-    // Privacy check (MIG-2): serialized public alumni node never leaks email or street address.
-    const publicNode = toPublicAlumniMapNode(
-      {
-        id: "arch-uuid-1",
-        displayName: "Alice Walker",
-        firstName: "Alice",
-        avatarR2Key: null,
-        countryCode: "US",
-      },
-      aliceAttrs,
-    );
-    const serialized = JSON.stringify(publicNode);
-    expect(serialized).not.toContain("alice@example.org");
-    expect(serialized).not.toContain("123 Main St");
-    expect(publicNode).toEqual({
-      id: "archive:arch-uuid-1",
-      displayName: "Alice Walker",
-      firstName: "Alice",
-      avatarUrl: null,
-      countryCode: "US",
-      tags: ["Immunity to Change"],
-      isAlumni: true,
-    });
   });
 });

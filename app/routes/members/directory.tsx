@@ -1,15 +1,10 @@
 import { useMemo, useState } from "react";
-import { data, Link, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { ConnectionDialog } from "~/components/connection-dialog";
 import { FormError, StatusMessage } from "~/components/messages";
-import { parseConnectionMutationForm } from "~/lib/connections";
-import {
-  deleteMemberConnection,
-  loadDirectoryData,
-  saveMemberConnection,
-  type DirectoryMemberCard,
-} from "~/lib/directory.server";
+import { connectionFormAction } from "~/lib/connection-form.server";
+import { type DirectoryMemberCard, loadDirectoryData } from "~/lib/directory.server";
 import { initialsOf } from "~/lib/initials";
 import {
   rankComplementaryCollaborators,
@@ -36,29 +31,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 
 export async function action({ request, context }: Route.ActionArgs) {
   const { sql, viewerId } = signedIn(context);
-  const form = await request.formData();
-
-  const parsed = parseConnectionMutationForm(form);
-  if (!parsed.ok) {
-    return data({ connectionError: parsed.error }, { status: 400 });
-  }
-
-  if (parsed.value.action === "delete") {
-    await deleteMemberConnection(sql, viewerId, parsed.value.targetProfileId);
-    return { connectionStatus: "Connection removed." };
-  }
-
-  const saved = await saveMemberConnection(
-    sql,
-    viewerId,
-    parsed.value.targetProfileId,
-    parsed.value.strength,
-    parsed.value.reason,
-  );
-  if (!saved.ok) {
-    return data({ connectionError: saved.error }, { status: saved.status });
-  }
-  return { connectionStatus: "Connection saved." };
+  return connectionFormAction(request, sql, viewerId, "Connection saved.");
 }
 
 function memberMatchesQuery(member: DirectoryMemberCard, rawQuery: string): boolean {

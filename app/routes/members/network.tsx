@@ -1,19 +1,14 @@
 import { useMemo, useState } from "react";
-import { data, Link, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { ConnectionDialog } from "~/components/connection-dialog";
 import { MapTabs } from "~/components/map-tabs";
 import { FormError, StatusMessage } from "~/components/messages";
 import { NetworkSvgMap } from "~/components/network-map/svg-map";
-import { parseConnectionMutationForm } from "~/lib/connections";
-import {
-  deleteMemberConnection,
-  hasConnectedAlumni,
-  loadNetworkMapData,
-  saveMemberConnection,
-} from "~/lib/directory.server";
+import { connectionFormAction } from "~/lib/connection-form.server";
 import { matchingNodeIds } from "~/lib/map-search";
 import { NODE_RING } from "~/lib/network-map-config";
+import { hasConnectedAlumni, loadNetworkMapData } from "~/lib/network-map.server";
 import { pick } from "~/lib/pick";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/network";
@@ -48,29 +43,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export async function action({ request, context }: Route.ActionArgs) {
   const { sql, viewerId } = signedIn(context);
-  const form = await request.formData();
-
-  const parsed = parseConnectionMutationForm(form);
-  if (!parsed.ok) {
-    return data({ connectionError: parsed.error }, { status: 400 });
-  }
-
-  if (parsed.value.action === "delete") {
-    await deleteMemberConnection(sql, viewerId, parsed.value.targetProfileId);
-    return { connectionStatus: "Connection removed." };
-  }
-
-  const saved = await saveMemberConnection(
-    sql,
-    viewerId,
-    parsed.value.targetProfileId,
-    parsed.value.strength,
-    parsed.value.reason,
-  );
-  if (!saved.ok) {
-    return data({ connectionError: saved.error }, { status: saved.status });
-  }
-  return { connectionStatus: "Connection saved on the map." };
+  return connectionFormAction(request, sql, viewerId, "Connection saved on the map.");
 }
 
 export default function NetworkMapPage({ loaderData, actionData }: Route.ComponentProps) {

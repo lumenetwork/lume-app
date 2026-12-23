@@ -1,14 +1,12 @@
 import { expect, test } from "vitest";
 
+import { connectionFormAction } from "./connection-form.server";
 import type { Db } from "./db.server";
-import {
-  deleteMemberConnection,
-  hasConnectedAlumni,
-  loadDirectoryData,
-  loadNetworkMapData,
-  saveMemberConnection,
-} from "./directory.server";
+import { loadDirectoryData } from "./directory.server";
+import { deleteMemberConnection, saveMemberConnection } from "./connections.server";
+import { hasConnectedAlumni, loadNetworkMapData } from "./network-map.server";
 import { addMember, connectTestDb, describeDb } from "./test-db";
+import { createTestContext, postTo } from "./test-services";
 
 async function addArchive(tx: Db, legacyId: string, displayName: string) {
   const [archive] = await tx<{ id: string }[]>`
@@ -102,24 +100,40 @@ describeDb("logging a connection, against Postgres", () => {
       const peer = await addMember(tx, "conn-peer@example.org");
       const mine = async () => (await loadDirectoryData(tx, viewer)).viewerConnections[peer];
 
-      expect(await saveMemberConnection(tx, viewer, peer, 2, "Met at a Salon")).toEqual({ ok: true });
-      expect(await saveMemberConnection(tx, viewer, peer, 4, "Co-hosts now")).toEqual({ ok: true });
+      expect(await saveMemberConnection(tx, viewer, peer, { strength: 2, reason: "Met at a Salon" })).toBe(true);
+      expect(await saveMemberConnection(tx, viewer, peer, { strength: 4, reason: "Co-hosts now" })).toBe(true);
       expect(await mine()).toEqual({ strength: 4, reason: "Co-hosts now" });
 
-      await saveMemberConnection(tx, peer, viewer, 1, "Barely");
+      await saveMemberConnection(tx, peer, viewer, { strength: 1, reason: "Barely" });
       await deleteMemberConnection(tx, viewer, peer);
       expect(await mine()).toBeUndefined();
       expect((await loadDirectoryData(tx, viewer)).incomingConnections[peer]).toEqual({ strength: 1, reason: "Barely" });
     });
   });
 
-  test("needs another active member and a depth of 1 to 4", async () => {
+  test("needs another active member", async () => {
     await inRolledBackTransaction(async (tx) => {
       const viewer = await addMember(tx, "conn-viewer@example.org");
       const gone = await addMember(tx, "conn-gone@example.org", { status: "deactivated" });
-      expect(await saveMemberConnection(tx, viewer, gone, 2, "")).toMatchObject({ ok: false, status: 404 });
-      expect(await saveMemberConnection(tx, viewer, viewer, 2, "")).toMatchObject({ ok: false, status: 400 });
-      expect(await saveMemberConnection(tx, viewer, gone, 5, "")).toMatchObject({ ok: false, status: 400 });
+      const connection = { strength: 2, reason: "" };
+      expect(await saveMemberConnection(tx, viewer, gone, connection)).toBe(false);
+      expect(await saveMemberConnection(tx, viewer, viewer, connection)).toBe(false);
+    });
+  });
+
+  test("the form saves, removes, and says what's wrong", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const viewer = await addMember(tx, "conn-viewer@example.org");
+      const targetProfileId = await addMember(tx, "conn-peer@example.org");
+      const post = (fields: Record<string, string>) =>
+        postTo(({ request }: { request: Request }) => connectionFormAction(request, tx, viewer, "Saved."), fields, createTestContext());
+      const save = { intent: "save_connection", targetProfileId, strength: "3", reason: "Pod" };
+
+      expect(await post(save)).toEqual({ status: 200, data: { connectionStatus: "Saved." } });
+      expect(await post({ ...save, strength: "5" })).toMatchObject({ status: 400 });
+      expect(await post({ ...save, targetProfileId: viewer })).toMatchObject({ status: 404 });
+      expect(await post({ intent: "delete_connection", targetProfileId })).toMatchObject({ status: 200 });
+      expect((await loadDirectoryData(tx, viewer)).viewerConnections).toEqual({});
     });
   });
 });

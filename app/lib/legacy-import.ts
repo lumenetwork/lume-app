@@ -152,16 +152,6 @@ export type NormalizedSumAppDataset = {
   warnings: string[];
 };
 
-export type PublicAlumniMapNode = {
-  id: string;
-  displayName: string;
-  firstName: string;
-  avatarUrl: string | null;
-  countryCode: string | null;
-  tags: string[];
-  isAlumni: true;
-};
-
 const EMAIL_IN_TEXT_RE = /[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+/g;
 
 function cleanString(value: unknown): string {
@@ -857,44 +847,6 @@ export function normalizeSumAppExport(input: {
     surveyAttributes,
     edges: Array.from(edgeMap.values()),
     warnings,
-  };
-}
-
-/**
- * Projects an unclaimed `user_archive` row for the optional Network Map Alumni layer (`MIG-2`).
- * Explicitly omits `email` and raw street `location`, and scrubs email strings from survey tags.
- */
-export function toPublicAlumniMapNode(
-  archive: {
-    id: string;
-    displayName: string;
-    firstName?: string | null;
-    avatarR2Key?: string | null;
-    countryCode?: string | null;
-  },
-  attributes: { answerValues: string[] }[] = [],
-): PublicAlumniMapNode {
-  const firstName =
-    cleanString(archive.firstName) ||
-    cleanString(archive.displayName).split(/\s+/)[0] ||
-    "Member";
-  const tags = Array.from(
-    new Set(
-      attributes
-        .flatMap((attr) => attr.answerValues)
-        .map((val) => val.replace(EMAIL_IN_TEXT_RE, "").trim())
-        .filter((val) => val.length > 0 && val.length <= 80),
-    ),
-  );
-
-  return {
-    id: `archive:${archive.id}`,
-    displayName: cleanString(archive.displayName) || firstName,
-    firstName,
-    avatarUrl: archive.avatarR2Key ? `/media/${archive.avatarR2Key}` : null,
-    countryCode: normalizeCountryCode(archive.countryCode),
-    tags,
-    isAlumni: true,
   };
 }
 
