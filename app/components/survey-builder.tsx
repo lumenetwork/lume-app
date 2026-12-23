@@ -84,7 +84,11 @@ function QuestionEditor({ question, first, last }: { question: SurveyQuestionIte
         </div>
       </div>
 
-      <ChangeForm action="update_question" fields={{ questionId }} className="space-y-3">
+      <ChangeForm
+        action="update_question"
+        fields={{ questionId, placeholder: question.placeholder }}
+        className="space-y-3"
+      >
         <div className="grid gap-3 md:grid-cols-2">
           <TextField label="Label" name="label" required defaultValue={question.label} />
           <TextField label="Help text" name="helpText" defaultValue={question.helpText} />

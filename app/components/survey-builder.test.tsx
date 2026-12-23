@@ -41,4 +41,9 @@ describe("SurveyBuilder", () => {
     ]);
     expect(html).toContain("Restore");
   });
+
+  test("saving a question keeps the placeholder it isn't shown", () => {
+    const html = renderHtml(<SurveyBuilder questions={[question("a", { placeholder: "e.g., Kegan" })]} />);
+    expect(html).toContain('name="placeholder" value="e.g., Kegan"');
+  });
 });
