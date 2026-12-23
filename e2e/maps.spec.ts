@@ -55,7 +55,13 @@ test.describe("the members' maps in workerd", () => {
     const dropped = await middle();
     expect(Math.abs(dropped.x - to.x)).toBeLessThan(5);
     expect(Math.abs(dropped.y - to.y)).toBeLessThan(5);
+
+    // Let go outside the map, they stay put when the pointer comes back.
+    await page.mouse.move(to.x, frame.y - 40, { steps: 3 });
     await page.mouse.up();
+    await page.mouse.move(from.x, from.y, { steps: 3 });
+    const left = await middle();
+    expect(Math.hypot(left.x - from.x, left.y - from.y)).toBeGreaterThan(60);
   });
 
   test("a member logs a connection from the map", async ({ page }) => {

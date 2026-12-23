@@ -262,6 +262,8 @@ export function NetworkSvgMap({
                 className="cursor-pointer"
                 onPointerDown={(e) => {
                   e.stopPropagation();
+                  // Keeps the drag going, and lets it end, outside the map too.
+                  svgRef.current!.setPointerCapture(e.pointerId);
                   dragNodeRef.current = { node, moved: false };
                 }}
               >
