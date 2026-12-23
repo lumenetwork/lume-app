@@ -164,6 +164,20 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
     });
   });
 
+  test("a record is claimed once, and an application already declined stays declined", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await addMember(tx, email, { status: "pending" });
+      await archive(tx);
+      await tx`
+        insert into public.applications (profile_id, introduction, location, country_code, status)
+        values (${userId}, 'Hello.', 'Porto', 'PT', 'declined')
+      `;
+      expect(await claimArchive(tx, { userId, email }, async () => {})).toBe(true);
+      expect(await claimArchive(tx, { userId, email }, async () => {})).toBe(false);
+      expect(await tx`select status from public.applications where profile_id = ${userId}`).toEqual([{ status: "declined" }]);
+    });
+  });
+
   test("nothing is claimed without a matching record or for a deactivated account", async () => {
     await inRolledBackTransaction(async (tx) => {
       const userId = await addAuthUser(tx, email);
@@ -255,6 +269,11 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
       const archiveId = await archive(tx);
       const known = await addMember(tx, "known@example.org");
       const fresh = await addMember(tx, "fresh@example.org");
+      const [ira, ona] = await tx<{ id: string }[]>`
+        insert into public.user_archive (legacy_id, email, display_name)
+        values ('claim-ira', 'ira@example.org', 'Ira'), ('claim-ona', 'ona@example.org', 'Ona')
+        returning id
+      `;
       await tx`insert into public.profiles (id, email, status) values (${userId}, ${email}, 'pending')`;
       await tx`
         insert into public.connections (source_profile_id, source_archive_id, target_profile_id, target_archive_id, strength, reason)
@@ -264,21 +283,26 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
           (${known}, null, ${userId}, null, 3, ''),
           (${known}, null, null, ${archiveId}, 1, 'From the forum'),
           (null, ${archiveId}, ${fresh}, null, 2, 'Pod'),
-          (${userId}, null, null, ${archiveId}, 1, 'Myself')
+          (${userId}, null, null, ${archiveId}, 1, 'Myself'),
+          (${userId}, null, null, ${ira!.id}, 1, 'Ira'),
+          (null, ${archiveId}, null, ${ona!.id}, 2, 'Ona')
       `;
 
       await claimArchive(tx, { userId, email }, async () => {});
 
       const mine = await tx`
-        select source_profile_id as source, target_profile_id as target, strength, reason from public.connections
+        select source_profile_id as source, coalesce(target_profile_id, target_archive_id) as target, strength, reason
+        from public.connections
         where ${userId} in (source_profile_id, target_profile_id) or ${archiveId} in (source_archive_id, target_archive_id)
       `;
-      expect(mine).toHaveLength(3);
+      expect(mine).toHaveLength(5);
       expect(mine).toEqual(
         expect.arrayContaining([
           { source: userId, target: known, strength: 4, reason: "Met again" },
           { source: known, target: userId, strength: 3, reason: "From the forum" },
           { source: userId, target: fresh, strength: 2, reason: "Pod" },
+          { source: userId, target: ira!.id, strength: 1, reason: "Ira" },
+          { source: userId, target: ona!.id, strength: 2, reason: "Ona" },
         ]),
       );
     });
