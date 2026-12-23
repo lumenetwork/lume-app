@@ -1,6 +1,6 @@
 /** Returning members' records from the old site, and handing one over to the member it belongs to. */
 import type { Db } from "~/lib/db.server";
-import { oneYearFrom } from "~/lib/membership.server";
+import { grantMembership } from "~/lib/membership.server";
 import { safePublicUrl } from "~/lib/public-url";
 import { normalizeEmail } from "~/lib/validation";
 
@@ -105,16 +105,7 @@ export async function claimArchiveForUser(
           joined_at = least(public.profiles.joined_at, excluded.joined_at),
           updated_at = now()
     `;
-    await tx`
-      insert into public.member_preferences (profile_id)
-      values (${viewer.userId})
-      on conflict (profile_id) do nothing
-    `;
-    await tx`
-      insert into public.membership_periods (profile_id, ends_at, kind)
-      select ${viewer.userId}, ${oneYearFrom()}, 'complimentary_relaunch'
-      where not exists (select 1 from public.membership_periods where profile_id = ${viewer.userId})
-    `;
+    await grantMembership(tx, viewer.userId);
     await tx`
       update public.applications
       set status = 'approved',

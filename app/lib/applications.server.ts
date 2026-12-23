@@ -2,6 +2,7 @@ import type { ReviewInput } from "~/lib/applications";
 import type { Db } from "~/lib/db.server";
 import { isoDay } from "~/lib/iso-day";
 import { accountName } from "~/lib/member-name.server";
+import { grantMembership } from "~/lib/membership.server";
 
 export type PendingApplication = {
   id: string;
@@ -148,18 +149,7 @@ export async function reviewApplication(
             updated_at = now()
         where id = ${app.profileId}
       `;
-      await tx`
-        insert into public.member_preferences (profile_id)
-        values (${app.profileId})
-        on conflict (profile_id) do nothing
-      `;
-      await tx`
-        insert into public.membership_periods (profile_id, ends_at, kind)
-        select ${app.profileId}, now() + interval '1 year', 'complimentary_relaunch'
-        where not exists (
-          select 1 from public.membership_periods where profile_id = ${app.profileId}
-        )
-      `;
+      await grantMembership(tx, app.profileId);
     }
 
     return {

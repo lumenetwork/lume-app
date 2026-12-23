@@ -1,7 +1,7 @@
 import { claimArchiveForUser } from "~/lib/archive-claim.server";
 import type { RecordAuthEvent } from "~/lib/auth-events.server";
 import type { Db } from "~/lib/db.server";
-import { oneYearFrom } from "~/lib/membership.server";
+import { grantMembership } from "~/lib/membership.server";
 import { normalizeEmail } from "~/lib/validation";
 import { getViewerAccess } from "~/lib/viewer-access.server";
 
@@ -73,15 +73,7 @@ export async function resolvePostSignIn(
             joined_at = coalesce(public.profiles.joined_at, now()),
             updated_at = now()
       `;
-      await tx`
-        insert into public.member_preferences (profile_id)
-        values (${authUser.id})
-        on conflict (profile_id) do nothing
-      `;
-      await tx`
-        insert into public.membership_periods (profile_id, ends_at, kind)
-        values (${authUser.id}, ${oneYearFrom()}, 'complimentary_relaunch')
-      `;
+      await grantMembership(tx, authUser.id);
       await tx`
         update public.invites
         set redeemed_by = ${authUser.id},
