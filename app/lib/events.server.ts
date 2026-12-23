@@ -63,7 +63,11 @@ export async function listCalendarEvents(
            e.status,
            e.host_id as "hostId",
            ${memberName(sql)} as "hostName",
-           (select count(*)::int from public.event_rsvps r where r.event_id = e.id) as "rsvpCount",
+           (
+             select count(*)::int from public.event_rsvps r
+             join public.profiles goer on goer.id = r.profile_id and goer.status = 'active'
+             where r.event_id = e.id
+           ) as "rsvpCount",
            ${isGoing(sql, viewerId)} as "viewerRsvp",
            ${hosts(sql, viewerId)} as "viewerHosts"
     from public.events e

@@ -87,6 +87,8 @@ describeDb("the calendar's events, against Postgres", () => {
 
       await tx`update public.profiles set status = 'deactivated' where id = ${guest}`;
       expect((await getEventForViewer(tx, eventId, { id: host, isAdmin: false }))!.attendees).toEqual([]);
+      const listed = await listCalendarEvents(tx, host, { from: new Date(), to: null, mine: true });
+      expect(listed.find((e) => e.id === eventId)).toMatchObject({ rsvpCount: 0 });
     });
   });
 
