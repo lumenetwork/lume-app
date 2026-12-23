@@ -2,6 +2,7 @@ import { useState } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
 
 import { Avatar } from "~/components/avatar";
+import { ContactLinksField } from "~/components/contact-links-field";
 import { CountryOptions, FIELD_LABEL, SelectField, TextAreaField, TextField } from "~/components/form-fields";
 import { FieldError, StatusMessage } from "~/components/messages";
 import { OrgAffiliationPicker } from "~/components/org-affiliation-picker";
@@ -9,7 +10,7 @@ import { PhotoCropper } from "~/components/photo-cropper";
 import { SurveyBuilder } from "~/components/survey-builder";
 import { SurveyFormFields } from "~/components/survey-form";
 import { TimeZoneField } from "~/components/time-zone-field";
-import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
+import { IMAGE_TYPES, useImageUpload } from "~/components/use-image-upload";
 import { readMultiline, readText } from "~/lib/form-fields";
 import { notFound } from "~/lib/not-found";
 import { createOrganization } from "~/lib/organizations.server";
@@ -110,38 +111,8 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
   const busy = useNavigation().state !== "idle";
   const { profile, privateAddress, affiliations, organizations, questions, answers } = loaderData;
 
-  const [avatarKey, setAvatarKey] = useState<string>(profile.avatarR2Key ?? "");
+  const photo = useImageUpload(profile.avatarR2Key ?? "", "Could not upload photo.");
   const [cropFile, setCropFile] = useState<File | null>(null);
-  const [avatarUploading, setAvatarUploading] = useState(false);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
-
-  const [links, setLinks] = useState<ContactLink[]>(
-    profile.contactLinks.length > 0
-      ? profile.contactLinks
-      : [{ kind: "website", label: "Website", url: "" }],
-  );
-
-  async function uploadCroppedAvatar(cropped: File | null) {
-    setCropFile(null);
-    if (!cropped) return;
-    setAvatarError(null);
-    setAvatarUploading(true);
-    try {
-      const form = new FormData();
-      form.set("file", cropped);
-      const res = await fetch("/upload/photo", { method: "POST", body: form });
-      const payload = (await res.json()) as { key?: string; error?: string };
-      if (!res.ok || !payload.key) {
-        setAvatarError(payload.error ?? "Could not upload photo.");
-        return;
-      }
-      setAvatarKey(payload.key);
-    } catch {
-      setAvatarError("Could not upload photo.");
-    } finally {
-      setAvatarUploading(false);
-    }
-  }
 
   const profileSaved = pick(actionData, "profileSaved");
   const addressSaved = pick(actionData, "addressSaved");
@@ -173,7 +144,14 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
       )}
 
       {cropFile && (
-        <PhotoCropper file={cropFile} shape="circle" onDone={(f) => void uploadCroppedAvatar(f)} />
+        <PhotoCropper
+          file={cropFile}
+          shape="circle"
+          onDone={(cropped) => {
+            setCropFile(null);
+            if (cropped) void photo.upload(cropped);
+          }}
+        />
       )}
 
       <section className="panel p-6">
@@ -203,11 +181,11 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
 
         <Form method="post" className="mt-6 space-y-8">
           <input type="hidden" name="intent" value="save_profile" />
-          <input type="hidden" name="avatarR2Key" value={avatarKey} />
+          <input type="hidden" name="avatarR2Key" value={photo.key} />
 
           <div className="flex flex-wrap items-center gap-5">
             <Avatar
-              photoKey={avatarKey || null}
+              photoKey={photo.key || null}
               initials={(profile.firstName[0] ?? "") + (profile.lastName[0] ?? "")}
               alt="Profile avatar preview"
               className="size-20 text-xl font-bold text-ink"
@@ -219,10 +197,10 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 {/* The browser's own file control, hidden inside a button-styled label. It's cleared
                     once the cropper has the file, so its "No file chosen" would always show. */}
                 <label className="btn btn-secondary btn-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
-                  {avatarKey ? "Change photo" : "Choose photo"}
+                  {photo.key ? "Change photo" : "Choose photo"}
                   <input
                     type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    accept={IMAGE_TYPES}
                     className="sr-only"
                     onChange={(e) => {
                       const selected = e.target.files?.[0];
@@ -231,18 +209,18 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                     }}
                   />
                 </label>
-                {avatarKey && (
+                {photo.key && (
                   <button
                     type="button"
-                    onClick={() => setAvatarKey("")}
+                    onClick={() => photo.setKey("")}
                     className="cursor-pointer text-xs text-ink-muted underline hover:text-ink"
                   >
                     Remove photo
                   </button>
                 )}
               </div>
-              {avatarUploading && <p className="text-xs text-ink-muted">Uploading photo…</p>}
-              <FieldError>{avatarError ?? profileErrors?.avatarR2Key}</FieldError>
+              {photo.uploading && <p className="text-xs text-ink-muted">Uploading photo…</p>}
+              <FieldError>{photo.error ?? profileErrors?.avatarR2Key}</FieldError>
             </div>
           </div>
 
@@ -321,72 +299,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
 
             <FieldError>{profileErrors?.contactLinks}</FieldError>
 
-            <div className="space-y-2">
-              {links.map((link, idx) => (
-                <div key={idx} className="grid gap-2 sm:grid-cols-[140px_160px_1fr_auto]">
-                  <select
-                    name="contactLinkKind"
-                    value={link.kind}
-                    onChange={(e) => {
-                      const val = e.target.value as ContactLink["kind"];
-                      setLinks((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, kind: val } : item)),
-                      );
-                    }}
-                    className="field py-1.5 text-sm"
-                  >
-                    {CONTACT_LINK_KINDS.map(({ value, label }) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    name="contactLinkLabel"
-                    value={link.label}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setLinks((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, label: val } : item)),
-                      );
-                    }}
-                    placeholder="Label"
-                    maxLength={CONTACT_LINK_LABEL_MAX}
-                    className="field text-sm"
-                  />
-                  <input
-                    name="contactLinkUrl"
-                    value={link.url}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setLinks((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, url: val } : item)),
-                      );
-                    }}
-                    placeholder="https://..."
-                    className="field text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setLinks((prev) => prev.filter((_, i) => i !== idx))}
-                    className="btn btn-secondary btn-sm"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-              {links.length < CONTACT_LINKS_MAX && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLinks((prev) => [...prev, { kind: "website", label: "Link", url: "" }])
-                  }
-                  className="cursor-pointer text-xs font-bold link"
-                >
-                  + Add contact link
-                </button>
-              )}
-            </div>
+            <ContactLinksField initial={profile.contactLinks} />
           </div>
 
           <div className="space-y-3 border-t border-border-subtle pt-6">
@@ -405,7 +318,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           </div>
 
           {/* A second save button, so members needn't scroll past the survey to save their profile. */}
-          <button type="submit" disabled={busy || avatarUploading} className="btn">
+          <button type="submit" disabled={busy || photo.uploading} className="btn">
             {busy ? "Saving..." : "Save profile & survey"}
           </button>
 
@@ -418,7 +331,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             <SurveyFormFields questions={questions} answers={answers} errors={surveyErrors} />
           </div>
 
-          <button type="submit" disabled={busy || avatarUploading} className="btn">
+          <button type="submit" disabled={busy || photo.uploading} className="btn">
             {busy ? "Saving..." : "Save profile & survey"}
           </button>
         </Form>
