@@ -84,57 +84,28 @@ export async function getValidInviteByCode(
   return row ?? null;
 }
 
+/** Makes an invite, unless its sender already has as many waiting as they're allowed. */
 export async function createInvite(
   sql: Db,
-  params: {
-    createdBy: string;
-    note: string;
-    inviterStrength: 1 | 2 | 3 | 4 | null;
-    hintedProfileIds?: string[];
-  },
+  { createdBy, note, inviterStrength }: { createdBy: string; note: string; inviterStrength: 1 | 2 | 3 | 4 | null },
 ): Promise<{ ok: true; code: string; expiresAt: Date } | { ok: false; error: string }> {
-  const [countRow] = await sql<{ active: number }[]>`
-    select count(*)::int as active
-    from public.invites i
-    where i.created_by = ${params.createdBy} and ${isOpen(sql)}
+  const [{ open }] = await sql<[{ open: number }]>`
+    select count(*)::int as open from public.invites i where i.created_by = ${createdBy} and ${isOpen(sql)}
   `;
-  if ((countRow?.active ?? 0) >= MAX_ACTIVE_INVITES_PER_USER) {
+  if (open >= MAX_ACTIVE_INVITES_PER_USER) {
     return {
       ok: false,
       error: `You can have up to ${MAX_ACTIVE_INVITES_PER_USER} open invites at a time. Revoke an unused invite first.`,
     };
   }
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const code = generateInviteCode();
-    try {
-      const created = await sql.begin(async (tx) => {
-        const expiresAt = new Date(Date.now() + INVITE_LIFETIME_DAYS * 86_400_000);
-        const [inv] = await tx<{ id: string; code: string; expiresAt: Date }[]>`
-          insert into public.invites (code, created_by, note, inviter_strength, expires_at)
-          values (${code}, ${params.createdBy}, ${params.note}, ${params.inviterStrength}, ${expiresAt})
-          returning id, code, expires_at as "expiresAt"
-        `;
-        if (inv && params.hintedProfileIds && params.hintedProfileIds.length > 0) {
-          for (const hintedId of params.hintedProfileIds.slice(0, 10)) {
-            if (hintedId !== params.createdBy) {
-              await tx`
-                insert into public.invite_hints (invite_id, suggested_profile_id)
-                values (${inv.id}, ${hintedId})
-                on conflict do nothing
-              `;
-            }
-          }
-        }
-        return inv!;
-      });
-      return { ok: true, code: created.code, expiresAt: created.expiresAt };
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      if (!msg.includes("unique") && !msg.includes("duplicate")) throw error;
-    }
-  }
-  throw new Error("Exhausted invite code generation attempts.");
+  const code = generateInviteCode();
+  const expiresAt = new Date(Date.now() + INVITE_LIFETIME_DAYS * 86_400_000);
+  await sql`
+    insert into public.invites (code, created_by, note, inviter_strength, expires_at)
+    values (${code}, ${createdBy}, ${note}, ${inviterStrength}, ${expiresAt})
+  `;
+  return { ok: true, code, expiresAt };
 }
 
 export type CreatorInviteRow = {
