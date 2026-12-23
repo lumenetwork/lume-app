@@ -1,8 +1,8 @@
 import { servicesContext } from "~/context";
 import { toIcsEvent } from "~/lib/calendar-links";
-import { isUuid } from "~/lib/desire-wall";
 import { getEventRecord } from "~/lib/events.server";
 import { buildIcsCalendar } from "~/lib/ics";
+import { isUuid } from "~/lib/uuid";
 import { requireOnboardedMember } from "~/middleware/services.server";
 import type { Route } from "./+types/event-ics";
 

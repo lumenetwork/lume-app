@@ -3,8 +3,7 @@ import { toPublicAlumniMapNode } from "~/lib/legacy-import";
 import type { MatchMember } from "~/lib/matching";
 import type { MapEdge, MapNode } from "~/lib/network-map-layout";
 import type { ContactLink } from "~/lib/survey";
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid } from "~/lib/uuid";
 
 export type DirectoryMemberCard = MatchMember & {
   email: string | null;
@@ -545,7 +544,7 @@ export async function saveMemberConnection(
   strength: number,
   reason: string,
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
-  if (!UUID_RE.test(targetProfileId) || targetProfileId === viewerId) {
+  if (!isUuid(targetProfileId) || targetProfileId === viewerId) {
     return { ok: false, status: 400, error: "Choose another active member to connect with." };
   }
   if (!Number.isInteger(strength) || strength < 1 || strength > 4) {
@@ -589,7 +588,7 @@ export async function deleteMemberConnection(
   viewerId: string,
   targetProfileId: string,
 ): Promise<void> {
-  if (!UUID_RE.test(targetProfileId)) return;
+  if (!isUuid(targetProfileId)) return;
   await sql`
     delete from public.connections
     where source_profile_id = ${viewerId}

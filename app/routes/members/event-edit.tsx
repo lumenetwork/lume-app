@@ -2,7 +2,7 @@ import { data, redirect, useNavigation } from "react-router";
 
 import { EventForm } from "~/components/event-form";
 import { servicesContext } from "~/context";
-import { isUuid, parseDesireIdList } from "~/lib/desire-wall";
+import { parseDesireIdList } from "~/lib/desire-wall";
 import { loadPromotableDesires, promoteDesiresToEvent } from "~/lib/desire-wall.server";
 import {
   canEditEvent,
@@ -19,6 +19,7 @@ import { emailMembers } from "~/lib/notify.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
 import { instantToZoned, timeZoneNames } from "~/lib/zoned-time";
 import { addDays } from "~/lib/calendar";
+import { isUuid } from "~/lib/uuid";
 import { requireOnboardedMember } from "~/middleware/services.server";
 import type { Route } from "./+types/event-edit";
 

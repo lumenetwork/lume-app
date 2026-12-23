@@ -2,6 +2,7 @@
  * The Desire Map's rules (DES-1..6): note sizes from +1 counts, canvas bounds, link validation,
  * arrow geometry, and parsing of the wall's form posts. Pure, so the canvas and the server agree.
  */
+import { isUuid } from "~/lib/uuid";
 
 export const WALL_WIDTH = 3200;
 export const WALL_HEIGHT = 2000;
@@ -114,9 +115,6 @@ export function curvedArrowPath(from: { x: number; y: number }, to: { x: number;
 export function canManageDesire(desire: { authorId: string | null }, viewer: { id: string; isAdmin: boolean }): boolean {
   return viewer.isAdmin || desire.authorId === viewer.id;
 }
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
 
 /** Desire ids from a comma-separated list such as `/events/new?desires=a,b`, valid and unique. */
 export function parseDesireIdList(value: string | null | undefined, max = 20): string[] {

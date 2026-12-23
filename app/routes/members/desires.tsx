@@ -5,8 +5,9 @@ import { DesireWallCanvas } from "~/components/desire-wall/canvas";
 import { DesireDetailDrawer, DesireFields } from "~/components/desire-wall/detail-drawer";
 import { MapTabs } from "~/components/map-tabs";
 import { servicesContext } from "~/context";
-import { clampPosition, isUuid, NOTE_HEIGHT, NOTE_WIDTH, parseDesireWallForm } from "~/lib/desire-wall";
+import { clampPosition, NOTE_HEIGHT, NOTE_WIDTH, parseDesireWallForm } from "~/lib/desire-wall";
 import { applyDesireWallMutation, loadDesireDetail, loadDesireWall } from "~/lib/desire-wall.server";
+import { isUuid } from "~/lib/uuid";
 import { requireOnboardedMember } from "~/middleware/services.server";
 import type { Route } from "./+types/desires";
 

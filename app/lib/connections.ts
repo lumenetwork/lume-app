@@ -1,4 +1,5 @@
 /** Connection strength scale (1–4), stroke widths, and mutation parsing for Directory & Network Map. */
+import { isUuid } from "~/lib/uuid";
 
 export const CONNECTION_STRENGTHS = [
   { value: 1, label: "Met once or twice / peripheral", shortLabel: "Met once or twice", stroke: 1.5 },
@@ -8,8 +9,6 @@ export const CONNECTION_STRENGTHS = [
 ] as const;
 
 export const CONNECTION_REASON_MAX = 1000;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function normalizeConnectionReason(input: unknown): string {
   return String(input ?? "")
     .trim()
@@ -30,7 +29,7 @@ export function parseConnectionMutationForm(
 ): { ok: true; value: ParsedConnectionMutation } | { ok: false; error: string } {
   const intent = String(form.get("intent") ?? "").trim();
   const targetProfileId = String(form.get("targetProfileId") ?? "").trim();
-  if (!UUID_RE.test(targetProfileId)) {
+  if (!isUuid(targetProfileId)) {
     return { ok: false, error: "Choose a valid active member." };
   }
 

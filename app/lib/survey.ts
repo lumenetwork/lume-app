@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { isSafePublicHttpUrl } from "./legacy-import";
 import { IMAGE_KEY } from "./media";
+import { isUuid } from "./uuid";
 import { isValidTimeZone } from "./zoned-time";
 
 export type SurveyQuestionKind = "single_select" | "multi_select" | "short_text" | "long_text";
@@ -62,8 +63,6 @@ export type OrgAffiliationInput = {
 };
 
 export const OTHER_OPTION_SENTINEL = "__other__";
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 function field(form: FormData, key: string): string {
   const value = form.get(key);
   return typeof value === "string" ? value : "";
@@ -236,7 +235,7 @@ export function parseAdminSurveyMutation(
   if (action === "update_question") {
     const questionId = field(form, "questionId").trim();
     const label = field(form, "label").trim();
-    if (!UUID_RE.test(questionId)) return { ok: false, error: "Unknown survey question." };
+    if (!isUuid(questionId)) return { ok: false, error: "Unknown survey question." };
     if (label.length < 2 || label.length > 160) {
       return { ok: false, error: "Question label must be between 2 and 160 characters." };
     }
@@ -258,7 +257,7 @@ export function parseAdminSurveyMutation(
   if (action === "move_question") {
     const questionId = field(form, "questionId").trim();
     const direction = field(form, "direction").trim();
-    if (!UUID_RE.test(questionId) || (direction !== "up" && direction !== "down")) {
+    if (!isUuid(questionId) || (direction !== "up" && direction !== "down")) {
       return { ok: false, error: "Invalid question reorder request." };
     }
     return { ok: true, mutation: { action, questionId, direction } };
@@ -267,7 +266,7 @@ export function parseAdminSurveyMutation(
   if (action === "add_option") {
     const questionId = field(form, "questionId").trim();
     const label = field(form, "label").trim();
-    if (!UUID_RE.test(questionId)) return { ok: false, error: "Unknown survey question." };
+    if (!isUuid(questionId)) return { ok: false, error: "Unknown survey question." };
     if (label.length < 1 || label.length > 100) {
       return { ok: false, error: "Option label must be 1 to 100 characters." };
     }
@@ -277,7 +276,7 @@ export function parseAdminSurveyMutation(
   if (action === "rename_option") {
     const optionId = field(form, "optionId").trim();
     const label = field(form, "label").trim();
-    if (!UUID_RE.test(optionId)) return { ok: false, error: "Unknown survey option." };
+    if (!isUuid(optionId)) return { ok: false, error: "Unknown survey option." };
     if (label.length < 1 || label.length > 100) {
       return { ok: false, error: "Option label must be 1 to 100 characters." };
     }
@@ -286,7 +285,7 @@ export function parseAdminSurveyMutation(
 
   if (action === "toggle_option_hidden") {
     const optionId = field(form, "optionId").trim();
-    if (!UUID_RE.test(optionId)) return { ok: false, error: "Unknown survey option." };
+    if (!isUuid(optionId)) return { ok: false, error: "Unknown survey option." };
     return {
       ok: true,
       mutation: {
@@ -394,7 +393,7 @@ export function parseProfileEditForm(form: FormData):
   const seenOrgs = new Set<string>();
   for (let i = 0; i < orgIds.length; i++) {
     const orgId = orgIds[i] ?? "";
-    if (!UUID_RE.test(orgId) || seenOrgs.has(orgId)) continue;
+    if (!isUuid(orgId) || seenOrgs.has(orgId)) continue;
     seenOrgs.add(orgId);
     affiliations.push({
       organizationId: orgId,

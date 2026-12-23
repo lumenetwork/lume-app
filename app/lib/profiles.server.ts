@@ -16,8 +16,7 @@ import {
   listSurveyQuestions,
   saveProfileSurveyAnswers,
 } from "~/lib/survey.server";
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid } from "~/lib/uuid";
 
 export type MemberProfileSurveySection = {
   questionId: string;
@@ -92,7 +91,7 @@ export async function getMemberProfileView(
   sql: Db,
   profileId: string,
 ): Promise<MemberProfileView | null> {
-  if (!UUID_RE.test(profileId)) return null;
+  if (!isUuid(profileId)) return null;
 
   const [row] = await sql<{
     id: string;

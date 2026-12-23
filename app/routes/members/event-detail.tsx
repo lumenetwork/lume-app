@@ -4,13 +4,13 @@ import { AddToCalendar } from "~/components/add-to-calendar";
 import { EventBadges } from "~/components/schedule-calendar";
 import { servicesContext } from "~/context";
 import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
-import { isUuid } from "~/lib/desire-wall";
 import { canEditEvent, categoryLabel, eventChangeEmail, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
 import { eventInvitation, rsvpConfirmationEmail } from "~/lib/event-emails";
 import { cancelEvent, eventHostNames, getEventForViewer, getEventRecord, rsvpMemberIds } from "~/lib/events.server";
 import { emailMembers } from "~/lib/notify.server";
 import { setRsvp } from "~/lib/rsvps.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
+import { isUuid } from "~/lib/uuid";
 import { requireOnboardedMember } from "~/middleware/services.server";
 import type { Route } from "./+types/event-detail";
 
