@@ -26,6 +26,10 @@ type SiteverifyResponse = {
   hostname?: string;
 };
 
+const NOT_PASSED = "The verification didn't pass. Please try again.";
+
+const refuse = (status: number, error: string): TurnstileCheckResult => ({ ok: false, status, error });
+
 function turnstileFailureMessage(errorCodes: string[] | undefined): string {
   const codes = new Set(errorCodes ?? []);
   if (codes.has("timeout-or-duplicate") || codes.has("invalid-input-response")) {
@@ -34,7 +38,20 @@ function turnstileFailureMessage(errorCodes: string[] | undefined): string {
   if (codes.has("missing-input-response") || codes.has("invalid-input-secret")) {
     return "Please complete the verification and try again.";
   }
-  return "The verification didn't pass. Please try again.";
+  return NOT_PASSED;
+}
+
+/** Cloudflare's verdict on a token, or null when it can't be had. */
+async function siteverify(fields: Record<string, string>, fetchFn: typeof fetch): Promise<SiteverifyResponse | null> {
+  try {
+    const res = await fetchFn("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body: new URLSearchParams(fields),
+    });
+    return res.ok ? ((await res.json()) as SiteverifyResponse) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -64,60 +81,30 @@ export async function verifyTurnstileSubmission(
       key: `${bucket}:${clientAddress || "unknown"}`,
     });
     if (!success) {
-      return {
-        ok: false,
-        status: 429,
-        error: "Too many attempts from this network. Please wait a minute and try again.",
-      };
+      return refuse(429, "Too many attempts from this network. Please wait a minute and try again.");
     }
   }
 
   if (!config.secretKey || !config.siteKey) {
-    return {
-      ok: false,
-      status: 503,
-      error: "This form isn't switched on yet.",
-    };
+    return refuse(503, "This form isn't switched on yet.");
   }
 
   if (typeof token !== "string" || token.trim().length === 0) {
-    return {
-      ok: false,
-      status: 400,
-      error: "Please complete the verification check and try again.",
-    };
+    return refuse(400, "Please complete the verification check and try again.");
   }
 
   if (config.secretKey === TEST_TURNSTILE_SECRET) {
     return { ok: true };
   }
 
-  const res = await fetchFn("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body: new URLSearchParams({
-      secret: config.secretKey,
-      response: token,
-      remoteip: clientAddress,
-    }),
-  });
-  if (!res.ok) {
-    return {
-      ok: false,
-      status: 502,
-      error: "Verification service is temporarily unavailable. Please try again.",
-    };
-  }
-  const result = (await res.json()) as SiteverifyResponse;
+  const result = await siteverify({ secret: config.secretKey, response: token, remoteip: clientAddress }, fetchFn);
+  if (!result) return refuse(502, "Verification service is temporarily unavailable. Please try again.");
   if (!result.success) {
-    return {
-      ok: false,
-      status: 400,
-      error: turnstileFailureMessage(result["error-codes"]),
-    };
+    return refuse(400, turnstileFailureMessage(result["error-codes"]));
   }
   if (result.hostname !== expectedHostname) {
     console.warn({ turnstile: "hostname mismatch", tokenHostname: result.hostname, expectedHostname });
-    return { ok: false, status: 400, error: "The verification didn't pass. Please try again." };
+    return refuse(400, NOT_PASSED);
   }
   return { ok: true };
 }

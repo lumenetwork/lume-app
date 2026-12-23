@@ -98,6 +98,26 @@ describe("verifyTurnstileSubmission", () => {
     });
   });
 
+  test("asks the visitor to try again when Cloudflare can't be reached", async () => {
+    const offline = (async () => {
+      throw new TypeError("Network connection lost.");
+    }) as typeof fetch;
+    const result = await verifyTurnstileSubmission(
+      {
+        clientAddress: "203.0.113.10",
+        expectedHostname: "lumenetwork.org",
+        token: "live-token",
+        config: { siteKey: "live-key", secretKey: "live-secret" },
+      },
+      offline,
+    );
+    expect(result).toEqual({
+      ok: false,
+      status: 502,
+      error: "Verification service is temporarily unavailable. Please try again.",
+    });
+  });
+
   test("rejects a token earned on another hostname, such as localhost", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const fetchMock = vi
