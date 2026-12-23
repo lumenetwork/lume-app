@@ -1,38 +1,24 @@
 import { expect, test } from "@playwright/test";
-import postgres from "postgres";
 
-import { LOCAL_DATABASE_URL } from "../supabase/local";
-import { localSupabase } from "./local-supabase";
+import { localAccounts } from "./accounts";
 
 /** The sign-in form's code step, as the browser shows it. Sign-in email goes to local Mailpit. */
 test.describe("the sign-in code step in workerd", () => {
-  const sql = postgres(LOCAL_DATABASE_URL, { max: 1, onnotice: () => {} });
-  const admin = localSupabase();
-  const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const email = `e2e-code-step-${unique}@example.org`;
+  const { sql, unique, address, addUser, cleanUp } = localAccounts();
+  const email = address("code-step");
   // A member from before the relaunch who fills in the Join page.
-  const returningEmail = `e2e-code-step-returning-${unique}@example.org`;
-  const userIds: string[] = [];
+  const returningEmail = address("code-step-returning");
 
   test.beforeAll(async () => {
-    for (const address of [email, returningEmail]) {
-      const { data, error } = await admin.auth.admin.createUser({ email: address, email_confirm: true });
-      if (error) throw error;
-      userIds.push(data.user.id);
-    }
+    await addUser(email);
+    await addUser(returningEmail);
     await sql`
       insert into public.user_archive (legacy_id, email, first_name, last_name, display_name, location, country_code)
       values (${`e2e-${unique}`}, ${returningEmail}, 'E2E', 'Returner', 'E2E Returner', 'Seattle', 'US')
     `;
   });
 
-  test.afterAll(async () => {
-    await sql`delete from public.auth_events where email in (${email}, ${returningEmail}) or user_id in ${sql(userIds)}`;
-    await sql`delete from public.application_drafts where email = ${returningEmail}`;
-    await sql`delete from public.user_archive where email = ${returningEmail}`;
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    await sql.end();
-  });
+  test.afterAll(cleanUp);
 
   test("replaces the email form, resends after the wait, and goes back for a different email", async ({ page }) => {
     await page.clock.install();

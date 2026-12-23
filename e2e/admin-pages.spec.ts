@@ -1,49 +1,28 @@
 import { expect, test } from "@playwright/test";
-import postgres from "postgres";
 
-import { LOCAL_DATABASE_URL } from "../supabase/local";
-import { localSupabase, signInWithLink } from "./local-supabase";
+import { localAccounts } from "./accounts";
 
 /** The admin pages reached from /admin/dashboard, as an Admin and as any other member. */
 test.describe("the admin subpages in workerd", () => {
-  const sql = postgres(LOCAL_DATABASE_URL, { max: 1, onnotice: () => {} });
-  const admin = localSupabase();
-  const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const adminEmail = `e2e-admin-${unique}@example.org`;
-  const memberEmail = `e2e-member-${unique}@example.org`;
+  const { sql, address, addMember, signIn, cleanUp } = localAccounts();
+  const adminEmail = address("admin");
+  const memberEmail = address("member");
   // Made an Admin by the test, so the member above stays a plain member.
-  const grantedEmail = `e2e-granted-${unique}@example.org`;
-  const userIds: string[] = [];
+  const grantedEmail = address("granted");
+  let adminId = "";
+  let grantedId = "";
 
   test.beforeAll(async () => {
-    for (const [address, name] of [
-      [adminEmail, "Ada Admin"],
-      [memberEmail, "Mo Member"],
-      [grantedEmail, "Gus Granted"],
-    ] as const) {
-      const { data, error } = await admin.auth.admin.createUser({ email: address, email_confirm: true });
-      if (error) throw error;
-      userIds.push(data.user.id);
-      await sql`
-        insert into public.profiles (
-          id, email, first_name, last_name, display_name, status,
-          profile_completed_at, introduction_completed_at, onboarding_completed_at
-        )
-        values (${data.user.id}, ${address}, ${name.split(" ")[0]!}, ${name.split(" ")[1]!}, ${name}, 'active', now(), now(), now())
-      `;
-    }
-    await sql`insert into public.user_roles (profile_id, role_key) values (${userIds[0]!}, 'admin')`;
+    adminId = await addMember(adminEmail, "Ada", "Admin");
+    await addMember(memberEmail, "Mo", "Member");
+    grantedId = await addMember(grantedEmail, "Gus", "Granted");
+    await sql`insert into public.user_roles (profile_id, role_key) values (${adminId}, 'admin')`;
   });
 
-  test.afterAll(async () => {
-    await sql`delete from public.auth_events where email in (${adminEmail}, ${memberEmail}) or user_id in ${sql(userIds)}`;
-    await sql`delete from public.role_audit_log where profile_id in ${sql(userIds)} or actor_id in ${sql(userIds)}`;
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    await sql.end();
-  });
+  test.afterAll(cleanUp);
 
   test("an Admin sees the newest sign-ins first, linked to the member", async ({ page }) => {
-    const res = await signInWithLink(admin, page.request, adminEmail);
+    const res = await signIn(page.request, adminEmail);
     expect(res.status()).toBe(303);
 
     await page.goto("/admin/dashboard");
@@ -56,7 +35,7 @@ test.describe("the admin subpages in workerd", () => {
     const row = page.getByRole("row").filter({ hasText: adminEmail }).filter({ hasText: "Sign-in by email link" });
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("Succeeded");
-    await expect(row.getByRole("link", { name: "Ada Admin" })).toHaveAttribute("href", `/members/${userIds[0]}`);
+    await expect(row.getByRole("link", { name: "Ada Admin" })).toHaveAttribute("href", `/members/${adminId}`);
 
     // Filtering by their email leaves only their events; they have no failures.
     await page.getByLabel("Email contains").fill(adminEmail.toUpperCase());
@@ -77,7 +56,7 @@ test.describe("the admin subpages in workerd", () => {
   });
 
   test("an Admin grants Admin from Manage Admins, and the change is listed", async ({ page }) => {
-    await signInWithLink(admin, page.request, adminEmail);
+    await signIn(page.request, adminEmail);
     await page.goto("/admin/dashboard");
     await expect(page.getByRole("heading", { name: "Admins" })).toHaveCount(0);
     await page.getByRole("link", { name: "Manage Admins" }).click();
@@ -90,12 +69,12 @@ test.describe("the admin subpages in workerd", () => {
 
     const change = page.getByRole("listitem").filter({ hasText: "Gus Granted was granted" });
     await expect(change).toContainText("by Ada Admin");
-    const [role] = await sql`select 1 from public.user_roles where profile_id = ${userIds[2]!} and role_key = 'admin'`;
+    const [role] = await sql`select 1 from public.user_roles where profile_id = ${grantedId} and role_key = 'admin'`;
     expect(role).toBeTruthy();
   });
 
   test("any other member gets a 404", async ({ page }) => {
-    await signInWithLink(admin, page.request, memberEmail);
+    await signIn(page.request, memberEmail);
     const managed = await page.request.get("/admin/admins", { maxRedirects: 0 });
     expect(managed.status()).toBe(404);
     const res = await page.request.get("/admin/sign-ins", { maxRedirects: 0 });

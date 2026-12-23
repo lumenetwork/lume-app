@@ -1,14 +1,10 @@
 import { expect, test } from "@playwright/test";
-import postgres from "postgres";
 
-import { LOCAL_DATABASE_URL } from "../supabase/local";
-import { localSupabase, signInWithLink } from "./local-supabase";
+import { localAccounts } from "./accounts";
 
 test.describe("the calendar in workerd", () => {
-  const sql = postgres(LOCAL_DATABASE_URL, { max: 1, onnotice: () => {} });
-  const admin = localSupabase();
-  const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const email = `e2e-calendar-${unique}@example.org`;
+  const { sql, unique, address, addMember, signIn, cleanUp } = localAccounts();
+  const email = address("calendar");
   const title = `Prefetched salon ${unique}`;
   let userId = "";
 
@@ -16,16 +12,7 @@ test.describe("the calendar in workerd", () => {
   test.use({ timezoneId: "UTC" });
 
   test.beforeAll(async () => {
-    const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
-    if (error) throw error;
-    userId = data.user.id;
-    await sql`
-      insert into public.profiles (
-        id, email, first_name, last_name, display_name, status,
-        profile_completed_at, introduction_completed_at, onboarding_completed_at
-      )
-      values (${userId}, ${email}, 'Cal', 'Endar', 'Cal Endar', 'active', now(), now(), now())
-    `;
+    userId = await addMember(email, "Cal", "Endar");
     await sql`
       insert into public.events (title, starts_at, duration_minutes, time_zone, host_id, meeting_url)
       values (${title}, '2030-06-15T12:00:00Z', 60, 'UTC', ${userId}, 'https://zoom.us/j/e2e-secret')
@@ -34,13 +21,11 @@ test.describe("the calendar in workerd", () => {
 
   test.afterAll(async () => {
     await sql`delete from public.events where host_id = ${userId}`;
-    await sql`delete from public.auth_events where email = ${email} or user_id = ${userId}`;
-    await admin.auth.admin.deleteUser(userId);
-    await sql.end();
+    await cleanUp();
   });
 
   test("the Monthly view's next month opens from its prefetch, without asking the server", async ({ page, context }) => {
-    await signInWithLink(admin, page.request, email);
+    await signIn(page.request, email);
     await context.addCookies([{ name: "tz", value: "UTC", url: "http://localhost:23801" }]);
 
     const isCalendarData = (url: string) => new URL(url).pathname === "/calendar.data";
@@ -66,7 +51,7 @@ test.describe("the calendar in workerd", () => {
   });
 
   test("an event page's add-to-calendar links carry the event page, never the meeting link", async ({ page }) => {
-    await signInWithLink(admin, page.request, email);
+    await signIn(page.request, email);
     const [event] = await sql<{ id: string }[]>`select id from public.events where host_id = ${userId}`;
     await page.goto(`/events/${event!.id}`);
     await expect(page.locator("html[data-hydrated]")).toBeAttached();
@@ -105,7 +90,7 @@ test.describe("the calendar in workerd", () => {
   });
 
   test("the subscribe panel always shows working feed links, and a reset replaces them", async ({ page, context }) => {
-    await signInWithLink(admin, page.request, email);
+    await signIn(page.request, email);
     await context.addCookies([{ name: "tz", value: "UTC", url: "http://localhost:23801" }]);
     await page.goto("/calendar");
     await expect(page.locator("html[data-hydrated]")).toBeAttached();
