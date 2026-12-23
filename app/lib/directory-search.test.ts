@@ -24,6 +24,13 @@ describe("searching the Directory", () => {
     expect(memberMatches(member, query)).toBe(true);
   });
 
+  test("finds names whether or not their accents are typed, in any script", () => {
+    const chloe = { ...member, displayName: "Chloé Åberg" };
+    for (const query of ["chloe", "Chloé", "aberg"]) expect(memberMatches(chloe, query)).toBe(true);
+    expect(memberMatches({ ...member, displayName: "山田 花子" }, "山田")).toBe(true);
+    expect(memberMatches(member, "山田")).toBe(false);
+  });
+
   test("leaves out members the search says nothing about", () => {
     expect(memberMatches(member, "Oslo")).toBe(false);
   });

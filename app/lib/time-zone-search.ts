@@ -5,6 +5,7 @@
  * plain-English names "Pacific" would list only Pacific Ocean islands.
  */
 
+import { foldAccents } from "~/lib/fold-text";
 import { utcOffsetMinutes } from "~/lib/zoned-time";
 
 export type TimeZoneOption = {
@@ -53,10 +54,7 @@ export function currentZoneName(zone: string): string {
 }
 
 function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
+  return foldAccents(text)
     .replace(/[_/,\-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();

@@ -1,8 +1,11 @@
 import type { DirectoryMemberCard, DirectoryOrganizationCard } from "~/lib/directory.server";
+import { foldAccents } from "~/lib/fold-text";
 import { matchesPlace } from "~/lib/region-aliases";
 
-const includesText = (texts: (string | null)[], query: string) =>
-  texts.some((text) => text?.toLowerCase().includes(query.trim().toLowerCase()));
+function includesText(texts: (string | null)[], query: string) {
+  const q = foldAccents(query.trim());
+  return texts.some((text) => text !== null && foldAccents(text).includes(q));
+}
 
 /** Whether a search finds a member: by name, bio, growing edge, tags, organizations or where they are. */
 export function memberMatches(member: DirectoryMemberCard, query: string): boolean {

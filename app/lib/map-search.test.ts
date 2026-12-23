@@ -38,6 +38,10 @@ describe("highlighting the Network Map", () => {
     expect(find({ tag: "Integral", query: "bo" })).toEqual([]);
   });
 
+  test("finds names whether or not their accents are typed", () => {
+    expect([...matchingNodeIds([node("zoe", { name: "Zoë" })], { query: "zoe", tag: "", place: "" })!]).toEqual(["zoe"]);
+  });
+
   test("filters by region and by country name", () => {
     expect(find({ place: "Bay Area" })).toEqual(["bo"]);
     expect(find({ place: "Canada" })).toEqual(["ada"]);
