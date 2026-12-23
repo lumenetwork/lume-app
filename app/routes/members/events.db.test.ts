@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import type { Db } from "~/lib/db.server";
 import { getEventRecord } from "~/lib/events.server";
+import { setRsvp } from "~/lib/rsvps.server";
 import { addMember, connectTestDb, describeDb } from "~/lib/test-db";
 import { createTestContext, postTo } from "~/lib/test-services";
 import { action as eventAction } from "./event-detail";
@@ -77,6 +78,39 @@ describeDb("hosting an event, against Postgres", () => {
       expect(await getEventRecord(sql, eventId)).toMatchObject({ title: "Salon", status: "scheduled" });
       expect(await other.edit(form, "not-an-id")).toMatchObject({ status: 404 });
       expect(await other.act(eventId, { intent: "wave" })).toMatchObject({ status: 400 });
+    });
+  });
+
+  test("a change isn't emailed to someone who has backed out, left, or whose address stopped taking email", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const host = await session(sql, "hana");
+      const eventId = await create(host);
+      for (const name of ["gia", "backed-out", "left", "bounced"]) {
+        await (await session(sql, name)).act(eventId, { intent: "rsvp", going: "1" });
+      }
+      const [backedOut] = await sql<{ id: string }[]>`select id from public.profiles where email = 'backed-out@example.org'`;
+      expect(await setRsvp(sql, eventId, backedOut!.id, false)).toMatchObject({ going: false, changed: true });
+      await sql`update public.profiles set status = 'deactivated' where email = 'left@example.org'`;
+      await sql`
+        insert into public.email_suppressions (email, stream, reason, origin)
+        values ('bounced@example.org', 'outbound', 'HardBounce', 'Recipient')
+      `;
+
+      await host.act(eventId, { intent: "cancel" });
+      expect(host.sent.map((m) => m.to)).toEqual(["gia@example.org"]);
+    });
+  });
+
+  test("a co-host can cancel, and no one can edit an event once it's cancelled", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const host = await session(sql, "hana");
+      const cohost = await session(sql, "cole");
+      const eventId = await create(host);
+      await sql`insert into public.event_cohosts (event_id, profile_id) values (${eventId}, ${cohost.viewerId})`;
+
+      expect(await cohost.act(eventId, { intent: "cancel" })).toMatchObject({ status: 200 });
+      expect(await host.edit({ ...form, title: "Back on" }, eventId)).toEqual({ status: 302, location: `/events/${eventId}` });
+      expect(await getEventRecord(sql, eventId)).toMatchObject({ title: "Salon", status: "cancelled" });
     });
   });
 
