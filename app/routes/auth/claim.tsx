@@ -39,7 +39,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       // would lead back here, so stop instead.
       const after = await getViewerAccess(services.db(), viewer);
       if (after.hasUnclaimedArchive) {
-        throw new Response("We couldn't restore your earlier membership. Please contact us.", { status: 409 });
+        throw new Response(null, { status: 409, statusText: "We couldn't restore your earlier membership. Please contact us." });
       }
       throw redirect(after.nextWelcomePath, 303);
     }

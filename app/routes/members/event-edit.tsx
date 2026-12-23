@@ -26,7 +26,7 @@ async function editableEvent(context: Route.LoaderArgs["context"], eventId: stri
   if (!record) throw notFound();
   const access = await services.access();
   if (!canEditEvent({ viewerId, isAdmin: access.isAdmin, hostId: record.hostId, cohostIds: record.cohostIds })) {
-    throw new Response("Only the event's hosts or an Admin can edit it.", { status: 403 });
+    throw new Response(null, { status: 403, statusText: "Only the event's hosts or an Admin can edit it." });
   }
   if (record.status === "cancelled") throw redirect(`/events/${record.id}`);
   return record;

@@ -89,6 +89,15 @@ test.describe("the calendar in workerd", () => {
     expect(body).not.toContain("e2e-secret");
   });
 
+  test("a member who opens someone else's edit page is told why they can't use it", async ({ page }) => {
+    const guest = address("calendar-guest");
+    await addMember(guest, "Gia", "Guest");
+    const [event] = await sql<{ id: string }[]>`select id from public.events where title = ${title}`;
+    await signIn(page.request, guest);
+    await page.goto(`/events/${event!.id}/edit`);
+    await expect(page.getByText("Only the event's hosts or an Admin can edit it.")).toBeVisible();
+  });
+
   test("cancelling an event says it's done", async ({ page }) => {
     const [event] = await sql<{ id: string }[]>`
       insert into public.events (title, starts_at, duration_minutes, time_zone, host_id)
