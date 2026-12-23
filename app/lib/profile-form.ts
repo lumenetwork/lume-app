@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 import { parseContactLinkFields } from "~/lib/contact-links";
-import { isChecked, parseFields, textField, textFields } from "~/lib/form-fields";
+import { isChecked, multilineField, parseFields, textField, textFields } from "~/lib/form-fields";
 import { IMAGE_KEY } from "~/lib/media";
 import { introductionField, locationField, nameFields, shortBioField, timeZoneField } from "~/lib/person-fields";
 import { ROLE_TITLE_MAX } from "~/lib/profile-limits";
@@ -42,7 +42,7 @@ export function parseProfileEditForm(form: FormData) {
     countryCode: textField(form, "countryCode").toUpperCase(),
     timeZone: textField(form, "timeZone"),
     shortBio: textField(form, "shortBio"),
-    introduction: textField(form, "introduction"),
+    introduction: multilineField(form, "introduction"),
     avatarR2Key: textField(form, "avatarR2Key"),
   });
   const contactLinks = parseContactLinkFields(form);

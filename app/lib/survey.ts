@@ -1,7 +1,7 @@
 /**
  * The Adult-Development Survey: its questions, members' answers, and the changes Admins make to it.
  */
-import { isChecked, textField, textFields } from "~/lib/form-fields";
+import { isChecked, multilineField, textField, textFields } from "~/lib/form-fields";
 import { isUuid } from "~/lib/uuid";
 
 export type SurveyQuestionKind = "single_select" | "multi_select" | "short_text" | "long_text";
@@ -60,7 +60,7 @@ export function parseSurveyAnswersFromFormData(
 
     if (question.kind === "short_text" || question.kind === "long_text") {
       const limit = question.kind === "short_text" ? 280 : 4000;
-      const textValue = textField(form, `survey:${question.id}`);
+      const textValue = multilineField(form, `survey:${question.id}`);
       if (textValue.length > limit) {
         errors[question.id] = `Keep "${question.label}" under ${limit} characters.`;
       } else if (question.required && textValue.length === 0) {

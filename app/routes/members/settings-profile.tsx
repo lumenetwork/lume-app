@@ -8,7 +8,7 @@ import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
 import { servicesContext } from "~/context";
 import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
-import { textField } from "~/lib/form-fields";
+import { multilineField, textField } from "~/lib/form-fields";
 import { mediaUrl } from "~/lib/media";
 import { parsePrivateAddressForm, parseProfileEditForm } from "~/lib/profile-form";
 import { INTRODUCTION_MAX, SHORT_BIO_MAX } from "~/lib/profile-limits";
@@ -59,7 +59,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const created = await createOrganization(sql, userId, {
       name: textField(form, "orgName"),
       websiteUrl: textField(form, "orgWebsite") || null,
-      description: textField(form, "orgDescription"),
+      description: multilineField(form, "orgDescription"),
       logoR2Key: textField(form, "orgLogoR2Key") || null,
     });
     if (!created.ok) {

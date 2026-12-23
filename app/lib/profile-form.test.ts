@@ -47,6 +47,19 @@ describe("parseProfileEditForm & parsePrivateAddressForm", () => {
     ]);
   });
 
+  test("counts line breaks as the page does, so an introduction at the limit saves", () => {
+    // The page allows 5,000 characters with each break as one; the browser posts each as two.
+    const introduction = "a\n".repeat(2499) + "zz";
+    const form = new FormData();
+    form.set("firstName", "Ada");
+    form.set("lastName", "Lovelace");
+    form.set("location", "London");
+    form.set("countryCode", "GB");
+    form.set("timeZone", "Europe/London");
+    form.set("introduction", introduction.replaceAll("\n", "\r\n"));
+    expect(parseProfileEditForm(form)).toMatchObject({ ok: true, value: { introduction } });
+  });
+
   test("requires street line and city if partial private address is entered", () => {
     const partial = new FormData();
     partial.set("postalCode", "02110");

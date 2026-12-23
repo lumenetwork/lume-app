@@ -83,6 +83,17 @@ describe("parseSurveyAnswersFromFormData", () => {
     expect(res.answers[SAMPLE_QUESTIONS[2]!.id]).toBeUndefined();
   });
 
+  test("counts line breaks as the page does, so a long answer at the limit saves", () => {
+    const answer = "a\n".repeat(1999) + "zz";
+    const [, growingEdge] = SAMPLE_QUESTIONS;
+    const form = new FormData();
+    form.set(`survey:${growingEdge!.id}`, answer.replaceAll("\n", "\r\n"));
+    expect(parseSurveyAnswersFromFormData([growingEdge!], form)).toMatchObject({
+      ok: true,
+      answers: { [growingEdge!.id]: { textValue: answer } },
+    });
+  });
+
   test("rejects missing required visible question answers", () => {
     const res = parseSurveyAnswersFromFormData(SAMPLE_QUESTIONS, new FormData());
     expect(res.ok).toBe(false);

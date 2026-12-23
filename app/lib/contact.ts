@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { parseFields, textField } from "~/lib/form-fields";
+import { multilineField, parseFields, textField } from "~/lib/form-fields";
 import { emailField, nameFields } from "~/lib/person-fields";
 
 const contactSchema = z.object({
@@ -27,7 +27,7 @@ export function parseContactForm(form: FormData) {
     lastName: textField(form, "lastName"),
     email: textField(form, "email"),
     phone: textField(form, "phone"),
-    message: textField(form, "message"),
+    message: multilineField(form, "message"),
   };
   const parsed = parseFields(contactSchema, fields);
   return parsed.ok ? parsed : { ...parsed, fields };

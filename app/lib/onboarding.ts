@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { parseFields, textField } from "~/lib/form-fields";
+import { multilineField, parseFields, textField } from "~/lib/form-fields";
 import { emailField, introductionField, locationField, nameFields, shortBioField, timeZoneField } from "~/lib/person-fields";
 
 export type OnboardingState = {
@@ -41,7 +41,7 @@ export function parseColdApplicationForm(form: FormData) {
     email: textField(form, "email"),
     location: textField(form, "location"),
     countryCode: textField(form, "countryCode").toUpperCase(),
-    introduction: textField(form, "introduction"),
+    introduction: multilineField(form, "introduction"),
     referralNote: textField(form, "referralNote"),
   };
   const parsed = parseFields(applicationSchema, fields);
@@ -77,7 +77,7 @@ const welcomeIntroSchema = z.object({
 export function parseWelcomeIntroForm(form: FormData):
   | { ok: true; shortBio: string | null; introduction: string }
   | { ok: false; error: string; shortBio: string; introduction: string } {
-  const fields = { shortBio: textField(form, "shortBio"), introduction: textField(form, "introduction") };
+  const fields = { shortBio: textField(form, "shortBio"), introduction: multilineField(form, "introduction") };
   const parsed = parseFields(welcomeIntroSchema, fields);
   if (parsed.ok) return { ok: true, ...parsed.value };
   return { ok: false, error: parsed.errors.shortBio ?? parsed.errors.introduction!, ...fields };
