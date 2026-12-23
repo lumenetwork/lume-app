@@ -98,11 +98,11 @@ describe("verifyTurnstileSubmission", () => {
     });
   });
 
-  test("asks the visitor to try again when Cloudflare can't be reached, and logs why", async () => {
+  test.each([
+    ["can't be reached", async () => { throw new TypeError("Network connection lost."); }, { error: expect.objectContaining({ message: "Network connection lost." }) }],
+    ["is failing", async () => new Response("", { status: 503 }), { status: 503 }],
+  ])("asks the visitor to try again when Cloudflare %s, and logs why", async (_, answer, cause) => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    const offline = (async () => {
-      throw new TypeError("Network connection lost.");
-    }) as typeof fetch;
     const result = await verifyTurnstileSubmission(
       {
         clientAddress: "203.0.113.10",
@@ -110,17 +110,14 @@ describe("verifyTurnstileSubmission", () => {
         token: "live-token",
         config: { siteKey: "live-key", secretKey: "live-secret" },
       },
-      offline,
+      answer as typeof fetch,
     );
     expect(result).toEqual({
       ok: false,
       status: 502,
       error: "Verification service is temporarily unavailable. Please try again.",
     });
-    expect(logged).toHaveBeenCalledWith({
-      turnstile: "unreachable",
-      error: expect.objectContaining({ message: "Network connection lost." }),
-    });
+    expect(logged).toHaveBeenCalledWith({ turnstile: "unavailable", ...cause });
     logged.mockRestore();
   });
 

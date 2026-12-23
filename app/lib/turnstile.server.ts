@@ -42,16 +42,18 @@ function turnstileFailureMessage(errorCodes: string[] | undefined): string {
   return NOT_PASSED;
 }
 
-/** Cloudflare's verdict on a token, or null when it can't be had. */
+/** Cloudflare's verdict on a token, or null, with the cause logged, when it can't be had. */
 async function siteverify(fields: Record<string, string>, fetchFn: typeof fetch): Promise<SiteverifyResponse | null> {
   try {
     const res = await fetchFn("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       body: new URLSearchParams(fields),
     });
-    return res.ok ? ((await res.json()) as SiteverifyResponse) : null;
+    if (res.ok) return (await res.json()) as SiteverifyResponse;
+    console.error({ turnstile: "unavailable", status: res.status });
+    return null;
   } catch (error) {
-    console.error({ turnstile: "unreachable", error: describeError(error) });
+    console.error({ turnstile: "unavailable", error: describeError(error) });
     return null;
   }
 }
