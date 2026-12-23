@@ -1,6 +1,7 @@
 import { data, Form, Link, useNavigation } from "react-router";
 
 import { AddToCalendar } from "~/components/add-to-calendar";
+import { ExternalLink } from "~/components/external-link";
 import { FieldError } from "~/components/messages";
 import { EventBadges } from "~/components/schedule-calendar";
 import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
@@ -120,9 +121,9 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
             {event.venueText && <span className="block">{event.venueText}</span>}
             {event.locationKind !== "in_person" && !cancelled && (
               event.meetingUrl ? (
-                <a href={event.meetingUrl} target="_blank" rel="noreferrer noopener" className="block break-all font-semibold">
+                <ExternalLink href={event.meetingUrl} className="block break-all font-semibold">
                   {event.meetingUrl}
-                </a>
+                </ExternalLink>
               ) : (
                 <span className="block text-ink-muted">RSVP to see the meeting link.</span>
               )
@@ -131,7 +132,7 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
           {event.externalUrl && (
             <>
               <dt className="font-medium text-ink-muted">Event page</dt>
-              <dd><a href={event.externalUrl} target="_blank" rel="noreferrer noopener" className="break-all">{event.externalUrl}</a></dd>
+              <dd><ExternalLink href={event.externalUrl} className="break-all">{event.externalUrl}</ExternalLink></dd>
             </>
           )}
           <dt className="font-medium text-ink-muted">Hosted by</dt>

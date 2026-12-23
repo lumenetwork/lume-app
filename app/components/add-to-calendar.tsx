@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
 
+import { ExternalLink } from "~/components/external-link";
+
 /** Closes an open popup on a click or tap outside `ref`, or on Escape, which returns focus to its button. */
 function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void, button: RefObject<HTMLButtonElement | null>) {
   useEffect(() => {
@@ -80,8 +82,8 @@ export function AddToCalendar({ google, outlook, ics }: { google: string; outloo
       >
         {(close) => (
           <ul>
-            <li><a href={google} target="_blank" rel="noopener noreferrer" className={item} onClick={close}>Google Calendar</a></li>
-            <li><a href={outlook} target="_blank" rel="noopener noreferrer" className={item} onClick={close}>Outlook.com</a></li>
+            <li><ExternalLink href={google} className={item} onClick={close}>Google Calendar</ExternalLink></li>
+            <li><ExternalLink href={outlook} className={item} onClick={close}>Outlook.com</ExternalLink></li>
             <li><a href={ics} className={item} onClick={close}>Apple Calendar or other (.ics)</a></li>
           </ul>
         )}

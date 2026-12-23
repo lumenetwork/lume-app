@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useFetcher } from "react-router";
 
+import { ExternalLink } from "~/components/external-link";
+
 function CopyRow({ label, url }: { label: string; url: string }) {
   const [copied, setCopied] = useState(false);
   const webcal = url.replace(/^https?:/, "webcal:");
@@ -20,8 +22,8 @@ function CopyRow({ label, url }: { label: string; url: string }) {
         >
           {copied ? "✓ Copied" : "Copy"}
         </button>
-        <a href={google} className="text-xs" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>
-        <a href={outlook} className="text-xs" target="_blank" rel="noopener noreferrer">Add to Outlook.com</a>
+        <ExternalLink href={google} className="text-xs">Add to Google Calendar</ExternalLink>
+        <ExternalLink href={outlook} className="text-xs">Add to Outlook.com</ExternalLink>
         <a href={webcal} className="text-xs">Open in calendar app</a>
         <a href={url} className="text-xs" download>Download .ics</a>
       </div>

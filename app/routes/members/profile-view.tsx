@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 
 import { Avatar } from "~/components/avatar";
+import { ExternalLink } from "~/components/external-link";
 import { countryName } from "~/content/countries";
 import { loadMemberDesires } from "~/lib/desire-wall.server";
 import { isoDay } from "~/lib/iso-day";
@@ -76,15 +77,9 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
                     </a>
                   )}
                   {member.contactLinks.map((link, idx) => (
-                    <a
-                      key={idx}
-                      href={link.url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="link"
-                    >
+                    <ExternalLink key={idx} href={link.url} className="link">
                       {link.label}
-                    </a>
+                    </ExternalLink>
                   ))}
                 </div>
               )}

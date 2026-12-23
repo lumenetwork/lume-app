@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { Avatar } from "~/components/avatar";
 import { ConnectionDialog } from "~/components/connection-dialog";
+import { ExternalLink } from "~/components/external-link";
 import { FormError, StatusMessage } from "~/components/messages";
 import { connectionFormAction } from "~/lib/connection-form.server";
 import { type DirectoryMemberCard, loadDirectoryData } from "~/lib/directory.server";
@@ -338,14 +339,9 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                     <div>
                       <h2 className="text-heading-3">{org.name}</h2>
                       {org.websiteUrl && (
-                        <a
-                          href={org.websiteUrl}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          className="text-xs link"
-                        >
+                        <ExternalLink href={org.websiteUrl} className="text-xs link">
                           {org.websiteUrl}
-                        </a>
+                        </ExternalLink>
                       )}
                     </div>
                     {org.logoR2Key && (
@@ -436,14 +432,9 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
                 )}
                 {selectedMember.contactLinks.map((link, idx) => (
                   <p key={idx} className="text-sm">
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="link"
-                    >
+                    <ExternalLink href={link.url} className="link">
                       {link.label}
-                    </a>
+                    </ExternalLink>
                   </p>
                 ))}
               </div>

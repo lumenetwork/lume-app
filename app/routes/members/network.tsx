@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { ConnectionDialog } from "~/components/connection-dialog";
+import { ExternalLink } from "~/components/external-link";
 import { MapTabs } from "~/components/map-tabs";
 import { FormError, StatusMessage } from "~/components/messages";
 import { NetworkSvgMap } from "~/components/network-map/svg-map";
@@ -260,14 +261,9 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
                 <div className="space-y-2 text-sm">
                   {orgDetail.description && <p className="text-ink">{orgDetail.description}</p>}
                   {orgDetail.websiteUrl && (
-                    <a
-                      href={orgDetail.websiteUrl}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="link"
-                    >
+                    <ExternalLink href={orgDetail.websiteUrl} className="link">
                       {orgDetail.websiteUrl}
-                    </a>
+                    </ExternalLink>
                   )}
                 </div>
               )}

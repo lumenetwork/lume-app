@@ -1,5 +1,6 @@
 import { Link, redirect } from "react-router";
 
+import { ExternalLink } from "~/components/external-link";
 import { getActivityHistory } from "~/lib/activity-history.server";
 import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/activity-history";
@@ -94,9 +95,9 @@ export default function ActivityHistory({ loaderData }: Route.ComponentProps) {
           <li key={r.id} className="py-3 text-sm">
             <p className="font-medium text-ink">
               {r.url ? (
-                <a href={r.url} className="link" target="_blank" rel="noopener noreferrer">
+                <ExternalLink href={r.url} className="link">
                   {r.title}
-                </a>
+                </ExternalLink>
               ) : (
                 r.title
               )}
