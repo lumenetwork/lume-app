@@ -10,6 +10,7 @@ test.describe("the members' maps in workerd", () => {
   const { sql, unique, address, addMember, signIn, cleanUp } = localAccounts();
   const email = address("mapper");
   const peerName = `Pia ${unique}`;
+  const organizationName = `Curlew Lab ${unique}`;
   let userId = "";
   let peerId = "";
 
@@ -20,6 +21,7 @@ test.describe("the members' maps in workerd", () => {
 
   test.afterAll(async () => {
     await sql`delete from public.desires where author_id = ${userId}`;
+    await sql`delete from public.organizations where name = ${organizationName}`;
     await cleanUp();
   });
 
@@ -131,6 +133,28 @@ test.describe("the members' maps in workerd", () => {
     await map.dispatchEvent("pointercancel");
     // No longer held to the pointer, they drift with their connections.
     await expect.poll(async () => distance(await middle(), held)).toBeGreaterThan(0.1);
+  });
+
+  test("hiding a layer with someone from it selected leaves no one selected", async ({ page }) => {
+    const [organization] = await sql<{ id: string }[]>`
+      insert into public.organizations (name, slug) values (${organizationName}, ${`map-${unique}`}) returning id
+    `;
+    await sql`insert into public.profile_organizations (profile_id, organization_id) values (${userId}, ${organization!.id})`;
+    await sql`
+      insert into public.connections (source_profile_id, target_profile_id, strength, reason)
+      values (${peerId}, ${userId}, 1, '')
+    `;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signIn(page.request, email);
+    await page.goto("/network?orgs=1");
+    const { map, press } = await onMap(page, organizationName.slice(0, 20));
+    await press();
+    await page.mouse.up();
+    await expect(page.getByLabel("Selected network node details").getByRole("heading", { name: organizationName })).toBeVisible();
+    await page.getByLabel("Show Organizations").click();
+    await expect(page.getByText("Click any node on the map")).toBeVisible();
+    // Lines are faint only beside someone selected or filtered for.
+    await expect(map.locator('path[stroke-opacity="0.16"]')).toHaveCount(0);
   });
 
   test("a member posts a desire, +1s it, drags it and comments on it", async ({ page }) => {

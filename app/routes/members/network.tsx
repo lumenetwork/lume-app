@@ -160,7 +160,7 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
           <NetworkSvgMap
             nodes={nodes}
             edges={edges}
-            selectedId={selectedId}
+            selectedId={selectedNode?.id ?? null}
             highlightedIds={highlightedIds}
             onSelect={setSelectedId}
           />
