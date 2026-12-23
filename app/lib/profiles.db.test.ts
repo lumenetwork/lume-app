@@ -2,9 +2,9 @@ import { expect, test } from "vitest";
 
 import type { ContactLink } from "./contact-links";
 import type { Db } from "./db.server";
+import { createOrganization } from "./organizations.server";
 import type { ParsedProfileEdit } from "./profile-form";
 import {
-  createOrganization,
   getMemberProfileView,
   getOwnProfileEditorData,
   saveOwnPrivateAddress,

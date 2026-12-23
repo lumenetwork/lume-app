@@ -4,8 +4,8 @@ import { getActivityHistory, getActivityHistorySummary } from "./activity-histor
 import { claimArchiveForUser } from "./archive-claim.server";
 import type { AuthEvent } from "./auth-events.server";
 import type { Db } from "./db.server";
+import { addOrganizationByName, getArchiveOrganizationSuggestion } from "./organizations.server";
 import { resolvePostSignIn } from "./post-sign-in.server";
-import { addOrganizationByName, getArchiveOrganizationSuggestion } from "./profiles.server";
 import { getSignUpDraft } from "./sign-up-drafts.server";
 import { addAuthUser, addMember, connectTestDb, describeDb } from "./test-db";
 

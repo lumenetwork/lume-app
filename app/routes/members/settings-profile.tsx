@@ -11,15 +11,11 @@ import { TimeZoneField } from "~/components/time-zone-field";
 import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
 import { readMultiline, readText } from "~/lib/form-fields";
 import { mediaUrl } from "~/lib/media";
+import { createOrganization } from "~/lib/organizations.server";
 import { pick } from "~/lib/pick";
 import { parsePrivateAddressForm, parseProfileEditForm } from "~/lib/profile-form";
 import { INTRODUCTION_MAX, SHORT_BIO_MAX } from "~/lib/profile-limits";
-import {
-  createOrganization,
-  getOwnProfileEditorData,
-  saveOwnPrivateAddress,
-  saveOwnProfileEditorData,
-} from "~/lib/profiles.server";
+import { getOwnProfileEditorData, saveOwnPrivateAddress, saveOwnProfileEditorData } from "~/lib/profiles.server";
 import { parseAdminSurveyMutation, parseSurveyAnswersFromFormData } from "~/lib/survey";
 import { applyAdminSurveyMutation, listSurveyQuestions } from "~/lib/survey.server";
 import { requireActiveMember, signedIn } from "~/middleware/guards.server";
