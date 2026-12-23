@@ -2,11 +2,10 @@ import { useEffect, useRef } from "react";
 import { redirect } from "react-router";
 
 import { servicesContext } from "~/context";
-import { authErrorDetail } from "~/lib/auth-events.server";
 import { readEmailLink } from "~/lib/email-link";
 import { normalizeInviteCode } from "~/lib/invites";
 import { readInviteCookie } from "~/lib/invites.server";
-import { completeSignIn } from "~/lib/sign-in.server";
+import { completeSignIn, recordSignIn } from "~/lib/sign-in.server";
 import type { Route } from "./+types/auth-callback";
 
 /**
@@ -27,25 +26,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   if (code) {
     const services = context.get(servicesContext);
     if (!services.supabase) throw redirect("/sign-in?error=link");
-    const { data, error } = await services.supabase.auth.exchangeCodeForSession(code);
-    if (error || !data.user) {
-      await services.recordAuthEvent({
-        kind: "sign_in",
-        method: "pkce",
-        outcome: "failed",
-        detail: authErrorDetail(error) ?? "no_user",
-      });
-      throw redirect("/sign-in?error=link");
-    }
-    await services.recordAuthEvent({
-      kind: "sign_in",
+    const user = await recordSignIn(
+      services.recordAuthEvent,
+      await services.supabase.auth.exchangeCodeForSession(code),
       // Google, or an email link from before the token-hash template.
-      method: data.user.app_metadata?.provider === "google" ? "google" : "email_link",
-      outcome: "succeeded",
-      email: data.user.email,
-      userId: data.user.id,
-    });
-    return completeSignIn(request, services, data.user, readInviteCookie(request));
+      { tried: "pkce", methodOf: (user) => (user.app_metadata?.provider === "google" ? "google" : "email_link") },
+    );
+    if (!user) throw redirect("/sign-in?error=link");
+    return completeSignIn(request, services, user, readInviteCookie(request));
   }
 
   const link = readEmailLink(url.searchParams);
@@ -60,29 +48,12 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   const services = context.get(servicesContext);
   if (!services.supabase) throw redirect("/sign-in?error=link", 303);
-  const { data, error } = await services.supabase.auth.verifyOtp({
-    token_hash: link.tokenHash,
-    type: link.type,
-  });
-  if (error || !data.user) {
-    await services.recordAuthEvent({
-      kind: "sign_in",
-      method: "email_link",
-      outcome: "failed",
-      detail: authErrorDetail(error) ?? "no_user",
-    });
-    throw redirect("/sign-in?error=link", 303);
-  }
-  await services.recordAuthEvent({
-    kind: "sign_in",
-    method: "email_link",
-    outcome: "succeeded",
-    email: data.user.email,
-    userId: data.user.id,
-  });
+  const answer = await services.supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+  const user = await recordSignIn(services.recordAuthEvent, answer, { tried: "email_link" });
+  if (!user) throw redirect("/sign-in?error=link", 303);
 
   const invite = normalizeInviteCode(form.get("invite")) ?? readInviteCookie(request);
-  return completeSignIn(request, services, data.user, invite, 303);
+  return completeSignIn(request, services, user, invite, 303);
 }
 
 // The page holds the one-time token.

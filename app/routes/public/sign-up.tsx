@@ -9,7 +9,7 @@ import { servicesContext, type RequestServices } from "~/context";
 import { hasUnclaimedArchive } from "~/lib/archive-claim.server";
 import { parseColdApplicationForm } from "~/lib/onboarding";
 import { pick } from "~/lib/pick";
-import { completeSignIn, startSignInOrOtp } from "~/lib/sign-in.server";
+import { checkSignInCode, completeSignIn, sendSignInEmail } from "~/lib/sign-in.server";
 import { saveSignUpDraft } from "~/lib/sign-up-drafts.server";
 import { normalizeEmail } from "~/lib/validation";
 import type { Route } from "./+types/sign-up";
@@ -41,13 +41,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "apply");
 
-  if (intent === "verify_otp") {
-    const outcome = await startSignInOrOtp(request, form, services.supabase, services.recordAuthEvent);
-    if ("verifiedUser" in outcome) {
-      return completeSignIn(request, services, outcome.verifiedUser, null);
-    }
-    return outcome;
-  }
+  // An invite isn't used up here: this visitor is applying.
+  if (intent === "verify_otp") return checkSignInCode(request, services, form, null);
 
   const turnstile = await services.verifyTurnstile(form.get("cf-turnstile-response"), "auth");
 
@@ -88,14 +83,9 @@ export async function action({ request, context }: Route.ActionArgs) {
  * (`recognized`), signs the returning member in.
  */
 async function sendCode(request: Request, services: RequestServices, email: string, recognized: boolean) {
-  const recognizedArchiveEmail = recognized ? email : null;
-  const otpForm = new FormData();
-  otpForm.set("intent", "email");
-  otpForm.set("email", email);
-  const sent = await startSignInOrOtp(request, otpForm, services.supabase, services.recordAuthEvent);
-  if ("verifiedUser" in sent) throw new Error("Sending a sign-in email can't verify a user.");
+  const sent = await sendSignInEmail(request, services, email);
   if (!("sendId" in sent.data)) return sent;
-  return data({ sentTo: email, sendId: sent.data.sendId, recognizedArchiveEmail });
+  return data({ sentTo: email, sendId: sent.data.sendId, recognizedArchiveEmail: recognized ? email : null });
 }
 
 function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
