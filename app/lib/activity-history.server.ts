@@ -1,4 +1,5 @@
 import type { Db } from "~/lib/db.server";
+import { isoDay } from "~/lib/iso-day";
 
 /**
  * A returning member's activity from before the relaunch: what claiming their archive record
@@ -31,7 +32,7 @@ export async function getActivityHistorySummary(sql: Db, profileId: string): Pro
     limit 1
   `;
   if (!row) return null;
-  return { ...row, firstJoined: row.firstJoined ? new Date(row.firstJoined).toISOString().slice(0, 4) : null };
+  return { ...row, firstJoined: row.firstJoined && String(row.firstJoined.getUTCFullYear()) };
 }
 
 export type ActivityHistory = {
@@ -42,8 +43,6 @@ export type ActivityHistory = {
   resources: { id: string; title: string; kind: string; url: string | null; date: string | null }[];
   connections: { id: string; name: string }[];
 };
-
-const day = (value: Date | null) => (value ? new Date(value).toISOString().slice(0, 10) : null);
 
 /** Imported text is untrusted: excerpts are plain text, which React escapes. */
 function excerpt(text: string, max = 240): string {
@@ -108,10 +107,10 @@ export async function getActivityHistory(sql: Db, profileId: string): Promise<Ac
 
   return {
     summary,
-    threads: threads.map((t) => ({ id: t.id, title: t.title, category: t.category, date: day(t.createdAt) })),
-    posts: posts.map((p) => ({ id: p.id, threadTitle: p.threadTitle, excerpt: excerpt(p.body), date: day(p.createdAt) })),
-    events: events.map((e) => ({ id: e.id, title: e.title, date: day(e.startsAt)! })),
-    resources: resources.map((r) => ({ id: r.id, title: r.title, kind: r.kind, url: webUrl(r.url), date: day(r.publishedAt) })),
+    threads: threads.map((t) => ({ id: t.id, title: t.title, category: t.category, date: t.createdAt && isoDay(t.createdAt) })),
+    posts: posts.map((p) => ({ id: p.id, threadTitle: p.threadTitle, excerpt: excerpt(p.body), date: p.createdAt && isoDay(p.createdAt) })),
+    events: events.map((e) => ({ id: e.id, title: e.title, date: isoDay(e.startsAt) })),
+    resources: resources.map((r) => ({ id: r.id, title: r.title, kind: r.kind, url: webUrl(r.url), date: r.publishedAt && isoDay(r.publishedAt) })),
     connections: connections.filter((c) => c.name).map((c) => ({ id: c.id, name: c.name! })),
   };
 }

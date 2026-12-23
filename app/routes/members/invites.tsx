@@ -1,9 +1,11 @@
 import { data, Form, useNavigation } from "react-router";
 
-import { servicesContext } from "~/context";
+import { Labelled } from "~/components/form-fields";
+import { FieldError } from "~/components/messages";
 import { parseCreateInviteForm } from "~/lib/invites";
 import { createInvite, listInvitesForCreator, revokeInvite } from "~/lib/invites.server";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { pick } from "~/lib/pick";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/invites";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -13,33 +15,34 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const invites = await listInvitesForCreator(services.db(), services.viewer!.userId);
+  const { sql, viewerId } = signedIn(context);
+  const invites = await listInvitesForCreator(sql, viewerId);
   const origin = new URL(request.url).origin;
   return { invites, origin };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const userId = services.viewer!.userId;
+  const { sql, viewerId } = signedIn(context);
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "create");
 
   if (intent === "revoke") {
     const inviteId = String(form.get("inviteId") ?? "");
     if (inviteId) {
-      await revokeInvite(services.db(), { inviteId, creatorId: userId });
+      await revokeInvite(sql, { inviteId, creatorId: viewerId });
     }
     return data({ ok: true });
   }
+
+  if (intent !== "create") return data({ error: "Unknown action." }, { status: 400 });
 
   const parsed = parseCreateInviteForm(form);
   if (!parsed.ok) {
     return data({ error: parsed.error }, { status: 400 });
   }
 
-  const created = await createInvite(services.db(), {
-    createdBy: userId,
+  const created = await createInvite(sql, {
+    createdBy: viewerId,
     note: parsed.value.note,
     inviterStrength: parsed.value.inviterStrength,
   });
@@ -51,8 +54,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function MemberInvites({ loaderData, actionData }: Route.ComponentProps) {
   const busy = useNavigation().state !== "idle";
-  const createdCode = actionData && "createdCode" in actionData ? actionData.createdCode : null;
-  const error = actionData && "error" in actionData ? actionData.error : null;
+  const createdCode = pick(actionData, "createdCode");
+  const error = pick(actionData, "error");
 
   return (
     <div className="space-y-8">
@@ -72,38 +75,32 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
           </div>
         )}
 
-        {error && (
-          <p role="alert" className="mt-4 field-error">
-            {error}
-          </p>
-        )}
+        <FieldError className="mt-4">{error}</FieldError>
 
         <Form method="post" className="mt-5 space-y-4">
           <input type="hidden" name="intent" value="create" />
-          <div>
-            <label htmlFor="invite-note" className="field-label">
-              Personal note for your invitee
-            </label>
-            <textarea
-              id="invite-note"
-              name="note"
-              required
-              placeholder="Why I think you'd enjoy Lume Network..."
-              className="field h-24"
-            />
-          </div>
-          <div>
-            <label htmlFor="invite-strength" className="field-label">
-              How well do you know them? (optional seed for your Network Map connection)
-            </label>
-            <select id="invite-strength" name="inviterStrength" className="field py-1.5 text-[14px]">
-              <option value="">Don't pre-fill connection</option>
-              <option value="1">1 — Met once or twice</option>
-              <option value="2">2 — Connect a few times a year</option>
-              <option value="3">3 — Collaborate or talk monthly</option>
-              <option value="4">4 — Close ongoing peer / collaborator</option>
-            </select>
-          </div>
+          <Labelled label="Personal note for your invitee">
+            {(control) => (
+              <textarea
+                {...control}
+                name="note"
+                required
+                placeholder="Why I think you'd enjoy Lume Network..."
+                className="field h-24"
+              />
+            )}
+          </Labelled>
+          <Labelled label="How well do you know them? (optional seed for your Network Map connection)">
+            {(control) => (
+              <select {...control} name="inviterStrength" className="field py-1.5 text-[14px]">
+                <option value="">Don't pre-fill connection</option>
+                <option value="1">1 — Met once or twice</option>
+                <option value="2">2 — Connect a few times a year</option>
+                <option value="3">3 — Collaborate or talk monthly</option>
+                <option value="4">4 — Close ongoing peer / collaborator</option>
+              </select>
+            )}
+          </Labelled>
           <button type="submit" disabled={busy} className="btn">
             {busy ? "Creating..." : "Create invite link"}
           </button>

@@ -1,14 +1,7 @@
 import type { Db } from "~/lib/db.server";
-import { ADMIN_ROLE, checkRoleChange, type RoleInfo } from "~/lib/roles";
-
-export async function listRoles(sql: Db): Promise<RoleInfo[]> {
-  const rows = await sql<{ key: string; name: string; builtIn: boolean }[]>`
-    select key, name, built_in as "builtIn"
-    from public.roles
-    order by built_in desc, lower(name)
-  `;
-  return rows;
-}
+import { isoDay } from "~/lib/iso-day";
+import { accountName } from "~/lib/member-name.server";
+import { ADMIN_ROLE, checkRoleChange } from "~/lib/roles";
 
 export async function getUserRoles(sql: Db, profileId: string): Promise<string[]> {
   const rows = await sql<{ role_key: string }[]>`
@@ -30,7 +23,7 @@ export type MemberAdminStatus = {
 export async function listActiveMembersAdminStatus(sql: Db): Promise<MemberAdminStatus[]> {
   return sql<MemberAdminStatus[]>`
     select p.id,
-           coalesce(nullif(p.display_name, ''), p.email) as "displayName",
+           ${accountName(sql)} as "displayName",
            p.email,
            exists (
              select 1 from public.user_roles ur
@@ -38,7 +31,7 @@ export async function listActiveMembersAdminStatus(sql: Db): Promise<MemberAdmin
            ) as "isAdmin"
     from public.profiles p
     where p.status = 'active'
-    order by "isAdmin" desc, lower(coalesce(nullif(p.display_name, ''), p.email))
+    order by "isAdmin" desc, lower(${accountName(sql)})
   `;
 }
 
@@ -57,10 +50,10 @@ export type RoleChange = {
 export async function listRecentRoleChanges(sql: Db, limit = 20): Promise<RoleChange[]> {
   const rows = await sql<(Omit<RoleChange, "date"> & { createdAt: Date })[]>`
     select l.id,
-           coalesce(nullif(m.display_name, ''), m.email) as "memberName",
+           ${accountName(sql, "m")} as "memberName",
            l.role_name as "roleName",
            l.action,
-           coalesce(nullif(a.display_name, ''), a.email) as "actorName",
+           ${accountName(sql, "a")} as "actorName",
            l.reason,
            l.created_at as "createdAt"
     from public.role_audit_log l
@@ -69,7 +62,7 @@ export async function listRecentRoleChanges(sql: Db, limit = 20): Promise<RoleCh
     order by l.created_at desc, l.id
     limit ${limit}
   `;
-  return rows.map(({ createdAt, ...r }) => ({ ...r, date: new Date(createdAt).toISOString().slice(0, 10) }));
+  return rows.map(({ createdAt, ...r }) => ({ ...r, date: isoDay(createdAt) }));
 }
 
 /**
@@ -107,8 +100,7 @@ export async function setUserRoles(
     reason,
   }: { profileId: string; roleKeys: string[]; by: string; reason?: string },
 ): Promise<{ ok: true } | { ok: false; problem: string }> {
-  return sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
+  return sql.begin<{ ok: true } | { ok: false; problem: string }>(async (tx) => {
     const [profile] = await tx<{ status: string }[]>`
       select status
       from public.profiles
@@ -116,7 +108,7 @@ export async function setUserRoles(
       for no key update
     `;
     if (!profile) {
-      return { ok: false as const, problem: "Member profile not found." };
+      return { ok: false, problem: "Member profile not found." };
     }
 
     const allRoles = await tx<{ key: string; name: string }[]>`
@@ -176,6 +168,6 @@ export async function setUserRoles(
       `;
     }
 
-    return { ok: true as const };
-  }) as Promise<{ ok: true } | { ok: false; problem: string }>;
+    return { ok: true };
+  });
 }

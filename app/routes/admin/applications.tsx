@@ -1,13 +1,15 @@
 import { data, Form, useNavigation } from "react-router";
 
-import { servicesContext } from "~/context";
+import { Labelled } from "~/components/form-fields";
+import { FieldError, StatusMessage } from "~/components/messages";
 import { approvalEmail, parseReviewForm, REVIEW_NOTE_MAX } from "~/lib/applications";
 import {
   listPendingApplications,
   listRecentlyReviewedApplications,
   reviewApplication,
 } from "~/lib/applications.server";
-import { requireAdmin } from "~/middleware/services.server";
+import { pick } from "~/lib/pick";
+import { requireAdmin, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/applications";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];
@@ -17,7 +19,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const sql = context.get(servicesContext).db();
+  const { sql } = signedIn(context);
   const [pending, reviewed] = await Promise.all([
     listPendingApplications(sql),
     listRecentlyReviewedApplications(sql),
@@ -26,13 +28,13 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId } = signedIn(context);
   const parsed = parseReviewForm(await request.formData());
   if (!parsed.ok) return data({ error: parsed.error }, { status: 400 });
 
-  const result = await reviewApplication(services.db(), {
+  const result = await reviewApplication(sql, {
     ...parsed.value,
-    reviewerId: services.viewer!.userId,
+    reviewerId: viewerId,
   });
   if (!result.ok) return data({ error: result.problem }, { status: 409 });
 
@@ -61,8 +63,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function AdminApplications({ loaderData, actionData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const busyId = navigation.state !== "idle" ? navigation.formData?.get("applicationId") : null;
-  const status = actionData && "status" in actionData ? actionData.status : null;
-  const error = actionData && "error" in actionData ? actionData.error : null;
+  const status = pick(actionData, "status");
+  const error = pick(actionData, "error");
 
   return (
     <div className="space-y-8">
@@ -72,16 +74,8 @@ export default function AdminApplications({ loaderData, actionData }: Route.Comp
           Approving someone activates their account straight away, with a complimentary first year,
           and emails them to sign in. Declining keeps them out of the members' app.
         </p>
-        {status && (
-          <p role="status" className="mt-4 border border-accent/40 p-4 text-sm text-ink">
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="mt-4 field-error">
-            {error}
-          </p>
-        )}
+        <StatusMessage className="mt-4 border border-accent/40 p-4 text-sm text-ink">{status}</StatusMessage>
+        <FieldError className="mt-4">{error}</FieldError>
       </section>
 
       <section className="panel p-6">
@@ -106,17 +100,16 @@ export default function AdminApplications({ loaderData, actionData }: Route.Comp
                 )}
                 <Form method="post" className="space-y-3">
                   <input type="hidden" name="applicationId" value={app.id} />
-                  <div>
-                    <label htmlFor={`note-${app.id}`} className="field-label">
-                      Note for other admins (optional, not sent to the applicant)
-                    </label>
-                    <textarea
-                      id={`note-${app.id}`}
-                      name="note"
-                      maxLength={REVIEW_NOTE_MAX}
-                      className="field h-16"
-                    />
-                  </div>
+                  <Labelled label="Note for other admins (optional, not sent to the applicant)">
+                    {(control) => (
+                      <textarea
+                        {...control}
+                        name="note"
+                        maxLength={REVIEW_NOTE_MAX}
+                        className="field h-16"
+                      />
+                    )}
+                  </Labelled>
                   <div className="flex flex-wrap gap-3">
                     <button
                       type="submit"

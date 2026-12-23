@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Form, useNavigation } from "react-router";
 
 import { EmailCodeStep } from "~/components/email-code-step";
+import { SiteFormError } from "~/components/messages";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 
 /**
@@ -12,23 +13,23 @@ import { TurnstileWidget } from "~/components/turnstile-widget";
 export function SignInForm({
   googleEnabled,
   turnstileSiteKey,
-  error,
-  sentTo,
-  sendId,
+  answer,
+  linkError,
   defaultEmail,
   submitLabel = "Send sign-in link",
-  showTurnstile = true,
 }: {
   googleEnabled: boolean;
   turnstileSiteKey: string | null;
-  error: string | null;
-  sentTo: string | null;
-  sendId: string | null;
+  /** What `signInFormAction` last answered. */
+  answer: { error?: string | null; sentTo?: string | null; sendId?: string } | undefined;
+  /** Why a sign-in link brought the member here, shown until they use the form. */
+  linkError?: string | null;
   defaultEmail?: string;
   submitLabel?: string;
-  showTurnstile?: boolean;
 }) {
   const busy = useNavigation().state !== "idle";
+  const { sentTo, sendId } = answer ?? {};
+  const error = answer ? answer.error : linkError;
 
   // The code step stays up through a wrong code or a failed resend, which return no `sendId`;
   // each email sent shows it again, for the address it went to.
@@ -38,11 +39,7 @@ export function SignInForm({
   }
   const codeEmail = codeStep.changingEmail ? null : codeStep.sentTo;
 
-  const errorMessage = error && (
-    <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-      {error}
-    </p>
-  );
+  const errorMessage = <SiteFormError>{error}</SiteFormError>;
 
   if (codeEmail) {
     return (
@@ -52,7 +49,7 @@ export function SignInForm({
           sentTo={codeEmail}
           sendId={codeStep.sendId}
           resendIntent="email"
-          turnstileSiteKey={showTurnstile ? turnstileSiteKey : null}
+          turnstileSiteKey={turnstileSiteKey}
           onChangeEmail={() => setCodeStep({ ...codeStep, changingEmail: true })}
         >
           <h2 className="text-heading-3 font-medium text-brand-dark">Check your inbox</h2>
@@ -106,7 +103,7 @@ export function SignInForm({
             className="field"
           />
         </div>
-        {showTurnstile && <TurnstileWidget siteKey={turnstileSiteKey} />}
+        <TurnstileWidget siteKey={turnstileSiteKey} />
         <button
           type="submit"
           name="intent"

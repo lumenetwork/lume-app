@@ -66,7 +66,8 @@ export function redirectFor(url: URL): Redirect | null {
   if (pending) return { location: new URL(pending, origin).href, status: 302 };
 
   if (origin !== url.origin) {
-    return { location: new URL(url.pathname + url.search, origin).href, status: 301 };
+    // Joined as text: resolved as a link, a path such as `//example.com` would be another site.
+    return { location: origin + url.pathname + url.search, status: 301 };
   }
   return null;
 }

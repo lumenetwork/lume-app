@@ -3,14 +3,13 @@
  * Admins can grant roles (including Admin) and remove Admin from any Admin while another active
  * Admin remains, so Lume always has one, and must provide a reason whenever any role is removed.
  */
+import { readText } from "~/lib/form-fields";
+import { isUuid } from "~/lib/uuid";
 
 export const ADMIN_ROLE = "admin";
 export const CIRCLE_LEAD_ROLE = "circle_lead";
-export const TECH_STEWARD_ROLE = "tech_steward";
 
 export const REMOVAL_REASON_MAX = 300;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Parses the grant and remove forms on `/admin/admins`. The reason's rules are
@@ -19,22 +18,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function parseAdminRoleForm(
   form: FormData,
 ): { ok: true; value: { profileId: string; admin: boolean; reason: string } } | { ok: false; error: string } {
-  const field = (key: string) => {
-    const value = form.get(key);
-    return typeof value === "string" ? value.trim() : "";
-  };
-  const intent = field("intent");
+  const intent = readText(form, "intent");
   if (intent !== "grant_admin" && intent !== "remove_admin") return { ok: false, error: "Unknown action." };
-  const profileId = field("profileId");
-  if (!UUID.test(profileId)) return { ok: false, error: "Choose a member." };
-  return { ok: true, value: { profileId, admin: intent === "grant_admin", reason: field("reason") } };
+  const profileId = readText(form, "profileId");
+  if (!isUuid(profileId)) return { ok: false, error: "Choose a member." };
+  return { ok: true, value: { profileId, admin: intent === "grant_admin", reason: readText(form, "reason") } };
 }
-
-export type RoleInfo = {
-  key: string;
-  name: string;
-  builtIn: boolean;
-};
 
 export function checkRoleChange(args: {
   current: readonly string[];

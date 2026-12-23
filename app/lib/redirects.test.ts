@@ -70,6 +70,12 @@ describe("redirectFor", () => {
     });
   });
 
+  test("never sends www to another site, however the path starts", () => {
+    for (const path of ["//example.com/x", "/\\example.com/x"]) {
+      expect(at(`https://www.lumenetwork.org${path}`)?.location).toBe("https://lumenetwork.org//example.com/x");
+    }
+  });
+
   test("sends an old address on www straight to its replacement", () => {
     expect(at("https://www.lumenetwork.org/login")).toEqual({
       location: "https://lumenetwork.org/sign-in",

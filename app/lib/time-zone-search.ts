@@ -5,6 +5,7 @@
  * plain-English names "Pacific" would list only Pacific Ocean islands.
  */
 
+import { foldAccents } from "~/lib/fold-text";
 import { utcOffsetMinutes } from "~/lib/zoned-time";
 
 export type TimeZoneOption = {
@@ -23,40 +24,8 @@ export type TimeZoneOption = {
   search: string;
 };
 
-/**
- * Browsers list some zones by names IANA has since replaced, and accept both. The picker offers
- * the current name, so a search for "Kolkata" or "Kyiv" finds them.
- */
-const CURRENT_ZONE_NAMES: Record<string, string> = {
-  "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
-  "America/Catamarca": "America/Argentina/Catamarca",
-  "America/Cordoba": "America/Argentina/Cordoba",
-  "America/Godthab": "America/Nuuk",
-  "America/Indianapolis": "America/Indiana/Indianapolis",
-  "America/Jujuy": "America/Argentina/Jujuy",
-  "America/Louisville": "America/Kentucky/Louisville",
-  "America/Mendoza": "America/Argentina/Mendoza",
-  "Asia/Calcutta": "Asia/Kolkata",
-  "Asia/Katmandu": "Asia/Kathmandu",
-  "Asia/Rangoon": "Asia/Yangon",
-  "Asia/Saigon": "Asia/Ho_Chi_Minh",
-  "Atlantic/Faeroe": "Atlantic/Faroe",
-  "Etc/UTC": "UTC",
-  "Europe/Kiev": "Europe/Kyiv",
-  "Pacific/Enderbury": "Pacific/Kanton",
-  "Pacific/Ponape": "Pacific/Pohnpei",
-  "Pacific/Truk": "Pacific/Chuuk",
-};
-
-export function currentZoneName(zone: string): string {
-  return CURRENT_ZONE_NAMES[zone] ?? zone;
-}
-
 function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
+  return foldAccents(text)
     .replace(/[_/,\-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -85,8 +54,7 @@ function abbreviation(zone: string, instant: Date): string {
 }
 
 export function buildTimeZoneOptions(zones: string[], instant: Date = new Date()): TimeZoneOption[] {
-  const names = [...new Set(zones.map(currentZoneName))];
-  return names.map((zone) => {
+  return zones.map((zone) => {
     const [region = "", ...rest] = zone.split("/");
     // "America/Argentina/Buenos_Aires" reads as "Buenos Aires, Argentina".
     const city = (rest.length ? rest.reverse().join(", ") : zone).replace(/_/g, " ");

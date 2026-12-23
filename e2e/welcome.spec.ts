@@ -1,26 +1,20 @@
 import { expect, test } from "@playwright/test";
-import postgres from "postgres";
 
-import { LOCAL_DATABASE_URL } from "../supabase/local";
-import { localSupabase, signInWithLink } from "./local-supabase";
+import { localAccounts } from "./accounts";
 
 /** A returning member's welcome profile step, as the browser shows it. */
 test.describe("the welcome profile step in workerd", () => {
   // The browser's own zone, which an empty Time Zone field takes.
   test.use({ timezoneId: "America/Toronto" });
 
-  const sql = postgres(LOCAL_DATABASE_URL, { max: 1, onnotice: () => {} });
-  const admin = localSupabase();
-  const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const email = `e2e-welcome-${unique}@example.org`;
+  const { sql, unique, address, addUser, signIn, cleanUp } = localAccounts();
+  const email = address("welcome");
   const organization = `E2E Institute ${unique}`;
   const joinPageIntroduction = "Written on the Join page before Lume recognized me.";
   let userId = "";
 
   test.beforeAll(async () => {
-    const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
-    if (error) throw error;
-    userId = data.user.id;
+    userId = await addUser(email);
     await sql`
       insert into public.user_archive (legacy_id, email, first_name, last_name, display_name, location, country_code, organization)
       values (${`e2e-${unique}`}, ${email}, 'E2E', 'Welcome', 'E2E Welcome', 'Toronto', 'CA', ${organization})
@@ -33,18 +27,14 @@ test.describe("the welcome profile step in workerd", () => {
   });
 
   test.afterAll(async () => {
-    await sql`delete from public.auth_events where email = ${email} or user_id = ${userId}`;
-    await sql`delete from public.user_archive where email = ${email}`;
-    await sql`delete from public.application_drafts where email = ${email}`;
     await sql`delete from public.organizations where name = ${organization}`;
-    await admin.auth.admin.deleteUser(userId);
-    await sql.end();
+    await cleanUp();
   });
 
   test("offers the old organization, picks a time zone, takes the short bio with the introduction, and maps the organization", async ({
     page,
   }) => {
-    const res = await signInWithLink(admin, page.request, email);
+    const res = await signIn(page.request, email);
     expect(res.headers()["location"]).toBe("/welcome/profile");
     await page.goto("/welcome/profile");
 

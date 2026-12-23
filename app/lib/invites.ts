@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { readMultiline, readText } from "~/lib/form-fields";
+
+
 // 32 unambiguous characters (omits I, O, 0, 1) so `byte & 31` has zero modulo bias.
 export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const INVITE_CODE_LENGTH = 10;
@@ -40,11 +43,10 @@ export function deriveInviteStatus(
 }
 
 const createInviteSchema = z.object({
-  note: z.string().trim().min(3, "Include a brief welcome note (at least 3 characters).").max(500, "Keep the note under 500 characters."),
+  note: z.string().min(3, "Include a brief welcome note (at least 3 characters).").max(500, "Keep the note under 500 characters."),
   inviterStrength: z
     .string()
-    .optional()
-    .transform((v) => (v && v.trim() !== "" ? Number(v) : null))
+    .transform((v) => (v ? Number(v) : null))
     .refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 4), "Strength must be between 1 and 4."),
 });
 
@@ -52,8 +54,8 @@ export function parseCreateInviteForm(form: FormData):
   | { ok: true; value: { note: string; inviterStrength: 1 | 2 | 3 | 4 | null } }
   | { ok: false; error: string } {
   const parsed = createInviteSchema.safeParse({
-    note: typeof form.get("note") === "string" ? form.get("note") : "",
-    inviterStrength: typeof form.get("inviterStrength") === "string" ? form.get("inviterStrength") : "",
+    note: readMultiline(form, "note"),
+    inviterStrength: readText(form, "inviterStrength"),
   });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check your invite details." };

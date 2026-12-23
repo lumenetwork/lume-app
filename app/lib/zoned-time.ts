@@ -24,10 +24,39 @@ function wallClock(zone: string) {
   return formatter;
 }
 
-/** Every IANA zone the runtime knows, for the time zone picker. */
+/**
+ * Browsers list some zones by names IANA has since replaced, and accept both. The picker offers
+ * the current name, so a search for "Kolkata" or "Kyiv" finds them.
+ */
+const CURRENT_ZONE_NAMES: Record<string, string> = {
+  "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+  "America/Catamarca": "America/Argentina/Catamarca",
+  "America/Cordoba": "America/Argentina/Cordoba",
+  "America/Godthab": "America/Nuuk",
+  "America/Indianapolis": "America/Indiana/Indianapolis",
+  "America/Jujuy": "America/Argentina/Jujuy",
+  "America/Louisville": "America/Kentucky/Louisville",
+  "America/Mendoza": "America/Argentina/Mendoza",
+  "Asia/Calcutta": "Asia/Kolkata",
+  "Asia/Katmandu": "Asia/Kathmandu",
+  "Asia/Rangoon": "Asia/Yangon",
+  "Asia/Saigon": "Asia/Ho_Chi_Minh",
+  "Atlantic/Faeroe": "Atlantic/Faroe",
+  "Etc/UTC": "UTC",
+  "Europe/Kiev": "Europe/Kyiv",
+  "Pacific/Enderbury": "Pacific/Kanton",
+  "Pacific/Ponape": "Pacific/Pohnpei",
+  "Pacific/Truk": "Pacific/Chuuk",
+};
+
+export function currentZoneName(zone: string): string {
+  return CURRENT_ZONE_NAMES[zone] ?? zone;
+}
+
+/** Every IANA zone the runtime knows, by its current name, for choosing one. */
 export function timeZoneNames(): string[] {
   const names = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-  return names.length ? [...names, "UTC"] : ["America/Toronto", "UTC"];
+  return names.length ? [...new Set([...names.map(currentZoneName), "UTC"])] : ["America/Toronto", "UTC"];
 }
 
 export function isValidTimeZone(zone: string): boolean {
@@ -37,6 +66,14 @@ export function isValidTimeZone(zone: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether text is a time zone's name. `Intl` also takes offsets and three-letter abbreviations, but
+ * not as people mean them: its BST is Bangladesh's, and its EST has no summer time.
+ */
+export function isTimeZoneName(text: string): boolean {
+  return text === "UTC" || (!/^([a-z]{3}|[+-].*)$/i.test(text) && isValidTimeZone(text));
 }
 
 /** How many minutes `zone`'s clocks are ahead of UTC at `instant`; negative west of Greenwich. */

@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
-import postgres from "postgres";
 
-import { LOCAL_DATABASE_URL } from "../supabase/local";
-import { localSupabase, signInWithLink as signIn } from "./local-supabase";
+import { localAccounts } from "./accounts";
 
 /**
  * Sign-in, claiming, and the /claim link, recorded in `auth_events`. A requested sign-in email
@@ -13,23 +11,17 @@ import { localSupabase, signInWithLink as signIn } from "./local-supabase";
 test.describe.configure({ mode: "serial" });
 
 test.describe("sign-in, claiming and the /claim link in workerd", () => {
-  const sql = postgres(LOCAL_DATABASE_URL, { max: 1, onnotice: () => {} });
-  const admin = localSupabase();
-  const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const { sql, unique, address, addUser, signIn, cleanUp } = localAccounts();
   // An archived member, and someone Lume has never seen.
-  const email = `e2e-auth-${unique}@example.org`;
-  const strangerEmail = `e2e-stranger-${unique}@example.org`;
-  const userIds: string[] = [];
+  const email = address("auth");
+  const strangerEmail = address("stranger");
   let startedAt = new Date();
 
   test.beforeAll(async () => {
     const [{ now }] = await sql<{ now: Date }[]>`select now()`;
     startedAt = now;
-    for (const address of [email, strangerEmail]) {
-      const { data, error } = await admin.auth.admin.createUser({ email: address, email_confirm: true });
-      if (error) throw error;
-      userIds.push(data.user.id);
-    }
+    await addUser(email);
+    await addUser(strangerEmail);
     await sql`
       insert into public.user_archive (legacy_id, email, first_name, last_name, display_name, location, country_code)
       values (${`e2e-${unique}`}, ${email}, 'E2E', 'Returner', 'E2E Returner', 'Seattle', 'US')
@@ -37,11 +29,8 @@ test.describe("sign-in, claiming and the /claim link in workerd", () => {
   });
 
   test.afterAll(async () => {
-    await sql`delete from public.auth_events where email in (${email}, ${strangerEmail}) or user_id in ${sql(userIds)}`;
     await sql`delete from public.auth_events where email is null and created_at >= ${startedAt}`;
-    await sql`delete from public.user_archive where email = ${email}`;
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    await sql.end();
+    await cleanUp();
   });
 
   const eventsFor = (address: string) => sql<
@@ -49,9 +38,6 @@ test.describe("sign-in, claiming and the /claim link in workerd", () => {
   >`
     select kind, method, outcome, detail from public.auth_events where email = ${address} order by created_at, id
   `;
-
-  const signInWithLink = (request: import("@playwright/test").APIRequestContext, address: string) =>
-    signIn(admin, request, address);
 
   test("a /claim link counts the click and opens sign-in with the email filled in", async ({ page }) => {
     await page.goto(`/claim?email=${encodeURIComponent(email)}`);
@@ -99,7 +85,7 @@ test.describe("sign-in, claiming and the /claim link in workerd", () => {
   });
 
   test("an archived member's sign-in claims their record and opens the welcome steps", async ({ request }) => {
-    const res = await signInWithLink(request, email);
+    const res = await signIn(request, email);
     expect(res.status()).toBe(303);
     expect(res.headers()["location"]).toBe("/welcome/profile");
 
@@ -111,7 +97,7 @@ test.describe("sign-in, claiming and the /claim link in workerd", () => {
   });
 
   test("a sign-in Lume doesn't recognize offers another email or an application", async ({ page, request }) => {
-    const res = await signInWithLink(request, strangerEmail);
+    const res = await signIn(request, strangerEmail);
     expect(res.status()).toBe(303);
     expect(res.headers()["location"]).toBe("/unrecognized-email");
 

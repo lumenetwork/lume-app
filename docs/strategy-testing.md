@@ -24,6 +24,7 @@ We start by aiming for at least 50% unit tests, with <40% integration tests and 
 Try to avoid "testing the database" or "testing the browser" - those products have their own tests. Our tests focus on our logic and our usage of these products.
 Try to make business logic testable less by mocking and more by dependency injection. Functional (as in FP, functional programming) code is very testable.
 We use Vitest for the lower layers of the pyramid, and Playwright for browser-based e2e tests.
+`npm run test:coverage` shows which lines the Vitest layers run. It's for finding untested logic, not a target to hit; code only the e2e suite exercises shows as uncovered.
 Our suites (groups of tests, independently runnable) shall aim towards: "server", "client", and "e2e", plus any extra suites.
 Only the middleware may import `cloudflare:workers`; everything else gets handed context/arguments. The e2e suite will exercise the cloudflare-specific middleware.
 Some teams put unit tests in a dedicated suite with DB/DOM access disabled. We allow them to be mixed with integration tests.

@@ -1,8 +1,8 @@
 import { Link, redirect } from "react-router";
 
-import { servicesContext } from "~/context";
+import { ExternalLink } from "~/components/external-link";
 import { getActivityHistory } from "~/lib/activity-history.server";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/activity-history";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -12,8 +12,8 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const history = await getActivityHistory(services.db(), services.viewer!.userId);
+  const { sql, viewerId } = signedIn(context);
+  const history = await getActivityHistory(sql, viewerId);
   // Only members who claimed an archive record have a history from before the relaunch.
   if (!history) throw redirect("/dashboard");
   return history;
@@ -95,9 +95,9 @@ export default function ActivityHistory({ loaderData }: Route.ComponentProps) {
           <li key={r.id} className="py-3 text-sm">
             <p className="font-medium text-ink">
               {r.url ? (
-                <a href={r.url} className="link" target="_blank" rel="noopener noreferrer">
+                <ExternalLink href={r.url} className="link">
                   {r.title}
-                </a>
+                </ExternalLink>
               ) : (
                 r.title
               )}

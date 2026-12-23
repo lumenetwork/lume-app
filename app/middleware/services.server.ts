@@ -1,14 +1,14 @@
 import { env, waitUntil } from "cloudflare:workers";
-import { redirect, type MiddlewareFunction } from "react-router";
+import type { MiddlewareFunction } from "react-router";
 
 import { servicesContext, type Viewer, type ViewerAccess } from "~/context";
 import { authEventRecorder } from "~/lib/auth-events.server";
-import { getViewerAccess, VISITOR_ACCESS } from "~/lib/auth.server";
 import { asActor, createDb, type Db } from "~/lib/db.server";
 import { describeSendFailure, type PostmarkMessage, sendPostmarkEmail } from "~/lib/postmark.server";
 import { applySecurityHeaders, createNonce } from "~/lib/security-headers";
 import { createSupabaseClient } from "~/lib/supabase.server";
 import { type ProtectBucket, verifyTurnstileSubmission } from "~/lib/turnstile.server";
+import { getViewerAccess, VISITOR_ACCESS } from "~/lib/viewer-access.server";
 
 function optionalEnv(key: string): string | null {
   const value = (env as unknown as Record<string, string | undefined>)[key]?.trim();
@@ -62,7 +62,7 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
   }
 
   const nonce = createNonce();
-  let sql: Db | undefined;
+  let sql: ReturnType<typeof createDb> | undefined;
   let tx: Db | undefined;
   const connection = () => (sql ??= createDb(env.HYPERDRIVE.connectionString));
   const db = () => tx ?? connection();
@@ -144,40 +144,4 @@ export const servicesMiddleware: MiddlewareFunction<Response> = async (
   } finally {
     if (sql) waitUntil(sql.end());
   }
-};
-
-/** Route middleware requiring any signed-in account. */
-export const requireViewer: MiddlewareFunction<Response> = ({ context }) => {
-  if (!context.get(servicesContext).viewer) throw redirect("/sign-in");
-};
-
-/** Route middleware requiring an active claimed, invited, or approved member account. */
-export const requireActiveMember: MiddlewareFunction<Response> = async ({ context }) => {
-  const services = context.get(servicesContext);
-  if (!services.viewer) throw redirect("/sign-in");
-  const access = await services.access();
-  if (access.status === "deactivated") throw redirect("/deactivated");
-  if (access.hasUnclaimedArchive) throw redirect("/claim");
-  if (access.status === "pending") throw redirect("/pending");
-  if (access.status !== "active") throw redirect("/sign-in");
-};
-
-/** Route middleware requiring an active member who has completed onboarding. */
-export const requireOnboardedMember: MiddlewareFunction<Response> = async ({ context }) => {
-  const services = context.get(servicesContext);
-  if (!services.viewer) throw redirect("/sign-in");
-  const access = await services.access();
-  if (access.status === "deactivated") throw redirect("/deactivated");
-  if (access.hasUnclaimedArchive) throw redirect("/claim");
-  if (access.status === "pending") throw redirect("/pending");
-  if (access.status !== "active") throw redirect("/sign-in");
-  if (access.nextWelcomePath !== "/dashboard") throw redirect(access.nextWelcomePath);
-};
-
-/** Route middleware for `/admin/*`, returning 404 to non-admins so routes are not advertised. */
-export const requireAdmin: MiddlewareFunction<Response> = async ({ context }) => {
-  const services = context.get(servicesContext);
-  if (!services.viewer) throw redirect("/sign-in");
-  const { status, isAdmin } = await services.access();
-  if (status !== "active" || !isAdmin) throw new Response("Not found", { status: 404 });
 };

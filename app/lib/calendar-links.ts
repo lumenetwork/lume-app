@@ -3,7 +3,7 @@
  * invitations, and the "Add to Google Calendar" and "Add to Outlook.com" links. Each carries a link to the
  * event's page and never the meeting link, which only the page shows, and only to those allowed.
  */
-import { LOCATION_KINDS, type EventStatus } from "~/lib/events";
+import { eventEndsAt, type EventStatus, LOCATION_KINDS } from "~/lib/events";
 import { toIcsUtc, type IcsEvent } from "~/lib/ics";
 
 export type CalendarAppEvent = {
@@ -34,8 +34,6 @@ function description(event: CalendarAppEvent, origin: string, max = Infinity): s
   return `${text}${text ? "\n\n" : ""}Details, RSVP and meeting link: ${eventPage(event, origin)}`;
 }
 
-const endsAt = (event: CalendarAppEvent) => new Date(event.startsAt.getTime() + event.durationMinutes * 60_000);
-
 export function toIcsEvent(event: CalendarAppEvent, origin: string): IcsEvent {
   return {
     uid: event.id,
@@ -55,7 +53,7 @@ export function googleCalendarUrl(event: CalendarAppEvent, origin: string): stri
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: event.title,
-    dates: `${toIcsUtc(event.startsAt)}/${toIcsUtc(endsAt(event))}`,
+    dates: `${toIcsUtc(event.startsAt)}/${toIcsUtc(eventEndsAt(event))}`,
     details: description(event, origin, LINK_DESCRIPTION_MAX),
     location: eventLocation(event),
   });
@@ -72,7 +70,7 @@ export function outlookCalendarUrl(event: CalendarAppEvent, origin: string): str
     rru: "addevent",
     subject: event.title,
     startdt: event.startsAt.toISOString(),
-    enddt: endsAt(event).toISOString(),
+    enddt: eventEndsAt(event).toISOString(),
     body: description(event, origin, LINK_DESCRIPTION_MAX),
     location: eventLocation(event),
   });

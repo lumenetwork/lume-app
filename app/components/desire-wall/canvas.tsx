@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 
 import { StickyCard } from "~/components/desire-wall/sticky-card";
+import { FieldError } from "~/components/messages";
+import { useWheel } from "~/components/use-wheel";
 import {
   canManageDesire,
   clampPosition,
@@ -11,13 +13,39 @@ import {
   WALL_WIDTH,
 } from "~/lib/desire-wall";
 import type { DesireLinkRow, DesireNote } from "~/lib/desire-wall.server";
+import { type View, zoomAround } from "~/lib/pan-zoom";
 
-type View = { x: number; y: number; k: number };
-
-const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 2;
-/** How far a pointer must travel before a press on a note counts as a drag rather than a click. */
+const ZOOM = { min: 0.25, max: 2 };
+/** How far a pointer must travel before a press counts as a drag rather than a click. */
 const DRAG_THRESHOLD = 4;
+
+/**
+ * Follows a pressed pointer until it's let go, calling `onMove` with how far it has come. It ends as a
+ * click, a drop, or `cancelled` when the browser takes the pointer over, as for a gesture of its own.
+ */
+function followPointer(
+  event: React.PointerEvent<HTMLElement>,
+  onMove: (dx: number, dy: number, dragging: boolean) => void,
+  onEnd: (how: "clicked" | "dropped" | "cancelled") => void,
+) {
+  const element = event.currentTarget;
+  const from = { x: event.clientX, y: event.clientY };
+  const following = new AbortController();
+  const { signal } = following;
+  let dragging = false;
+  element.setPointerCapture(event.pointerId);
+  element.addEventListener("pointermove", (e: PointerEvent) => {
+    const [dx, dy] = [e.clientX - from.x, e.clientY - from.y];
+    dragging ||= Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD;
+    onMove(dx, dy, dragging);
+  }, { signal });
+  const end = (how: Parameters<typeof onEnd>[0]) => {
+    following.abort();
+    onEnd(how);
+  };
+  element.addEventListener("pointerup", () => end(dragging ? "dropped" : "clicked"), { signal });
+  element.addEventListener("pointercancel", () => end("cancelled"), { signal });
+}
 
 export type DesireWallCanvasProps = {
   desires: DesireNote[];
@@ -50,13 +78,13 @@ export function DesireWallCanvas({
   const container = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.5 });
   const [dragged, setDragged] = useState<Record<string, { x: number; y: number }>>({});
-  const fetcher = useFetcher();
+  const fetcher = useFetcher<{ error?: string }>();
 
   // Start centred on the middle of the wall.
   useLayoutEffect(() => {
     const el = container.current;
     if (!el) return;
-    const k = Math.max(MIN_ZOOM, Math.min(0.6, el.clientWidth / WALL_WIDTH * 1.4));
+    const k = Math.max(ZOOM.min, Math.min(0.6, el.clientWidth / WALL_WIDTH * 1.4));
     setView({ k, x: el.clientWidth / 2 - (WALL_WIDTH / 2) * k, y: el.clientHeight / 2 - (WALL_HEIGHT / 2) * k });
   }, []);
 
@@ -82,46 +110,27 @@ export function DesireWallCanvas({
     });
   }, [desires]);
 
-  const zoomAt = useCallback((factor: number, cx: number, cy: number) => {
-    setView((v) => {
-      const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.k * factor));
-      const ratio = k / v.k;
-      return { k, x: cx - (cx - v.x) * ratio, y: cy - (cy - v.y) * ratio };
-    });
-  }, []);
+  useWheel(container, (event) => {
+    const rect = container.current!.getBoundingClientRect();
+    const pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    setView((v) => zoomAround(v, event.deltaY < 0 ? 1.1 : 1 / 1.1, pointer, ZOOM));
+  });
 
-  // React's onWheel is passive, so it can't stop the page scrolling.
-  useEffect(() => {
-    const el = container.current;
-    if (!el) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const rect = el.getBoundingClientRect();
-      zoomAt(event.deltaY < 0 ? 1.1 : 1 / 1.1, event.clientX - rect.left, event.clientY - rect.top);
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomAt]);
+  /** Zooms on the middle of what's showing. */
+  const zoomBy = (factor: number) => {
+    const el = container.current!;
+    setView((v) => zoomAround(v, factor, { x: el.clientWidth / 2, y: el.clientHeight / 2 }, ZOOM));
+  };
 
   const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
-    const start = { px: event.clientX, py: event.clientY, x: view.x, y: view.y };
-    let moved = false;
-    const target = event.currentTarget;
-    target.setPointerCapture(event.pointerId);
-    const onMove = (e: PointerEvent) => {
-      const dx = e.clientX - start.px;
-      const dy = e.clientY - start.py;
-      if (Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD) moved = true;
-      setView((v) => ({ ...v, x: start.x + dx, y: start.y + dy }));
-    };
-    const onUp = () => {
-      target.removeEventListener("pointermove", onMove);
-      target.removeEventListener("pointerup", onUp);
-      if (!moved) onSelect(null);
-    };
-    target.addEventListener("pointermove", onMove);
-    target.addEventListener("pointerup", onUp);
+    followPointer(
+      event,
+      (dx, dy) => setView((v) => ({ ...v, x: view.x + dx, y: view.y + dy })),
+      (how) => {
+        if (how === "clicked") onSelect(null);
+      },
+    );
   };
 
   const startNoteDrag = (note: DesireNote, event: React.PointerEvent<HTMLDivElement>) => {
@@ -138,32 +147,22 @@ export function DesireWallCanvas({
 
     const canMove = canManageDesire(note, viewer);
     const origin = dragged[note.id] ?? { x: note.posX, y: note.posY };
-    const start = { px: event.clientX, py: event.clientY };
     let last = origin;
-    let moved = false;
-    const target = event.currentTarget;
-    target.setPointerCapture(event.pointerId);
-
-    const onMove = (e: PointerEvent) => {
-      const dx = e.clientX - start.px;
-      const dy = e.clientY - start.py;
-      if (!moved && Math.abs(dx) + Math.abs(dy) <= DRAG_THRESHOLD) return;
-      moved = true;
-      if (!canMove) return;
-      last = clampPosition(origin.x + dx / view.k, origin.y + dy / view.k);
-      setDragged((d) => ({ ...d, [note.id]: last }));
-    };
-    const onUp = () => {
-      target.removeEventListener("pointermove", onMove);
-      target.removeEventListener("pointerup", onUp);
-      if (!moved) {
-        onSelect(note.id);
-      } else if (canMove && (last.x !== note.posX || last.y !== note.posY)) {
-        fetcher.submit({ intent: "move", desireId: note.id, posX: String(last.x), posY: String(last.y) }, { method: "post" });
-      }
-    };
-    target.addEventListener("pointermove", onMove);
-    target.addEventListener("pointerup", onUp);
+    followPointer(
+      event,
+      (dx, dy, dragging) => {
+        if (!dragging || !canMove) return;
+        last = clampPosition(origin.x + dx / view.k, origin.y + dy / view.k);
+        setDragged((d) => ({ ...d, [note.id]: last }));
+      },
+      (how) => {
+        if (how === "clicked") onSelect(note.id);
+        else if (how === "cancelled") setDragged(({ [note.id]: _, ...others }) => others);
+        else if (last.x !== note.posX || last.y !== note.posY) {
+          fetcher.submit({ intent: "move", desireId: note.id, posX: String(last.x), posY: String(last.y) }, { method: "post" });
+        }
+      },
+    );
   };
 
   const positioned = desires.map((note) => {
@@ -240,10 +239,10 @@ export function DesireWallCanvas({
       </div>
 
       <div className="absolute right-3 top-3 flex flex-col gap-2">
-        <button type="button" className={zoomButton} aria-label="Zoom in" onClick={() => zoomAt(1.2, (container.current?.clientWidth ?? 0) / 2, (container.current?.clientHeight ?? 0) / 2)}>
+        <button type="button" className={zoomButton} aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
           +
         </button>
-        <button type="button" className={zoomButton} aria-label="Zoom out" onClick={() => zoomAt(1 / 1.2, (container.current?.clientWidth ?? 0) / 2, (container.current?.clientHeight ?? 0) / 2)}>
+        <button type="button" className={zoomButton} aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)}>
           −
         </button>
       </div>
@@ -257,11 +256,7 @@ export function DesireWallCanvas({
         </div>
       )}
 
-      {fetcher.data && typeof fetcher.data === "object" && "error" in fetcher.data && fetcher.data.error ? (
-        <p role="alert" className="mt-2 field-error">
-          {String(fetcher.data.error)}
-        </p>
-      ) : null}
+      <FieldError className="mt-2">{fetcher.data?.error}</FieldError>
     </div>
   );
 }

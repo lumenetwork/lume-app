@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
 import { redirect } from "react-router";
 
+import { SelfSubmittingForm } from "~/components/self-submitting-form";
 import { servicesContext } from "~/context";
-import { claimArchiveForUser, getViewerAccess } from "~/lib/auth.server";
+import { claimArchive } from "~/lib/archive-claim.server";
 import { normalizeEmail } from "~/lib/validation";
+import { getViewerAccess } from "~/lib/viewer-access.server";
 import type { Route } from "./+types/claim";
 
 /**
@@ -31,21 +32,14 @@ export async function action({ request, context }: Route.ActionArgs) {
     const viewer = services.viewer;
     const before = await services.access();
     if (before.hasUnclaimedArchive) {
-      const { claimed } = await claimArchiveForUser(services.db(), viewer);
-      await services.recordAuthEvent({
-        kind: "claim",
-        outcome: claimed ? "succeeded" : "failed",
-        email: viewer.email,
-        userId: viewer.userId,
-        detail: claimed ? null : "not_claimable",
-      });
+      const claimed = await claimArchive(services.db(), viewer, services.recordAuthEvent);
       // `/welcome` goes on to the first unfinished welcome step, or the dashboard.
       if (claimed) throw redirect("/welcome", 303);
       // Someone else claimed the record meanwhile. Were it somehow still unclaimed, its path
       // would lead back here, so stop instead.
       const after = await getViewerAccess(services.db(), viewer);
       if (after.hasUnclaimedArchive) {
-        throw new Response("We couldn't restore your earlier membership. Please contact us.", { status: 409 });
+        throw new Response(null, { status: 409, statusText: "We couldn't restore your earlier membership. Please contact us." });
       }
       throw redirect(after.nextWelcomePath, 303);
     }
@@ -61,23 +55,9 @@ export function meta() {
 }
 
 export default function Claim({ loaderData }: Route.ComponentProps) {
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    form.current?.submit();
-  }, []);
-
   return (
-    <main className="container-narrow py-24 text-center">
-      <p className="text-heading-3 font-medium text-brand-dark">Welcome back to Lume…</p>
-      {/* A plain form, not React Router's, so the POST is a full page load. */}
-      <form ref={form} method="post" action="/claim" className="mt-6">
-        {loaderData.email ? <input type="hidden" name="email" value={loaderData.email} /> : null}
-        <noscript>
-          <button type="submit" className="btn">
-            Continue
-          </button>
-        </noscript>
-      </form>
-    </main>
+    <SelfSubmittingForm action="/claim" fields={{ email: loaderData.email }}>
+      Welcome back to Lume…
+    </SelfSubmittingForm>
   );
 }

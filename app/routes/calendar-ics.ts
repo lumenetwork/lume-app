@@ -3,6 +3,7 @@ import { toIcsEvent } from "~/lib/calendar-links";
 import { parseFeedToken } from "~/lib/events";
 import { findFeedOwner, listFeedEvents } from "~/lib/events.server";
 import { buildIcsCalendar } from "~/lib/ics";
+import { notFound } from "~/lib/not-found";
 import type { Route } from "./+types/calendar-ics";
 
 /**
@@ -15,12 +16,12 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const mine = Boolean(params.file);
   const token = parseFeedToken(mine ? params.file : url.searchParams.get("token"));
-  if (!token) return new Response("Not found", { status: 404 });
+  if (!token) return notFound();
 
   const services = context.get(servicesContext);
   const sql = services.db();
   const profileId = await findFeedOwner(sql, token);
-  if (!profileId) return new Response("Not found", { status: 404 });
+  if (!profileId) return notFound();
 
   const events = await listFeedEvents(sql, { profileId, mine });
   const body = buildIcsCalendar(

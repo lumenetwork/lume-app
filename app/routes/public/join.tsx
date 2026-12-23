@@ -1,15 +1,10 @@
 import { data, Link, redirect } from "react-router";
 
+import { AccountBox, AccountPage } from "~/components/account-page";
 import { SignInForm } from "~/components/sign-in-form";
 import { servicesContext } from "~/context";
-import { resolvePostSignIn } from "~/lib/auth.server";
-import {
-  clearInviteCookie,
-  getValidInviteByCode,
-  readInviteCookie,
-  serializeInviteCookie,
-} from "~/lib/invites.server";
-import { signInFormAction } from "~/lib/sign-in.server";
+import { getValidInviteByCode, readInviteCookie, serializeInviteCookie } from "~/lib/invites.server";
+import { completeSignIn, signInFormAction } from "~/lib/sign-in.server";
 import type { Route } from "./+types/join";
 
 export function meta({}: Route.MetaArgs) {
@@ -23,25 +18,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const cookieCode = readInviteCookie(request);
   const code = queryCode ?? cookieCode;
 
-  let invite = null;
-  if (code) {
-    try {
-      invite = await getValidInviteByCode(services.db(), code);
-    } catch {
-      invite = null;
-    }
-  }
+  const invite = code ? await getValidInviteByCode(services.db(), code) : null;
 
   if (services.viewer) {
     if (invite) {
-      const nextPath = await resolvePostSignIn(
-        services.db(),
-        { id: services.viewer.userId, email: services.viewer.email },
-        { inviteCode: invite.code },
-      );
-      throw redirect(nextPath, {
-        headers: { "Set-Cookie": clearInviteCookie(request.url) },
-      });
+      const user = { id: services.viewer.userId, email: services.viewer.email };
+      return completeSignIn(request, services, user, invite.code);
     }
     const access = await services.access();
     throw redirect(access.nextWelcomePath);
@@ -63,22 +45,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   );
 }
 
-// The invite cookie the loader set travels with the sign-in, by link or by code.
+// The invite travels with the sign-in, by link or by code: from this page's address, or the cookie the loader set.
 export async function action({ request, context }: Route.ActionArgs) {
   return signInFormAction(request, context.get(servicesContext));
 }
 
 export default function JoinByInvite({ loaderData, actionData }: Route.ComponentProps) {
-  const actionError = actionData && "error" in actionData ? actionData.error : null;
-  const sentTo = actionData && "sentTo" in actionData ? actionData.sentTo : null;
-  const sendId = actionData && "sendId" in actionData ? actionData.sendId : null;
-
   if (!loaderData.invite) {
     return (
-      <div className="container-narrow py-12">
-        <h1 className="text-heading-1 font-medium text-brand-dark">
-          {loaderData.hadInvalidCode ? "This invitation isn't active" : "Join by invitation"}
-        </h1>
+      <AccountPage title={loaderData.hadInvalidCode ? "This invitation isn't active" : "Join by invitation"}>
         <p className="mt-3 text-ink">
           {loaderData.hadInvalidCode
             ? "That invite link may have expired, been revoked, or already been used."
@@ -92,15 +67,12 @@ export default function JoinByInvite({ loaderData, actionData }: Route.Component
             Sign in
           </Link>
         </div>
-      </div>
+      </AccountPage>
     );
   }
 
   return (
-    <div className="container-narrow py-12">
-      <h1 className="text-heading-1 font-medium text-brand-dark">
-        You’re invited to Lume Network
-      </h1>
+    <AccountPage title="You’re invited to Lume Network">
       <p className="mt-3 text-ink">
         <strong>{loaderData.invite.inviterName}</strong> invited you to join Lume Network.
       </p>
@@ -110,16 +82,14 @@ export default function JoinByInvite({ loaderData, actionData }: Route.Component
         </blockquote>
       )}
 
-      <div className="mt-8 rounded-md border border-[#e3e3e3] bg-white p-6">
+      <AccountBox className="mt-8">
         <SignInForm
           googleEnabled={loaderData.googleEnabled}
           turnstileSiteKey={loaderData.turnstileSiteKey}
-          error={actionError}
-          sentTo={sentTo}
-          sendId={sendId}
+          answer={actionData}
           submitLabel="Accept invite & send sign-in link"
         />
-      </div>
-    </div>
+      </AccountBox>
+    </AccountPage>
   );
 }

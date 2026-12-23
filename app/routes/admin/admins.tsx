@@ -1,9 +1,11 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
-import { servicesContext } from "~/context";
+import { Labelled } from "~/components/form-fields";
+import { FieldError, StatusMessage } from "~/components/messages";
+import { pick } from "~/lib/pick";
 import { parseAdminRoleForm, REMOVAL_REASON_MAX } from "~/lib/roles";
 import { listActiveMembersAdminStatus, listRecentRoleChanges, setAdminRole } from "~/lib/roles.server";
-import { requireAdmin } from "~/middleware/services.server";
+import { requireAdmin, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/admins";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];
@@ -13,23 +15,21 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const sql = services.db();
+  const { sql, viewerId } = signedIn(context);
   const [members, roleChanges] = await Promise.all([
     listActiveMembersAdminStatus(sql),
     listRecentRoleChanges(sql),
   ]);
-  return { members, roleChanges, viewerId: services.viewer!.userId };
+  return { members, roleChanges, viewerId };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
+  const { sql, viewerId } = signedIn(context);
   const parsed = parseAdminRoleForm(await request.formData());
   if (!parsed.ok) return data({ error: parsed.error }, { status: 400 });
 
   const { profileId, admin, reason } = parsed.value;
-  const result = await setAdminRole(services.db(), { profileId, admin, by: viewerId, reason });
+  const result = await setAdminRole(sql, { profileId, admin, by: viewerId, reason });
   if (!result.ok) return data({ error: result.problem }, { status: 409 });
 
   // Without Admin, this page would 404.
@@ -42,8 +42,8 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
   const busy = useNavigation().state === "submitting";
   const admins = members.filter((m) => m.isAdmin);
   const others = members.filter((m) => !m.isAdmin);
-  const status = actionData && "status" in actionData ? actionData.status : null;
-  const error = actionData && "error" in actionData ? actionData.error : null;
+  const status = pick(actionData, "status");
+  const error = pick(actionData, "error");
 
   return (
     <div className="space-y-8">
@@ -52,16 +52,8 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
         <p className="mt-2 text-sm text-ink">
           Admins can review applications and grant or remove Admin. Lume always keeps at least one.
         </p>
-        {status && (
-          <p role="status" className="mt-4 border border-accent/40 p-4 text-sm text-ink">
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="mt-4 field-error">
-            {error}
-          </p>
-        )}
+        <StatusMessage className="mt-4 border border-accent/40 p-4 text-sm text-ink">{status}</StatusMessage>
+        <FieldError className="mt-4">{error}</FieldError>
 
         <ul className="mt-4 divide-y divide-border-subtle">
           {admins.map((m) => (
@@ -77,18 +69,17 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
                 <Form method="post" className="flex flex-wrap items-end gap-3">
                   <input type="hidden" name="intent" value="remove_admin" />
                   <input type="hidden" name="profileId" value={m.id} />
-                  <div>
-                    <label htmlFor={`reason-${m.id}`} className="field-label">
-                      Reason for removing
-                    </label>
-                    <input
-                      id={`reason-${m.id}`}
-                      name="reason"
-                      required
-                      maxLength={REMOVAL_REASON_MAX}
-                      className="field py-1.5 text-[14px]"
-                    />
-                  </div>
+                  <Labelled label="Reason for removing">
+                    {(control) => (
+                      <input
+                        {...control}
+                        name="reason"
+                        required
+                        maxLength={REMOVAL_REASON_MAX}
+                        className="field py-1.5 text-[14px]"
+                      />
+                    )}
+                  </Labelled>
                   <button type="submit" disabled={busy} className="btn btn-secondary btn-sm">
                     {m.id === viewerId ? "Step down as Admin" : "Remove Admin"}
                   </button>
@@ -103,19 +94,18 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
         {others.length > 0 ? (
           <Form method="post" className="mt-6 flex flex-wrap items-end gap-3">
             <input type="hidden" name="intent" value="grant_admin" />
-            <div>
-              <label htmlFor="grant-admin" className="field-label">
-                Make an active member an Admin
-              </label>
-              <select id="grant-admin" name="profileId" required className="field py-1.5 text-[14px]">
-                <option value="">Choose a member</option>
-                {others.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.displayName === m.email ? m.email : `${m.displayName} (${m.email})`}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Labelled label="Make an active member an Admin">
+              {(control) => (
+                <select {...control} name="profileId" required className="field py-1.5 text-[14px]">
+                  <option value="">Choose a member</option>
+                  {others.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.displayName === m.email ? m.email : `${m.displayName} (${m.email})`}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Labelled>
             <button type="submit" disabled={busy} className="btn btn-sm">
               Make Admin
             </button>

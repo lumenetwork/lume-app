@@ -3,7 +3,8 @@
  * form, who may see a meeting link, when a change warrants an email, and live-feed tokens.
  */
 import { parseDesireIdList } from "~/lib/desire-wall";
-import { instantToZoned, isValidTimeZone, zonedToInstant } from "~/lib/zoned-time";
+import { isChecked, readMultiline, readText } from "~/lib/form-fields";
+import { currentZoneName, instantToZoned, isValidTimeZone, zonedToInstant } from "~/lib/zoned-time";
 
 export const EVENT_CATEGORIES = [
   { value: "salon", label: "Salon" },
@@ -27,6 +28,10 @@ export type EventStatus = "scheduled" | "cancelled";
 export function categoryLabel(value: string): string {
   return EVENT_CATEGORIES.find((c) => c.value === value)?.label ?? value;
 }
+
+export const EVENT_TITLE_MAX = 160;
+export const EVENT_DESCRIPTION_MAX = 8000;
+export const EVENT_VENUE_MAX = 500;
 
 export type EventInput = {
   title: string;
@@ -75,27 +80,26 @@ function parseUrl(value: string): string | null | "invalid" {
 }
 
 export function parseEventForm(form: FormData): EventFormResult {
-  const str = (key: string) => String(form.get(key) ?? "").trim();
   const fields: EventFormFields = {
-    title: str("title").replace(/\s+/g, " "),
-    description: String(form.get("description") ?? "").replace(/\r\n/g, "\n").trim(),
-    category: str("category"),
-    date: str("date"),
-    time: str("time"),
-    timezone: str("timezone"),
-    durationMinutes: str("durationMinutes"),
-    locationKind: str("locationKind"),
-    meetingUrl: str("meetingUrl"),
-    venueText: str("venueText"),
-    isExternalCrosspost: form.get("isExternalCrosspost") === "on" || form.get("isExternalCrosspost") === "true",
-    externalUrl: str("externalUrl"),
-    originDesireIds: str("originDesireIds"),
+    title: readText(form, "title").replace(/\s+/g, " "),
+    description: readMultiline(form, "description"),
+    category: readText(form, "category"),
+    date: readText(form, "date"),
+    time: readText(form, "time"),
+    timezone: readText(form, "timezone"),
+    durationMinutes: readText(form, "durationMinutes"),
+    locationKind: readText(form, "locationKind"),
+    meetingUrl: readText(form, "meetingUrl"),
+    venueText: readText(form, "venueText"),
+    isExternalCrosspost: isChecked(form, "isExternalCrosspost"),
+    externalUrl: readText(form, "externalUrl"),
+    originDesireIds: readText(form, "originDesireIds"),
   };
   const errors: Partial<Record<keyof EventFormFields, string>> = {};
 
   if (!fields.title) errors.title = "Give the event a title.";
-  else if (fields.title.length > 160) errors.title = "Keep the title under 160 characters.";
-  if (fields.description.length > 8000) errors.description = "Keep the description under 8,000 characters.";
+  else if (fields.title.length > EVENT_TITLE_MAX) errors.title = `Keep the title under ${EVENT_TITLE_MAX} characters.`;
+  if (fields.description.length > EVENT_DESCRIPTION_MAX) errors.description = `Keep the description under ${EVENT_DESCRIPTION_MAX.toLocaleString("en-US")} characters.`;
 
   const category = EVENT_CATEGORIES.find((c) => c.value === fields.category)?.value;
   if (!category) errors.category = "Choose a category.";
@@ -125,7 +129,7 @@ export function parseEventForm(form: FormData): EventFormResult {
   if (meetingUrl === "invalid") errors.meetingUrl = "Enter a full meeting link starting with https://.";
   const externalUrl = parseUrl(fields.externalUrl);
   if (externalUrl === "invalid") errors.externalUrl = "Enter a full link starting with https://.";
-  if (fields.venueText.length > 500) errors.venueText = "Keep the venue under 500 characters.";
+  if (fields.venueText.length > EVENT_VENUE_MAX) errors.venueText = `Keep the venue under ${EVENT_VENUE_MAX} characters.`;
   if (locationKind && locationKind !== "online" && !fields.venueText) errors.venueText = "Say where people should go.";
 
   if (Object.keys(errors).length || !startsAt || !category || !locationKind) return { ok: false, errors, fields };
@@ -171,7 +175,7 @@ export function eventToFormFields(event: {
     category: event.category,
     date,
     time,
-    timezone: event.timezone,
+    timezone: currentZoneName(event.timezone),
     durationMinutes: String(event.durationMinutes),
     locationKind: event.locationKind,
     meetingUrl: event.meetingUrl ?? "",

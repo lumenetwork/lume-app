@@ -1,27 +1,9 @@
-import postgres from "postgres";
-import { afterAll, describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
-import { canReachLocalDb, LOCAL_DATABASE_URL } from "../local";
-
-const dbUrl = process.env.DATABASE_URL ?? LOCAL_DATABASE_URL;
-const requireDb = Boolean(process.env.CI || process.env.REQUIRE_DB);
-const reachable = requireDb ? true : await canReachLocalDb(dbUrl);
-const describeDb = reachable ? describe : describe.skip;
+import { connectTestDb, describeDb } from "../../app/lib/test-db";
 
 describeDb("row-level security backstop", () => {
-  const sql = postgres(dbUrl, { max: 1, fetch_types: false, onnotice: () => {} });
-
-  afterAll(() => sql.end());
-
-  async function inRolledBackTransaction(work: (tx: postgres.TransactionSql) => Promise<void>) {
-    const rollback = new Error("rollback");
-    await expect(
-      sql.begin(async (tx) => {
-        await work(tx);
-        throw rollback;
-      }),
-    ).rejects.toBe(rollback);
-  }
+  const { sql, inRolledBackTransaction } = connectTestDb();
 
   test("every public table has RLS enabled and no policies", async () => {
     const tables = await sql<{ tablename: string; rowsecurity: boolean }[]>`
@@ -227,7 +209,7 @@ describeDb("row-level security backstop", () => {
       for (const role of ["anon", "authenticated"]) {
         for (const { tablename } of tables) {
           const rows = await tx
-            .savepoint(async (sp) => {
+            .begin(async (sp) => {
               await sp.unsafe(`set local role ${role}`);
               return sp.unsafe(`select 1 from public.${tablename}`);
             })

@@ -5,6 +5,8 @@ import {
   type EventInput,
   type EventStatus,
 } from "~/lib/events";
+import { memberName } from "~/lib/member-name.server";
+import { isUuid } from "~/lib/uuid";
 
 /** An event as calendar views list it. Never carries the meeting link. */
 export type CalendarEvent = {
@@ -26,7 +28,20 @@ export type CalendarEvent = {
 };
 
 type CalendarRow = Omit<CalendarEvent, "startsAt"> & { startsAt: Date };
-const toCalendarEvent = (row: CalendarRow): CalendarEvent => ({ ...row, startsAt: new Date(row.startsAt).toISOString() });
+const toCalendarEvent = (row: CalendarRow): CalendarEvent => ({ ...row, startsAt: row.startsAt.toISOString() });
+
+/** Whether a member hosts or co-hosts event `e`, in SQL. */
+const hosts = (sql: Db, profileId: string) => sql`(
+  e.host_id is not distinct from ${profileId}::uuid
+  or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${profileId})
+)`;
+
+/** Whether a member has RSVP'd to event `e`, in SQL. */
+const isGoing = (sql: Db, profileId: string) =>
+  sql`exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${profileId})`;
+
+/** Whether event `e` is on a member's own schedule, in SQL: they host it or are going. */
+const onSchedule = (sql: Db, profileId: string) => sql`(${hosts(sql, profileId)} or ${isGoing(sql, profileId)})`;
 
 /**
  * Events overlapping `[from, to)`, or upcoming from `from` when `to` is null (List view), for the
@@ -47,22 +62,20 @@ export async function listCalendarEvents(
            e.is_external_crosspost as "isExternalCrosspost",
            e.status,
            e.host_id as "hostId",
-           coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as "hostName",
-           (select count(*)::int from public.event_rsvps r where r.event_id = e.id) as "rsvpCount",
-           exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${viewerId}) as "viewerRsvp",
-           (e.host_id is not distinct from ${viewerId}::uuid
-             or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${viewerId})) as "viewerHosts"
+           ${memberName(sql)} as "hostName",
+           (
+             select count(*)::int from public.event_rsvps r
+             join public.profiles goer on goer.id = r.profile_id and goer.status = 'active'
+             where r.event_id = e.id
+           ) as "rsvpCount",
+           ${isGoing(sql, viewerId)} as "viewerRsvp",
+           ${hosts(sql, viewerId)} as "viewerHosts"
     from public.events e
     -- A left join keeps events whose host's account was deleted.
     left join public.profiles p on p.id = e.host_id
     where e.starts_at + make_interval(mins => e.duration_minutes) > ${options.from}
       and (${options.to}::timestamptz is null or e.starts_at < ${options.to}::timestamptz)
-      and (
-        not ${options.mine}::boolean
-        or e.host_id = ${viewerId}
-        or exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${viewerId})
-        or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${viewerId})
-      )
+      and ${options.mine ? onSchedule(sql, viewerId) : sql`true`}
     order by e.starts_at, e.title
     limit ${options.limit ?? 500}
   `;
@@ -92,6 +105,7 @@ export type EventRecord = {
 };
 
 export async function getEventRecord(sql: Db, eventId: string): Promise<(EventRecord & { cohostIds: string[] }) | null> {
+  if (!isUuid(eventId)) return null;
   const [row] = await sql<(EventRecord & { cohostIds: string[] })[]>`
     select e.id, e.title, e.description, e.category,
            e.starts_at as "startsAt",
@@ -112,8 +126,7 @@ export async function getEventRecord(sql: Db, eventId: string): Promise<(EventRe
     from public.events e
     where e.id = ${eventId}
   `;
-  if (!row) return null;
-  return { ...row, startsAt: new Date(row.startsAt), createdAt: new Date(row.createdAt), updatedAt: new Date(row.updatedAt) };
+  return row ?? null;
 }
 
 export type EventPerson = { id: string; name: string };
@@ -127,14 +140,14 @@ export async function getEventForViewer(sql: Db, eventId: string, viewer: { id: 
   if (!record) return null;
 
   const people = await sql<(EventPerson & { role: "host" | "cohost" | "rsvp" })[]>`
-    select p.id, coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as name, 'host' as role
+    select p.id, ${memberName(sql)} as name, 'host' as role
     from public.profiles p where p.id = ${record.hostId}
     union all
-    select p.id, coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as name, 'cohost' as role
+    select p.id, ${memberName(sql)} as name, 'cohost' as role
     from public.event_cohosts c join public.profiles p on p.id = c.profile_id
     where c.event_id = ${eventId}
     union all
-    select p.id, coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as name, 'rsvp' as role
+    select p.id, ${memberName(sql)} as name, 'rsvp' as role
     from public.event_rsvps r join public.profiles p on p.id = r.profile_id and p.status = 'active'
     where r.event_id = ${eventId}
   `;
@@ -214,10 +227,10 @@ export async function eventHostNames(sql: Db, event: { hostId: string | null; co
   const ids = [event.hostId, ...event.cohostIds].filter((id): id is string => Boolean(id));
   if (!ids.length) return [];
   const rows = await sql<{ name: string }[]>`
-    select coalesce(nullif(display_name, ''), nullif(btrim(first_name || ' ' || last_name), ''), 'Lume member') as name
-    from public.profiles
-    where id = any(${ids}::uuid[])
-    order by array_position(${ids}::uuid[], id)
+    select ${memberName(sql)} as name
+    from public.profiles p
+    where p.id = any(${ids}::uuid[])
+    order by array_position(${ids}::uuid[], p.id)
   `;
   return rows.map((r) => r.name);
 }
@@ -293,7 +306,7 @@ export type FeedEvent = {
  * Never selects the meeting link; the feed links to each event's page instead.
  */
 export async function listFeedEvents(sql: Db, options: { profileId: string; mine: boolean }): Promise<FeedEvent[]> {
-  const rows = await sql<FeedEvent[]>`
+  return sql<FeedEvent[]>`
     select e.id, e.title, e.description,
            e.starts_at as "startsAt",
            e.duration_minutes as "durationMinutes",
@@ -302,14 +315,8 @@ export async function listFeedEvents(sql: Db, options: { profileId: string; mine
            e.status,
            e.updated_at as "updatedAt"
     from public.events e
-    where (${options.mine}::boolean and (
-        e.host_id = ${options.profileId}
-        or exists(select 1 from public.event_rsvps r where r.event_id = e.id and r.profile_id = ${options.profileId})
-        or exists(select 1 from public.event_cohosts c where c.event_id = e.id and c.profile_id = ${options.profileId})
-      ))
-      or (not ${options.mine}::boolean and e.starts_at > now() - interval '1 year')
+    where ${options.mine ? onSchedule(sql, options.profileId) : sql`e.starts_at > now() - interval '1 year'`}
     order by e.starts_at desc
     limit 1000
   `;
-  return rows.map((r) => ({ ...r, startsAt: new Date(r.startsAt), updatedAt: new Date(r.updatedAt) }));
 }

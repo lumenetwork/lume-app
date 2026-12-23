@@ -1,16 +1,17 @@
 import { useId, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
+import { AccountBox, AccountPage } from "~/components/account-page";
 import { EmailCodeStep } from "~/components/email-code-step";
+import { type ControlProps, CountryOptions } from "~/components/form-fields";
+import { SiteFieldError, SiteFormError } from "~/components/messages";
 import { TurnstileWidget } from "~/components/turnstile-widget";
-import { countries } from "~/content/countries";
 import { servicesContext, type RequestServices } from "~/context";
-import {
-  getUnclaimedArchiveByEmail,
-  resolvePostSignIn,
-  startSignInOrOtp,
-} from "~/lib/auth.server";
+import { emailHasUnclaimedArchive } from "~/lib/archive-claim.server";
 import { parseColdApplicationForm } from "~/lib/onboarding";
+import { pick } from "~/lib/pick";
+import { checkSignInCode, completeSignIn, sendSignInEmail } from "~/lib/sign-in.server";
+import { saveSignUpDraft } from "~/lib/sign-up-drafts.server";
 import { normalizeEmail } from "~/lib/validation";
 import type { Route } from "./+types/sign-up";
 
@@ -41,25 +42,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "apply");
 
-  if (intent === "verify_otp") {
-    const outcome = await startSignInOrOtp(request, form, services.supabase, services.recordAuthEvent);
-    if ("verifiedUser" in outcome) {
-      const nextPath = await resolvePostSignIn(services.db(), outcome.verifiedUser, {
-        record: services.recordAuthEvent,
-        notifyAdminOnApplication: async (name, email) => {
-          await services.sendEmail({
-            to: services.settings.contactEmail,
-            subject: `New Lume membership application: ${name}`,
-            textBody: `${name} (${email}) submitted a membership application and is waiting for admin review.`,
-            stream: "outbound",
-            tag: "application-received",
-          });
-        },
-      });
-      throw redirect(nextPath);
-    }
-    return outcome;
-  }
+  // The code confirms an application, so it leaves an invite the visitor also holds alone. The link in
+  // the same email carries the invite and accepts it instead.
+  if (intent === "verify_otp") return checkSignInCode(request, services, form, null);
 
   const turnstile = await services.verifyTurnstile(form.get("cf-turnstile-response"), "auth");
 
@@ -68,7 +53,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const email = normalizeEmail(form.get("email"));
     if (!email) return data({ error: "Enter a valid email address.", sentTo: null }, { status: 400 });
     if (!turnstile.ok) return data({ error: turnstile.error, sentTo: email }, { status: turnstile.status });
-    const recognized = Boolean(await getUnclaimedArchiveByEmail(services.db(), email));
+    const recognized = await emailHasUnclaimedArchive(services.db(), email);
     return sendCode(request, services, email, recognized);
   }
   if (intent !== "apply") throw new Response("Unknown intent", { status: 400 });
@@ -82,46 +67,14 @@ export async function action({ request, context }: Route.ActionArgs) {
     return data({ errors: parsed.errors, fields: parsed.fields }, { status: 400 });
   }
 
-  const { firstName, lastName, email, location, countryCode, introduction, referralNote } =
-    parsed.value;
+  const { email } = parsed.value;
 
   // Saved for a returning member too: their welcome steps open with what they wrote here.
-  await services.db()`
-    insert into public.application_drafts (
-      email, first_name, last_name, location, country_code, introduction, referral_note
-    )
-    values (
-      ${email}, ${firstName}, ${lastName}, ${location}, ${countryCode}, ${introduction}, ${referralNote}
-    )
-    on conflict (email) do update
-    set first_name = excluded.first_name,
-        last_name = excluded.last_name,
-        location = excluded.location,
-        country_code = excluded.country_code,
-        introduction = excluded.introduction,
-        referral_note = excluded.referral_note,
-        expires_at = now() + interval '7 days'
-  `;
+  await saveSignUpDraft(services.db(), parsed.value);
 
-  const recognized = Boolean(await getUnclaimedArchiveByEmail(services.db(), email));
+  const recognized = await emailHasUnclaimedArchive(services.db(), email);
   if (!recognized && services.viewer && services.viewer.email?.toLowerCase() === email) {
-    const nextPath = await resolvePostSignIn(
-      services.db(),
-      { id: services.viewer.userId, email },
-      {
-        record: services.recordAuthEvent,
-        notifyAdminOnApplication: async (name, applicantEmail) => {
-          await services.sendEmail({
-            to: services.settings.contactEmail,
-            subject: `New Lume membership application: ${name}`,
-            textBody: `${name} (${applicantEmail}) submitted a membership application and is waiting for admin review.`,
-            stream: "outbound",
-            tag: "application-received",
-          });
-        },
-      },
-    );
-    throw redirect(nextPath);
+    return completeSignIn(request, services, { id: services.viewer.userId, email }, null);
   }
 
   return sendCode(request, services, email, recognized);
@@ -132,39 +85,50 @@ export async function action({ request, context }: Route.ActionArgs) {
  * (`recognized`), signs the returning member in.
  */
 async function sendCode(request: Request, services: RequestServices, email: string, recognized: boolean) {
-  const recognizedArchiveEmail = recognized ? email : null;
-  const otpForm = new FormData();
-  otpForm.set("intent", "email");
-  otpForm.set("email", email);
-  const sent = await startSignInOrOtp(request, otpForm, services.supabase, services.recordAuthEvent);
-  if ("verifiedUser" in sent) throw new Error("Sending a sign-in email can't verify a user.");
+  const sent = await sendSignInEmail(request, services, email);
   if (!("sendId" in sent.data)) return sent;
-  return data({ sentTo: email, sendId: sent.data.sendId, recognizedArchiveEmail });
+  return data({ sentTo: email, sendId: sent.data.sendId, recognizedArchiveEmail: recognized ? email : null });
 }
 
-function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
+/** A field under its label, with what's wrong shown below. `children` draws the control with the props that tie it to both. */
+function Field({
+  label,
+  required = true,
+  error,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  error?: string;
+  children: (control: ControlProps & { required: boolean }) => React.ReactNode;
+}) {
+  const id = useId();
+  const errorId = `${id}-error`;
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-[15px] font-bold text-muted">
-      {children} <span className="text-red-600">*</span>
-    </label>
+    <div>
+      <label htmlFor={id} className="mb-1 block text-[15px] font-bold text-muted">
+        {label}
+        {required && <span className="text-red-600"> *</span>}
+      </label>
+      {children({ id, required, "aria-invalid": error ? true : undefined, "aria-describedby": error && errorId })}
+      <SiteFieldError id={errorId}>{error}</SiteFieldError>
+    </div>
   );
 }
 
 export default function SignUp({ loaderData, actionData }: Route.ComponentProps) {
-  const id = useId();
   const busy = useNavigation().state !== "idle";
 
-  const sentTo = actionData && "sentTo" in actionData ? actionData.sentTo : null;
-  const recognizedArchiveEmail =
-    actionData && "recognizedArchiveEmail" in actionData ? actionData.recognizedArchiveEmail : null;
-  const formError = actionData && "formError" in actionData ? actionData.formError : null;
-  const otpError = actionData && "error" in actionData ? actionData.error : null;
-  const errors = actionData && "errors" in actionData ? actionData.errors : undefined;
-  const fields = actionData && "fields" in actionData ? actionData.fields : undefined;
+  const sentTo = pick(actionData, "sentTo");
+  const recognizedArchiveEmail = pick(actionData, "recognizedArchiveEmail");
+  const formError = pick(actionData, "formError");
+  const otpError = pick(actionData, "error");
+  const errors = pick(actionData, "errors");
+  const fields = pick(actionData, "fields");
 
   // The code step stays up, with its heading, through a wrong code or a failed resend, which
   // return no `sendId`; each email sent shows it again.
-  const sendId = actionData && "sendId" in actionData ? actionData.sendId : null;
+  const sendId = pick(actionData, "sendId");
   const [codeStep, setCodeStep] = useState(
     sentTo ? { sendId, sentTo, recognized: Boolean(recognizedArchiveEmail) } : null,
   );
@@ -174,18 +138,11 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
 
   if (codeStep) {
     return (
-      <div className="container-narrow py-12">
-        <h1 className="text-heading-1 font-medium text-brand-dark">
-          {codeStep.recognized ? "We recognize your email" : "Confirm your email to finish applying"}
-        </h1>
+      <AccountPage title={codeStep.recognized ? "We recognize your email" : "Confirm your email to finish applying"}>
 
-        {otpError && (
-          <p role="alert" className="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-            {otpError}
-          </p>
-        )}
+        <SiteFormError className="mt-4">{otpError}</SiteFormError>
 
-        <div className="mt-6 rounded-md border border-[#e3e3e3] bg-white p-6">
+        <AccountBox className="mt-6">
           <EmailCodeStep
             sentTo={codeStep.sentTo}
             sendId={codeStep.sendId}
@@ -199,8 +156,8 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
                 : `We sent a verification link and 6-digit code to ${codeStep.sentTo}. Once you confirm your email, your application enters the admin review queue.`}
             </p>
           </EmailCodeStep>
-        </div>
-      </div>
+        </AccountBox>
+      </AccountPage>
     );
   }
 
@@ -212,112 +169,96 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
         you used then and we&rsquo;ll bring back your account&mdash;no application needed.
       </p>
 
-      {(formError || otpError) && (
-        <p role="alert" className="mb-6 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {formError ?? otpError}
-        </p>
-      )}
+      <SiteFormError className="mb-6">{formError ?? otpError}</SiteFormError>
 
       <Form method="post" className="space-y-6">
         <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <Label htmlFor={`${id}-first`}>First Name</Label>
-            <input
-              id={`${id}-first`}
-              name="firstName"
-              autoComplete="given-name"
-              required
-              defaultValue={fields?.firstName}
-              className="field"
-            />
-            {errors?.firstName && <p className="mt-1 text-sm text-red-700">{errors.firstName}</p>}
-          </div>
-          <div>
-            <Label htmlFor={`${id}-last`}>Last Name</Label>
-            <input
-              id={`${id}-last`}
-              name="lastName"
-              autoComplete="family-name"
-              required
-              defaultValue={fields?.lastName}
-              className="field"
-            />
-            {errors?.lastName && <p className="mt-1 text-sm text-red-700">{errors.lastName}</p>}
-          </div>
+          <Field label="First Name" error={errors?.firstName}>
+            {(control) => (
+              <input
+                {...control}
+                name="firstName"
+                autoComplete="given-name"
+                defaultValue={fields?.firstName}
+                className="field"
+              />
+            )}
+          </Field>
+          <Field label="Last Name" error={errors?.lastName}>
+            {(control) => (
+              <input
+                {...control}
+                name="lastName"
+                autoComplete="family-name"
+                defaultValue={fields?.lastName}
+                className="field"
+              />
+            )}
+          </Field>
         </div>
 
-        <div>
-          <Label htmlFor={`${id}-email`}>Email</Label>
-          <input
-            id={`${id}-email`}
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            defaultValue={fields?.email ?? loaderData.prefillEmail}
-            className="field"
-          />
-          {errors?.email && <p className="mt-1 text-sm text-red-700">{errors.email}</p>}
-        </div>
+        <Field label="Email" error={errors?.email}>
+          {(control) => (
+            <input
+              {...control}
+              name="email"
+              type="email"
+              autoComplete="email"
+              defaultValue={fields?.email ?? loaderData.prefillEmail}
+              className="field"
+            />
+          )}
+        </Field>
 
         <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <Label htmlFor={`${id}-location`}>City or Region</Label>
+          <Field label="City or Region" error={errors?.location}>
+            {(control) => (
+              <input
+                {...control}
+                name="location"
+                placeholder="e.g., Seattle, WA"
+                defaultValue={fields?.location}
+                className="field"
+              />
+            )}
+          </Field>
+          <Field label="Country" error={errors?.countryCode}>
+            {(control) => (
+              <select
+                {...control}
+                name="countryCode"
+                autoComplete="country"
+                defaultValue={fields?.countryCode ?? "US"}
+                className="field w-full py-1.5 text-[14px]"
+              >
+                <CountryOptions />
+              </select>
+            )}
+          </Field>
+        </div>
+
+        <Field label="Introduction" error={errors?.introduction}>
+          {(control) => (
+            <textarea
+              {...control}
+              name="introduction"
+              defaultValue={fields?.introduction}
+              placeholder="Tell us about your interest in adult development, what you're curious about, and something that might make us smile..."
+              className="field h-32"
+            />
+          )}
+        </Field>
+
+        <Field label="How did you hear about Lume? (optional)" required={false} error={errors?.referralNote}>
+          {(control) => (
             <input
-              id={`${id}-location`}
-              name="location"
-              required
-              placeholder="e.g., Seattle, WA"
-              defaultValue={fields?.location}
+              {...control}
+              name="referralNote"
+              defaultValue={fields?.referralNote}
               className="field"
             />
-            {errors?.location && <p className="mt-1 text-sm text-red-700">{errors.location}</p>}
-          </div>
-          <div>
-            <Label htmlFor={`${id}-country`}>Country</Label>
-            <select
-              id={`${id}-country`}
-              name="countryCode"
-              required
-              autoComplete="country"
-              defaultValue={fields?.countryCode ?? "US"}
-              className="field w-full py-1.5 text-[14px]"
-            >
-              {countries.map(([code, name]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor={`${id}-introduction`}>Introduction</Label>
-          <textarea
-            id={`${id}-introduction`}
-            name="introduction"
-            required
-            defaultValue={fields?.introduction}
-            placeholder="Tell us about your interest in adult development, what you're curious about, and something that might make us smile..."
-            className="field h-32"
-          />
-          {errors?.introduction && (
-            <p className="mt-1 text-sm text-red-700">{errors.introduction}</p>
           )}
-        </div>
-
-        <div>
-          <label htmlFor={`${id}-referral`} className="mb-1 block text-[15px] font-bold text-muted">
-            How did you hear about Lume? (optional)
-          </label>
-          <input
-            id={`${id}-referral`}
-            name="referralNote"
-            defaultValue={fields?.referralNote}
-            className="field"
-          />
-        </div>
+        </Field>
 
         <TurnstileWidget siteKey={loaderData.turnstileSiteKey} />
 

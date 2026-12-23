@@ -1,23 +1,17 @@
+import { type ContactLink, readContactLinks } from "~/lib/contact-links";
 import type { Db } from "~/lib/db.server";
-import { isSafePublicHttpUrl } from "~/lib/legacy-import";
-import { IMAGE_KEY } from "~/lib/media";
-import {
-  slugifyOrganizationName,
-  type ContactLink,
-  type OrgOption,
-  type ParsedProfileEdit,
-  type PrivateAddressInput,
-  type SurveyAnswerValue,
-  type SurveyQuestionItem,
-  type SurveyQuestionKind,
-} from "~/lib/survey";
+import { usableImageKey } from "~/lib/media.server";
+import { fullName } from "~/lib/names";
+import type { OrgOption } from "~/lib/organizations";
+import { type Affiliation, listAffiliations, listOrganizations, replaceAffiliations } from "~/lib/organizations.server";
+import type { ParsedProfileEdit, PrivateAddressInput } from "~/lib/profile-form";
+import type { SurveyAnswerValue, SurveyQuestionItem, SurveyQuestionKind } from "~/lib/survey";
 import {
   getProfileSurveyAnswers,
   listSurveyQuestions,
   saveProfileSurveyAnswers,
 } from "~/lib/survey.server";
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid } from "~/lib/uuid";
 
 export type MemberProfileSurveySection = {
   questionId: string;
@@ -27,15 +21,6 @@ export type MemberProfileSurveySection = {
   selectedValues: string[];
   otherText: string;
   textValue: string;
-};
-
-export type MemberProfileAffiliation = {
-  organizationId: string;
-  name: string;
-  slug: string;
-  websiteUrl: string | null;
-  logoR2Key: string | null;
-  roleTitle: string;
 };
 
 export type MemberProfileActivityItem = {
@@ -62,26 +47,37 @@ export type MemberProfileView = {
   contactLinks: ContactLink[];
   showActivity: boolean;
   allowDirectMessages: boolean;
-  affiliations: MemberProfileAffiliation[];
+  affiliations: Affiliation[];
   surveySections: MemberProfileSurveySection[];
   activityItems: MemberProfileActivityItem[];
 };
 
-function parseContactLinksJson(raw: unknown): ContactLink[] {
-  if (!Array.isArray(raw)) return [];
-  const out: ContactLink[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    const obj = item as Record<string, unknown>;
-    const url = isSafePublicHttpUrl(obj.url);
-    if (!url) continue;
-    const rawKind = String(obj.kind ?? "other");
-    const kind: ContactLink["kind"] =
-      rawKind === "website" || rawKind === "linkedin" || rawKind === "mastodon" ? rawKind : "other";
-    const label = String(obj.label ?? "").trim().slice(0, 60) || "Link";
-    out.push({ kind, label, url });
-  }
-  return out;
+/**
+ * A member's latest posts and resources from the old site, newest first. Leaves out imported posts
+ * with no date, which can't be placed among them.
+ */
+async function loadRecentActivity(sql: Db, profileId: string): Promise<MemberProfileActivityItem[]> {
+  return sql<MemberProfileActivityItem[]>`
+    (
+      select p.id, 'forum_post' as kind, t.title, left(p.body_markdown, 200) as excerpt,
+             p.legacy_created_at as "occurredAt"
+      from public.legacy_forum_posts p
+      join public.legacy_forum_threads t on t.id = p.thread_id
+      where p.author_profile_id = ${profileId} and p.legacy_created_at is not null
+      order by p.legacy_created_at desc
+      limit 5
+    )
+    union all
+    (
+      select r.id, 'resource', r.title, left(r.summary, 200), coalesce(r.legacy_published_at, r.created_at)
+      from public.legacy_resources r
+      where r.author_profile_id = ${profileId}
+      order by coalesce(r.legacy_published_at, r.created_at) desc
+      limit 5
+    )
+    order by "occurredAt" desc
+    limit 8
+  `;
 }
 
 /**
@@ -92,24 +88,11 @@ export async function getMemberProfileView(
   sql: Db,
   profileId: string,
 ): Promise<MemberProfileView | null> {
-  if (!UUID_RE.test(profileId)) return null;
+  if (!isUuid(profileId)) return null;
 
-  const [row] = await sql<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    displayName: string;
-    avatarR2Key: string | null;
-    shortBio: string | null;
-    introduction: string | null;
-    location: string | null;
-    countryCode: string | null;
-    timeZone: string | null;
-    email: string | null;
+  const [row] = await sql<(Omit<MemberProfileView, "contactLinks" | "affiliations" | "surveySections" | "activityItems"> & {
     contactLinks: unknown;
-    showActivity: boolean;
-    allowDirectMessages: boolean;
-  }[]>`
+  })[]>`
     select p.id,
            p.first_name as "firstName",
            p.last_name as "lastName",
@@ -128,136 +111,36 @@ export async function getMemberProfileView(
     left join public.member_preferences mp on mp.profile_id = p.id
     where p.id = ${profileId}
       and p.status = 'active'
-    limit 1
   `;
   if (!row) return null;
 
-  const affiliations = await sql<MemberProfileAffiliation[]>`
-    select o.id as "organizationId",
-           o.name,
-           o.slug,
-           o.website_url as "websiteUrl",
-           o.logo_r2_key as "logoR2Key",
-           po.role_title as "roleTitle"
-    from public.profile_organizations po
-    join public.organizations o on o.id = po.organization_id
-    where po.profile_id = ${profileId}
-    order by po.sort_order asc, o.name asc
-  `;
+  const affiliations = await listAffiliations(sql, profileId);
 
-  const answerRows = await sql<{
-    questionId: string;
-    questionKey: string;
-    kind: SurveyQuestionKind;
-    label: string;
-    selectedValues: string[] | null;
-    otherText: string;
-    textValue: string;
-  }[]>`
+  const surveySections = await sql<MemberProfileSurveySection[]>`
     select q.id as "questionId",
            q.question_key as "questionKey",
            q.kind,
            q.label,
            pa.selected_values as "selectedValues",
-           pa.other_text as "otherText",
-           pa.text_value as "textValue"
+           btrim(pa.other_text) as "otherText",
+           btrim(pa.text_value) as "textValue"
     from public.survey_questions q
     join public.profile_answers pa
       on pa.question_id = q.id and pa.profile_id = ${profileId}
-    where q.hidden = false
+    where not q.hidden
+      and (cardinality(pa.selected_values) > 0 or btrim(pa.other_text || pa.text_value) <> '')
     order by q.sort_order asc, q.created_at asc
   `;
 
-  const surveySections: MemberProfileSurveySection[] = answerRows
-    .map((ans) => ({
-      questionId: ans.questionId,
-      questionKey: ans.questionKey,
-      kind: ans.kind,
-      label: ans.label,
-      selectedValues: ans.selectedValues ?? [],
-      otherText: (ans.otherText ?? "").trim(),
-      textValue: (ans.textValue ?? "").trim(),
-    }))
-    .filter(
-      (sec) => sec.selectedValues.length > 0 || sec.otherText.length > 0 || sec.textValue.length > 0,
-    );
-
-  const activityItems: MemberProfileActivityItem[] = [];
-  if (row.showActivity) {
-    const legacyPosts = await sql<{
-      id: string;
-      threadTitle: string;
-      bodyMarkdown: string;
-      occurredAt: Date;
-    }[]>`
-      select lp.id,
-             coalesce(lt.title, 'Legacy forum post') as "threadTitle",
-             lp.body_markdown as "bodyMarkdown",
-             lp.legacy_created_at as "occurredAt"
-      from public.legacy_forum_posts lp
-      left join public.legacy_forum_threads lt on lt.id = lp.thread_id
-      where lp.author_profile_id = ${profileId}
-      order by lp.legacy_created_at desc
-      limit 5
-    `;
-
-    for (const post of legacyPosts) {
-      activityItems.push({
-        id: post.id,
-        kind: "forum_post",
-        title: post.threadTitle,
-        excerpt: post.bodyMarkdown.slice(0, 200),
-        occurredAt: new Date(post.occurredAt),
-      });
-    }
-
-    const legacyResources = await sql<{
-      id: string;
-      title: string;
-      summary: string;
-      occurredAt: Date;
-    }[]>`
-      select id,
-             title,
-             summary,
-             coalesce(legacy_published_at, created_at) as "occurredAt"
-      from public.legacy_resources
-      where author_profile_id = ${profileId}
-      order by coalesce(legacy_published_at, created_at) desc
-      limit 5
-    `;
-
-    for (const res of legacyResources) {
-      activityItems.push({
-        id: res.id,
-        kind: "resource",
-        title: res.title,
-        excerpt: res.summary.slice(0, 200),
-        occurredAt: new Date(res.occurredAt),
-      });
-    }
-
-    activityItems.sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
-  }
+  const activityItems = row.showActivity ? await loadRecentActivity(sql, profileId) : [];
 
   return {
-    id: row.id,
-    firstName: row.firstName,
-    lastName: row.lastName,
-    displayName: row.displayName || `${row.firstName} ${row.lastName}`.trim() || "Member",
-    avatarR2Key: row.avatarR2Key,
-    shortBio: row.shortBio,
-    introduction: row.introduction,
-    location: row.location,
-    countryCode: row.countryCode,
-    timeZone: row.timeZone,
-    email: row.email,
-    contactLinks: parseContactLinksJson(row.contactLinks),
-    showActivity: row.showActivity,
-    allowDirectMessages: row.allowDirectMessages,
+    ...row,
+    displayName: row.displayName || fullName(row) || "Member",
+    contactLinks: readContactLinks(row.contactLinks),
     affiliations,
     surveySections,
-    activityItems: activityItems.slice(0, 8),
+    activityItems,
   };
 }
 
@@ -277,7 +160,7 @@ export type OwnProfileEditorData = {
     contactLinks: ContactLink[];
   };
   privateAddress: PrivateAddressInput;
-  affiliations: MemberProfileAffiliation[];
+  affiliations: Affiliation[];
   organizations: OrgOption[];
   questions: SurveyQuestionItem[];
   answers: Record<string, SurveyAnswerValue>;
@@ -288,35 +171,21 @@ export async function getOwnProfileEditorData(
   userId: string,
   options: { includeHiddenSurvey?: boolean } = {},
 ): Promise<OwnProfileEditorData | null> {
-  const [profile] = await sql<{
-    id: string;
-    email: string;
-    firstName: string;
-    lastName: string;
-    avatarR2Key: string | null;
-    shortBio: string | null;
-    introduction: string | null;
-    location: string | null;
-    countryCode: string | null;
-    timeZone: string | null;
-    showEmail: boolean;
-    contactLinks: unknown;
-  }[]>`
+  const [profile] = await sql<(Omit<OwnProfileEditorData["profile"], "contactLinks"> & { contactLinks: unknown })[]>`
     select id,
            email,
            first_name as "firstName",
            last_name as "lastName",
            avatar_r2_key as "avatarR2Key",
-           short_bio as "shortBio",
-           introduction,
-           location,
-           country_code as "countryCode",
-           time_zone as "timeZone",
+           coalesce(short_bio, '') as "shortBio",
+           coalesce(introduction, '') as introduction,
+           coalesce(location, '') as location,
+           coalesce(country_code, 'US') as "countryCode",
+           coalesce(time_zone, '') as "timeZone",
            show_email as "showEmail",
            contact_links as "contactLinks"
     from public.profiles
     where id = ${userId}
-    limit 1
   `;
   if (!profile) return null;
 
@@ -329,32 +198,11 @@ export async function getOwnProfileEditorData(
            country_code as "countryCode"
     from public.private_member_addresses
     where profile_id = ${userId}
-    limit 1
   `;
 
-  const affiliations = await sql<MemberProfileAffiliation[]>`
-    select o.id as "organizationId",
-           o.name,
-           o.slug,
-           o.website_url as "websiteUrl",
-           o.logo_r2_key as "logoR2Key",
-           po.role_title as "roleTitle"
-    from public.profile_organizations po
-    join public.organizations o on o.id = po.organization_id
-    where po.profile_id = ${userId}
-    order by po.sort_order asc, o.name asc
-  `;
+  const affiliations = await listAffiliations(sql, userId);
 
-  const organizations = await sql<OrgOption[]>`
-    select id,
-           name,
-           slug,
-           website_url as "websiteUrl",
-           logo_r2_key as "logoR2Key",
-           description
-    from public.organizations
-    order by name asc
-  `;
+  const organizations = await listOrganizations(sql);
 
   const [questions, answers] = await Promise.all([
     listSurveyQuestions(sql, { includeHidden: options.includeHiddenSurvey }),
@@ -362,20 +210,7 @@ export async function getOwnProfileEditorData(
   ]);
 
   return {
-    profile: {
-      id: profile.id,
-      email: profile.email,
-      firstName: profile.firstName,
-      lastName: profile.lastName,
-      avatarR2Key: profile.avatarR2Key,
-      shortBio: profile.shortBio ?? "",
-      introduction: profile.introduction ?? "",
-      location: profile.location ?? "",
-      countryCode: profile.countryCode ?? "US",
-      timeZone: profile.timeZone ?? "",
-      showEmail: profile.showEmail,
-      contactLinks: parseContactLinksJson(profile.contactLinks),
-    },
+    profile: { ...profile, contactLinks: readContactLinks(profile.contactLinks) },
     // An empty address saved before the country could be blank still holds a country; show none.
     privateAddress:
       addr && (addr.addressLine1 || addr.city)
@@ -395,34 +230,18 @@ export async function saveOwnProfileEditorData(
   questions: SurveyQuestionItem[],
   answers: Record<string, SurveyAnswerValue>,
 ): Promise<void> {
-  await sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
-
-    let verifiedAvatarKey: string | null = null;
-    if (profileInput.avatarR2Key && IMAGE_KEY.test(profileInput.avatarR2Key)) {
-      const [media] = await tx<{ r2Key: string }[]>`
-        select r2_key as "r2Key"
-        from public.media_objects
-        where r2_key = ${profileInput.avatarR2Key}
-          and (uploader_id = ${userId} or scope = 'members')
-        limit 1
-      `;
-      verifiedAvatarKey = media?.r2Key ?? null;
-    }
-
-    const displayName = `${profileInput.firstName} ${profileInput.lastName}`.trim();
-
+  await sql.begin(async (tx) => {
     await tx`
       update public.profiles
       set first_name = ${profileInput.firstName},
           last_name = ${profileInput.lastName},
-          display_name = ${displayName},
+          display_name = ${fullName(profileInput)},
           location = ${profileInput.location},
           country_code = ${profileInput.countryCode},
           time_zone = ${profileInput.timeZone},
           short_bio = ${profileInput.shortBio},
           introduction = ${profileInput.introduction},
-          avatar_r2_key = ${verifiedAvatarKey},
+          avatar_r2_key = ${await usableImageKey(tx, userId, profileInput.avatarR2Key)},
           show_email = ${profileInput.showEmail},
           -- tx.json encodes the array once; a JSON.stringify'd string would be encoded again, as a
           -- JSON string, which the column's array check rejects.
@@ -432,24 +251,7 @@ export async function saveOwnProfileEditorData(
       where id = ${userId}
     `;
 
-    await tx`
-      delete from public.profile_organizations
-      where profile_id = ${userId}
-    `;
-
-    for (let idx = 0; idx < profileInput.affiliations.length; idx++) {
-      const aff = profileInput.affiliations[idx]!;
-      await tx`
-        insert into public.profile_organizations (profile_id, organization_id, role_title, sort_order)
-        select ${userId}, o.id, ${aff.roleTitle}, ${idx}
-        from public.organizations o
-        where o.id = ${aff.organizationId}
-        on conflict (profile_id, organization_id) do update
-        set role_title = excluded.role_title,
-            sort_order = excluded.sort_order
-      `;
-    }
-
+    await replaceAffiliations(tx, userId, profileInput.affiliations);
     await saveProfileSurveyAnswers(tx, userId, questions, answers);
   });
 }
@@ -475,106 +277,5 @@ export async function saveOwnPrivateAddress(
         postal_code = excluded.postal_code,
         country_code = excluded.country_code,
         updated_at = now()
-  `;
-}
-
-export async function createOrganization(
-  sql: Db,
-  userId: string,
-  input: {
-    name: string;
-    websiteUrl: string | null;
-    description: string;
-    logoR2Key: string | null;
-  },
-): Promise<{ ok: true; organization: OrgOption } | { ok: false; error: string }> {
-  const name = input.name.trim().slice(0, 120);
-  if (name.length < 2) {
-    return { ok: false, error: "Enter an organization name (at least 2 characters)." };
-  }
-  const safeWebsite = input.websiteUrl ? isSafePublicHttpUrl(input.websiteUrl) : null;
-  if (input.websiteUrl && !safeWebsite) {
-    return { ok: false, error: "Organization website must be a valid public http(s) URL." };
-  }
-  // Like avatars: only an image this member uploaded, or one shared with all members.
-  let logoR2Key: string | null = null;
-  if (input.logoR2Key && IMAGE_KEY.test(input.logoR2Key)) {
-    const [media] = await sql<{ r2Key: string }[]>`
-      select r2_key as "r2Key"
-      from public.media_objects
-      where r2_key = ${input.logoR2Key}
-        and (uploader_id = ${userId} or scope = 'members')
-      limit 1
-    `;
-    logoR2Key = media?.r2Key ?? null;
-  }
-  const description = input.description.trim().slice(0, 500);
-
-  const [existing] = await sql<OrgOption[]>`
-    select id,
-           name,
-           slug,
-           website_url as "websiteUrl",
-           logo_r2_key as "logoR2Key",
-           description
-    from public.organizations
-    where lower(name) = lower(${name})
-    limit 1
-  `;
-  if (existing) {
-    return { ok: true, organization: existing };
-  }
-
-  const slug = `${slugifyOrganizationName(name)}-${crypto.randomUUID().slice(0, 6)}`;
-  const [created] = await sql<OrgOption[]>`
-    insert into public.organizations (slug, name, website_url, logo_r2_key, description, created_by)
-    values (${slug}, ${name}, ${safeWebsite}, ${logoR2Key}, ${description}, ${userId})
-    returning id,
-              name,
-              slug,
-              website_url as "websiteUrl",
-              logo_r2_key as "logoR2Key",
-              description
-  `;
-  return { ok: true, organization: created! };
-}
-
-/**
- * The organization a returning member's old profile named, while they're still in the welcome
- * profile step and haven't already listed an organization of that name. Null otherwise.
- */
-export async function getArchiveOrganizationSuggestion(sql: Db, userId: string): Promise<string | null> {
-  const [row] = await sql<{ organization: string }[]>`
-    select trim(a.organization) as organization
-    from public.user_archive a
-    join public.profiles p on p.id = a.claimed_by_user_id
-    where a.claimed_by_user_id = ${userId}
-      and p.profile_completed_at is null
-      and length(trim(coalesce(a.organization, ''))) >= 2
-      and not exists (
-        select 1
-        from public.profile_organizations po
-        join public.organizations o on o.id = po.organization_id
-        where po.profile_id = ${userId}
-          and lower(o.name) = lower(trim(a.organization))
-      )
-    limit 1
-  `;
-  return row?.organization ?? null;
-}
-
-/** Lists the named organization on the member's profile, creating it if no organization has that name. */
-export async function addOrganizationByName(sql: Db, userId: string, name: string): Promise<void> {
-  const result = await createOrganization(sql, userId, {
-    name,
-    websiteUrl: null,
-    description: "",
-    logoR2Key: null,
-  });
-  if (!result.ok) return;
-  await sql`
-    insert into public.profile_organizations (profile_id, organization_id)
-    values (${userId}, ${result.organization.id})
-    on conflict do nothing
   `;
 }

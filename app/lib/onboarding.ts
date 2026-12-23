@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { normalizeEmail } from "~/lib/validation";
-import { isValidTimeZone } from "~/lib/zoned-time";
+import { parseFields, readMultiline, readText } from "~/lib/form-fields";
+import { emailField, introductionField, locationField, nameFields, shortBioField, timeZoneField } from "~/lib/person-fields";
 
 export type OnboardingState = {
   status: "visitor" | "pending" | "active" | "deactivated";
@@ -21,145 +21,68 @@ export function nextOnboardingPath(state: OnboardingState): string {
   return "/dashboard";
 }
 
-function field(form: FormData, key: string): string {
-  const value = form.get(key);
-  return typeof value === "string" ? value : "";
-}
-
 const applicationSchema = z.object({
-  firstName: z.string().trim().min(1, "Enter your first name.").max(100),
-  lastName: z.string().trim().min(1, "Enter your last name.").max(100),
-  email: z
+  ...nameFields,
+  email: emailField,
+  location: locationField,
+  countryCode: z.string().length(2, "Select your country."),
+  introduction: introductionField.min(20, "Share a short introduction (at least 20 characters)."),
+  referralNote: z
     .string()
-    .transform((v) => normalizeEmail(v))
-    .refine((v): v is string => v !== null, "Enter a valid email address."),
-  location: z.string().trim().min(1, "Enter your city or region.").max(160),
-  countryCode: z.string().trim().length(2, "Select your country."),
-  introduction: z.string().trim().min(20, "Share a short introduction (at least 20 characters).").max(5000),
-  referralNote: z.string().trim().max(500),
+    .max(500, "Keep this under 500 characters.")
+    .transform((note) => note || null),
 });
 
-export function parseColdApplicationForm(form: FormData):
-  | {
-      ok: true;
-      value: {
-        firstName: string;
-        lastName: string;
-        email: string;
-        location: string;
-        countryCode: string;
-        introduction: string;
-        referralNote: string | null;
-      };
-    }
-  | { ok: false; errors: Record<string, string>; fields: Record<string, string> } {
+/** Parses the application on `/sign-up`. */
+export function parseColdApplicationForm(form: FormData) {
   const fields = {
-    firstName: field(form, "firstName").trim(),
-    lastName: field(form, "lastName").trim(),
-    email: field(form, "email").trim(),
-    location: field(form, "location").trim(),
-    countryCode: field(form, "countryCode").trim().toUpperCase(),
-    introduction: field(form, "introduction").trim(),
-    referralNote: field(form, "referralNote").trim(),
+    firstName: readText(form, "firstName"),
+    lastName: readText(form, "lastName"),
+    email: readText(form, "email"),
+    location: readText(form, "location"),
+    countryCode: readText(form, "countryCode").toUpperCase(),
+    introduction: readMultiline(form, "introduction"),
+    referralNote: readText(form, "referralNote"),
   };
-  const parsed = applicationSchema.safeParse(fields);
-  if (!parsed.success) {
-    const errors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
-      const k = String(issue.path[0] ?? "form");
-      if (!errors[k]) errors[k] = issue.message;
-    }
-    return { ok: false, errors, fields };
-  }
-  return {
-    ok: true,
-    value: {
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      email: parsed.data.email!,
-      location: parsed.data.location,
-      countryCode: parsed.data.countryCode,
-      introduction: parsed.data.introduction,
-      referralNote: parsed.data.referralNote || null,
-    },
-  };
+  const parsed = parseFields(applicationSchema, fields);
+  return parsed.ok ? parsed : { ...parsed, fields };
 }
 
 const welcomeProfileSchema = z.object({
-  firstName: z.string().trim().min(1, "Enter your first name.").max(100),
-  lastName: z.string().trim().min(1, "Enter your last name.").max(100),
-  location: z.string().trim().min(1, "Enter your city or region.").max(160),
-  countryCode: z.string().trim().length(2, "Select your country."),
-  timeZone: z
-    .string()
-    .trim()
-    .min(1, "Select your time zone.")
-    .max(80)
-    .refine(isValidTimeZone, "Choose a time zone from the list."),
+  ...nameFields,
+  location: locationField,
+  countryCode: z.string().length(2, "Select your country."),
+  timeZone: timeZoneField("Select your time zone."),
 });
 
-export function parseWelcomeProfileForm(form: FormData):
-  | {
-      ok: true;
-      value: {
-        firstName: string;
-        lastName: string;
-        location: string;
-        countryCode: string;
-        timeZone: string;
-      };
-    }
-  | { ok: false; errors: Record<string, string>; fields: Record<string, string> } {
+export type WelcomeProfile = z.output<typeof welcomeProfileSchema>;
+
+/** Parses the first welcome step. */
+export function parseWelcomeProfileForm(form: FormData) {
   const fields = {
-    firstName: field(form, "firstName").trim(),
-    lastName: field(form, "lastName").trim(),
-    location: field(form, "location").trim(),
-    countryCode: field(form, "countryCode").trim().toUpperCase(),
-    timeZone: field(form, "timeZone").trim(),
+    firstName: readText(form, "firstName"),
+    lastName: readText(form, "lastName"),
+    location: readText(form, "location"),
+    countryCode: readText(form, "countryCode").toUpperCase(),
+    timeZone: readText(form, "timeZone"),
   };
-  const parsed = welcomeProfileSchema.safeParse(fields);
-  if (!parsed.success) {
-    const errors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
-      const k = String(issue.path[0] ?? "form");
-      if (!errors[k]) errors[k] = issue.message;
-    }
-    return { ok: false, errors, fields };
-  }
-  return {
-    ok: true,
-    value: {
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      location: parsed.data.location,
-      countryCode: parsed.data.countryCode,
-      timeZone: parsed.data.timeZone,
-    },
-  };
+  const parsed = parseFields(welcomeProfileSchema, fields);
+  return parsed.ok ? parsed : { ...parsed, fields };
 }
 
 const welcomeIntroSchema = z.object({
-  shortBio: z.string().trim().max(200, "Keep your short bio to 200 characters."),
-  introduction: z
-    .string()
-    .trim()
-    .min(10, "Tell the community a little about yourself (at least 10 characters).")
-    .max(5000),
+  shortBio: shortBioField.transform((bio) => bio || null),
+  introduction: introductionField.min(10, "Tell the community a little about yourself (at least 10 characters)."),
 });
 
+export type WelcomeIntro = z.output<typeof welcomeIntroSchema>;
+
+/** Parses the second welcome step. Its one error is shown above both fields. */
 export function parseWelcomeIntroForm(form: FormData):
   | { ok: true; shortBio: string | null; introduction: string }
   | { ok: false; error: string; shortBio: string; introduction: string } {
-  const shortBio = field(form, "shortBio").trim();
-  const introduction = field(form, "introduction").trim();
-  const parsed = welcomeIntroSchema.safeParse({ shortBio, introduction });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Check your introduction.",
-      shortBio,
-      introduction,
-    };
-  }
-  return { ok: true, shortBio: parsed.data.shortBio || null, introduction: parsed.data.introduction };
+  const fields = { shortBio: readText(form, "shortBio"), introduction: readMultiline(form, "introduction") };
+  const parsed = parseFields(welcomeIntroSchema, fields);
+  if (parsed.ok) return { ok: true, ...parsed.value };
+  return { ok: false, error: parsed.errors.shortBio ?? parsed.errors.introduction!, ...fields };
 }

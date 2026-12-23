@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { data, useFetcher, useSearchParams } from "react-router";
 
 import { DesireWallCanvas } from "~/components/desire-wall/canvas";
 import { DesireDetailDrawer, DesireFields } from "~/components/desire-wall/detail-drawer";
 import { MapTabs } from "~/components/map-tabs";
-import { servicesContext } from "~/context";
-import { clampPosition, isUuid, NOTE_HEIGHT, NOTE_WIDTH, parseDesireWallForm } from "~/lib/desire-wall";
+import { FieldError } from "~/components/messages";
+import { clampPosition, NOTE_HEIGHT, NOTE_WIDTH, parseDesireWallForm } from "~/lib/desire-wall";
 import { applyDesireWallMutation, loadDesireDetail, loadDesireWall } from "~/lib/desire-wall.server";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { pick } from "~/lib/pick";
+import { isUuid } from "~/lib/uuid";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/desires";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -17,9 +19,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const wall = await loadDesireWall(sql, viewerId);
 
@@ -33,14 +33,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const parsed = parseDesireWallForm(await request.formData());
   if (!parsed.ok) return data({ error: parsed.error }, { status: 400 });
 
   const result = await applyDesireWallMutation(
-    services.db(),
-    { id: services.viewer!.userId, isAdmin: access.isAdmin },
+    sql,
+    { id: viewerId, isAdmin: access.isAdmin },
     parsed.value,
   );
   if (!result.ok) return data({ error: result.error }, { status: result.status });
@@ -59,34 +59,32 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
   const selectedId = searchParams.get("desire");
   const selected = desires.find((d) => d.id === selectedId) ?? null;
 
-  const select = useCallback(
-    (id: string | null) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (id) next.set("desire", id);
-          else next.delete("desire");
-          return next;
-        },
-        { preventScrollReset: true, replace: true },
-      );
-    },
-    [setSearchParams],
-  );
+  function select(id: string | null) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (id) next.set("desire", id);
+        else next.delete("desire");
+        return next;
+      },
+      { preventScrollReset: true, replace: true },
+    );
+  }
 
   const onViewCenterChange = useCallback((point: { x: number; y: number }) => {
     center.current = point;
   }, []);
 
   // A new note opens in the drawer once it's saved.
+  const createdId = createFetcher.state === "idle" ? pick(createFetcher.data, "desireId") : null;
+  const openCreated = useEffectEvent((id: string) => {
+    createForm.current?.reset();
+    setComposing(false);
+    select(id);
+  });
   useEffect(() => {
-    const result = createFetcher.data;
-    if (createFetcher.state === "idle" && result && "desireId" in result && result.desireId) {
-      createForm.current?.reset();
-      setComposing(false);
-      select(result.desireId);
-    }
-  }, [createFetcher.state, createFetcher.data, select]);
+    if (createdId) openCreated(createdId);
+  }, [createdId]);
 
   const landing = clampPosition(center.current.x - NOTE_WIDTH / 2, center.current.y - NOTE_HEIGHT / 2);
 
@@ -117,9 +115,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
           <input type="hidden" name="posX" value={landing.x} />
           <input type="hidden" name="posY" value={landing.y} />
           <DesireFields />
-          {createFetcher.data && "error" in createFetcher.data && (
-            <p role="alert" className="field-error">{createFetcher.data.error}</p>
-          )}
+          <FieldError>{pick(createFetcher.data, "error")}</FieldError>
           <button
             type="submit"
             disabled={createFetcher.state !== "idle"}
@@ -149,6 +145,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
 
         {selected && detail && (
           <DesireDetailDrawer
+            key={selected.id}
             note={selected}
             detail={detail}
             desires={desires}

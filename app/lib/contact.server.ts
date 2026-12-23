@@ -1,13 +1,7 @@
+import type { ContactMessage } from "~/lib/contact";
 import type { Db } from "~/lib/db.server";
+import { isoDay } from "~/lib/iso-day";
 import type { PostmarkMessage, SendEmailResult } from "~/lib/postmark.server";
-
-export type ContactMessage = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string | null;
-  message: string;
-};
 
 type Send = (message: Omit<PostmarkMessage, "from">) => Promise<SendEmailResult>;
 
@@ -16,7 +10,8 @@ export function contactEmail(contact: ContactMessage, to: string): Omit<Postmark
   const name = `${contact.firstName} ${contact.lastName}`;
   return {
     to,
-    replyTo: `${name} <${contact.email}>`,
+    // Quoted, since a comma would end the address: "Ada Rivera, PhD".
+    replyTo: `"${name.replace(/["\\]/g, "")}" <${contact.email}>`,
     subject: `Lume contact from ${name}`,
     textBody: [`Name: ${name}`, `Email: ${contact.email}`, contact.phone ? `Phone: ${contact.phone}` : null, "", contact.message]
       .filter((line) => line !== null)
@@ -81,5 +76,5 @@ export async function listRecentContactSubmissions(sql: Db, limit = 20): Promise
     order by created_at desc, id
     limit ${limit}
   `;
-  return rows.map(({ createdAt, ...r }) => ({ ...r, date: new Date(createdAt).toISOString().slice(0, 10) }));
+  return rows.map(({ createdAt, ...r }) => ({ ...r, date: isoDay(createdAt) }));
 }

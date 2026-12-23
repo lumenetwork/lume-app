@@ -166,7 +166,7 @@ Provision these external resources before deploying the corresponding phase to p
   - `../is-app/src/server/invites.ts`
 - **Migrations & tables:**
   - `0003_identity_roles_onboarding.sql`: `profiles`, `user_archive`, `member_preferences`, `roles`, `user_roles`, `role_audit_log`, `applications`, `invites`, `invite_hints`, `membership_periods` (with indexes on `user_archive(lower(email))`, `invites(code)`, `applications(status)`).
-- **Target `lume-app` files:** `app/lib/auth.server.ts`, `app/lib/claiming.server.ts`, `app/lib/invites.server.ts`, `app/lib/roles.server.ts`, `app/routes/auth/{sign-in,auth-callback,sign-out,claim,join,pending}.tsx`, `app/routes/public/sign-up.tsx`, `app/routes/members/{layout,welcome}.tsx`.
+- **Target `lume-app` files:** `app/lib/{sign-in,post-sign-in,viewer-access,archive-claim,membership,sign-up-drafts}.server.ts`, `app/lib/invites.server.ts`, `app/lib/roles.server.ts`, `app/routes/auth/{sign-in,auth-callback,sign-out,claim,join,pending}.tsx`, `app/routes/public/sign-up.tsx`, `app/routes/members/{layout,welcome}.tsx`.
 - **Implementation steps:**
   1. Port Supabase Auth Magic Link / 6-digit OTP and Google OAuth flows plus cookie session middleware.
   2. Implement case-insensitive `user_archive` match on sign-in: a matched returning member's record is claimed then and there, activating the account, linking `user_archive.claimed_by_user_id`, and granting a 1-year `complimentary_relaunch` `membership_periods` row; the welcome steps open prefilled with the legacy name, photo, bio and location (*"Welcome back to Lume"*), and the dashboard links their history at `/my-activity-history`. `/claim` stays as the outreach link: it counts the click in `auth_events` and opens `/sign-in`.

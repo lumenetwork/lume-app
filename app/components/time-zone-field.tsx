@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 
+import type { ControlProps } from "~/components/form-fields";
 import {
   buildTimeZoneOptions,
-  currentZoneName,
   resolveTimeZone,
   searchTimeZones,
   type TimeZoneOption,
 } from "~/lib/time-zone-search";
-import { isValidTimeZone, timeZoneNames } from "~/lib/zoned-time";
+import { currentZoneName, isTimeZoneName, timeZoneNames } from "~/lib/zoned-time";
 
 /**
  * The `timeZone` input for profile forms: type a city, a plain-English name such as "Eastern", a
@@ -19,11 +19,9 @@ export function TimeZoneField({
   id,
   defaultValue,
   className = "",
-}: {
-  id?: string;
-  defaultValue: string;
-  className?: string;
-}) {
+  "aria-invalid": invalid,
+  "aria-describedby": describedBy,
+}: Partial<ControlProps> & { defaultValue: string; className?: string }) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   // Built on first use, in the browser: computing every zone's offset is wasted work on the server.
@@ -55,7 +53,7 @@ export function TimeZoneField({
    */
   function checkValidity(text: string) {
     inputRef.current?.setCustomValidity(
-      !text || isValidTimeZone(text) ? "" : "Choose a time zone from the list.",
+      !text || isTimeZoneName(text) ? "" : "Choose a time zone from the list.",
     );
   }
 
@@ -95,6 +93,8 @@ export function TimeZoneField({
         id={id}
         name="timeZone"
         required
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
         value={value}
         onChange={(event) => {
           // Valid while typing, so a validation message already showing goes away.

@@ -1,8 +1,9 @@
 import { Form, Link } from "react-router";
 
-import { servicesContext } from "~/context";
+import { Labelled } from "~/components/form-fields";
 import { AUTH_EVENTS_PAGE_SIZE, listAuthEvents, type AuthEventRow } from "~/lib/auth-events.server";
-import { requireAdmin } from "~/middleware/services.server";
+import { isValidTimeZone } from "~/lib/zoned-time";
+import { requireAdmin, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/sign-ins";
 
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];
@@ -25,31 +26,19 @@ const METHOD_LABEL: Record<NonNullable<AuthEventRow["method"]>, string> = {
   pkce: "by code exchange, provider unknown",
 };
 
-/** Formats in the Admin's own time zone, or UTC if they have none or it isn't one Intl knows. */
-function timeFormatter(zone: string | null): { format: (date: Date) => string; zone: string } {
-  const options: Intl.DateTimeFormatOptions = {
+const formatTime = (instant: Date, zone: string) =>
+  instant.toLocaleString("en-US", {
+    timeZone: zone,
     month: "short",
     day: "numeric",
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
-  };
-  try {
-    if (zone) {
-      const formatter = new Intl.DateTimeFormat("en-US", { ...options, timeZone: zone });
-      return { format: (date) => formatter.format(date), zone };
-    }
-  } catch {
-    // An unknown zone falls back to UTC.
-  }
-  const formatter = new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
-  return { format: (date) => formatter.format(date), zone: "UTC" };
-}
+  });
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const sql = services.db();
+  const { sql, viewerId } = signedIn(context);
   const params = new URL(request.url).searchParams;
   const requested = Number(params.get("page") ?? "1");
   const page = Number.isInteger(requested) && requested >= 1 ? requested : 1;
@@ -59,18 +48,19 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const [{ events, total }, [viewer]] = await Promise.all([
     listAuthEvents(sql, page, { email, failedOnly }),
     sql<{ timeZone: string | null }[]>`
-      select time_zone as "timeZone" from public.profiles where id = ${services.viewer!.userId}
+      select time_zone as "timeZone" from public.profiles where id = ${viewerId}
     `,
   ]);
-  const time = timeFormatter(viewer?.timeZone ?? null);
+  // The Admin's own time zone, or UTC if they have none.
+  const zone = viewer?.timeZone && isValidTimeZone(viewer.timeZone) ? viewer.timeZone : "UTC";
 
   return {
     page,
     pageCount: Math.max(1, Math.ceil(total / AUTH_EVENTS_PAGE_SIZE)),
     total,
     filter: { email, failedOnly },
-    zone: time.zone,
-    events: events.map(({ createdAt, ...event }) => ({ ...event, when: time.format(new Date(createdAt)) })),
+    zone,
+    events: events.map(({ createdAt, ...event }) => ({ ...event, when: formatTime(createdAt, zone) })),
   };
 }
 
@@ -134,18 +124,17 @@ export default function AdminSignIns({ loaderData }: Route.ComponentProps) {
           key={`${filter.email}|${filter.failedOnly}`}
           className="flex flex-wrap items-end gap-x-5 gap-y-3"
         >
-          <div>
-            <label htmlFor="filter-email" className="field-label">
-              Email contains
-            </label>
-            <input
-              id="filter-email"
-              name="email"
-              type="search"
-              defaultValue={filter.email}
-              className="field py-1.5 text-[14px]"
-            />
-          </div>
+          <Labelled label="Email contains">
+            {(control) => (
+              <input
+                {...control}
+                name="email"
+                type="search"
+                defaultValue={filter.email}
+                className="field py-1.5 text-[14px]"
+              />
+            )}
+          </Labelled>
           <label className="flex items-center gap-2 pb-2 text-sm text-ink">
             <input type="checkbox" name="failed" value="1" defaultChecked={filter.failedOnly} />
             Failed only

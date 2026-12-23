@@ -1,121 +1,49 @@
 import type { Db } from "~/lib/db.server";
+import { groupBy } from "~/lib/group-by";
 import {
-  remapRenamedOptionInValues,
-  slugifyQuestionKey,
   type AdminSurveyMutation,
+  slugifyQuestionKey,
   type SurveyAnswerValue,
   type SurveyOptionItem,
   type SurveyQuestionItem,
-  type SurveyQuestionKind,
 } from "~/lib/survey";
-
-type QuestionRow = {
-  id: string;
-  questionKey: string;
-  kind: SurveyQuestionKind;
-  label: string;
-  helpText: string;
-  placeholder: string;
-  allowOther: boolean;
-  required: boolean;
-  hidden: boolean;
-  isBuiltIn: boolean;
-  sortOrder: number;
-};
-
-type OptionRow = {
-  id: string;
-  questionId: string;
-  label: string;
-  sortOrder: number;
-  hidden: boolean;
-};
 
 export async function listSurveyQuestions(
   sql: Db,
-  options: { includeHidden?: boolean } = {},
+  { includeHidden = false }: { includeHidden?: boolean } = {},
 ): Promise<SurveyQuestionItem[]> {
-  const includeHidden = Boolean(options.includeHidden);
-
-  const questions = includeHidden
-    ? await sql<QuestionRow[]>`
-        select id,
-               question_key as "questionKey",
-               kind,
-               label,
-               help_text as "helpText",
-               placeholder,
-               allow_other as "allowOther",
-               required,
-               hidden,
-               is_built_in as "isBuiltIn",
-               sort_order as "sortOrder"
-        from public.survey_questions
-        order by sort_order asc, created_at asc
-      `
-    : await sql<QuestionRow[]>`
-        select id,
-               question_key as "questionKey",
-               kind,
-               label,
-               help_text as "helpText",
-               placeholder,
-               allow_other as "allowOther",
-               required,
-               hidden,
-               is_built_in as "isBuiltIn",
-               sort_order as "sortOrder"
-        from public.survey_questions
-        where hidden = false
-        order by sort_order asc, created_at asc
-      `;
-
-  if (questions.length === 0) return [];
-
-  const optionRows = includeHidden
-    ? await sql<OptionRow[]>`
-        select id,
-               question_id as "questionId",
-               label,
-               sort_order as "sortOrder",
-               hidden
-        from public.survey_options
-        order by sort_order asc, created_at asc
-      `
-    : await sql<OptionRow[]>`
-        select id,
-               question_id as "questionId",
-               label,
-               sort_order as "sortOrder",
-               hidden
-        from public.survey_options
-        where hidden = false
-        order by sort_order asc, created_at asc
-      `;
-
-  const byQuestion = new Map<string, SurveyOptionItem[]>();
-  for (const row of optionRows) {
-    const list = byQuestion.get(row.questionId);
-    if (list) list.push(row);
-    else byQuestion.set(row.questionId, [row]);
-  }
-
-  return questions.map((q) => ({
-    ...q,
-    options: byQuestion.get(q.id) ?? [],
-  }));
+  const shown = includeHidden ? sql`true` : sql`not hidden`;
+  const questions = await sql<Omit<SurveyQuestionItem, "options">[]>`
+    select id,
+           question_key as "questionKey",
+           kind,
+           label,
+           help_text as "helpText",
+           placeholder,
+           allow_other as "allowOther",
+           required,
+           hidden,
+           is_built_in as "isBuiltIn",
+           sort_order as "sortOrder"
+    from public.survey_questions
+    where ${shown}
+    order by sort_order, created_at
+  `;
+  const options = await sql<SurveyOptionItem[]>`
+    select id, question_id as "questionId", label, sort_order as "sortOrder", hidden
+    from public.survey_options
+    where ${shown}
+    order by sort_order, created_at
+  `;
+  const byQuestion = groupBy(options, (option) => option.questionId);
+  return questions.map((question) => ({ ...question, options: byQuestion.get(question.id) ?? [] }));
 }
 
 export async function getProfileSurveyAnswers(
   sql: Db,
   profileId: string,
 ): Promise<Record<string, SurveyAnswerValue>> {
-  const rows = await sql<{
-    questionId: string;
-    selectedValues: string[] | null;
-    textValue: string;
-    otherText: string;
-  }[]>`
+  const rows = await sql<(SurveyAnswerValue & { questionId: string })[]>`
     select question_id as "questionId",
            selected_values as "selectedValues",
            text_value as "textValue",
@@ -124,15 +52,7 @@ export async function getProfileSurveyAnswers(
     where profile_id = ${profileId}
   `;
 
-  const result: Record<string, SurveyAnswerValue> = {};
-  for (const row of rows) {
-    result[row.questionId] = {
-      selectedValues: row.selectedValues ?? [],
-      textValue: row.textValue ?? "",
-      otherText: row.otherText ?? "",
-    };
-  }
-  return result;
+  return Object.fromEntries(rows.map(({ questionId, ...answer }) => [questionId, answer]));
 }
 
 export async function saveProfileSurveyAnswers(
@@ -171,171 +91,124 @@ export type AdminSurveyMutationResult =
   | { ok: true; message: string }
   | { ok: false; status: number; error: string };
 
-/**
- * Executes an inline Admin Survey Builder change inside a transaction.
- * Renaming an option updates the option row AND remaps existing `profile_answers.selected_values`
- * so prior member selections follow the renamed label without duplicates.
- */
+const done = (message: string): AdminSurveyMutationResult => ({ ok: true, message });
+const refuse = (status: number, error: string): AdminSurveyMutationResult => ({ ok: false, status, error });
+
+/** A change of one kind, such as `add_question`. */
+type Change<Action extends AdminSurveyMutation["action"]> = Extract<AdminSurveyMutation, { action: Action }>;
+
+/** Makes one change to the survey for an Admin. */
 export async function applyAdminSurveyMutation(
   sql: Db,
   isAdmin: boolean,
   mutation: AdminSurveyMutation,
 ): Promise<AdminSurveyMutationResult> {
-  if (!isAdmin) {
-    return { ok: false, status: 403, error: "Only Admins can edit survey questions." };
+  if (!isAdmin) return refuse(403, "Only Admins can edit survey questions.");
+  return sql.begin<AdminSurveyMutationResult>((tx) => {
+    switch (mutation.action) {
+      case "add_question":
+        return addQuestion(tx, mutation);
+      case "update_question":
+        return updateQuestion(tx, mutation);
+      case "move_question":
+        return moveQuestion(tx, mutation);
+      case "add_option":
+        return addOption(tx, mutation);
+      case "rename_option":
+        return renameOption(tx, mutation);
+      case "toggle_option_hidden":
+        return setOptionHidden(tx, mutation);
+    }
+  });
+}
+
+// Questions are numbered 10, 20, 30… in order, which moving one relies on.
+
+async function addQuestion(tx: Db, question: Change<"add_question">) {
+  const key = `${slugifyQuestionKey(question.label)}_${crypto.randomUUID().slice(0, 6)}`;
+  await tx`
+    insert into public.survey_questions (
+      question_key, kind, label, help_text, placeholder, allow_other, required, sort_order
+    )
+    select ${key}, ${question.kind}, ${question.label}, ${question.helpText}, ${question.placeholder},
+           ${question.allowOther}, ${question.required}, coalesce(max(sort_order), 0) + 10
+    from public.survey_questions
+  `;
+  return done(`Added survey question "${question.label}".`);
+}
+
+async function updateQuestion(tx: Db, question: Change<"update_question">) {
+  const updated = await tx`
+    update public.survey_questions
+    set label = ${question.label},
+        help_text = ${question.helpText},
+        placeholder = ${question.placeholder},
+        allow_other = ${question.allowOther},
+        required = ${question.required},
+        hidden = ${question.hidden},
+        updated_at = now()
+    where id = ${question.questionId}
+    returning 1
+  `;
+  return updated.length > 0 ? done(`Updated "${question.label}".`) : refuse(404, "Survey question not found.");
+}
+
+/** Swaps a question with its neighbour, or leaves it when it's already at that end. */
+async function moveQuestion(tx: Db, { questionId, direction }: Change<"move_question">) {
+  const ordered = await tx<{ id: string }[]>`
+    select id from public.survey_questions order by sort_order, created_at for update
+  `;
+  const from = ordered.findIndex((question) => question.id === questionId);
+  if (from === -1) return refuse(404, "Survey question not found.");
+  const to = direction === "up" ? from - 1 : from + 1;
+  const neighbour = ordered[to];
+  if (neighbour) {
+    const place = (id: string, index: number) => tx`
+      update public.survey_questions set sort_order = ${(index + 1) * 10}, updated_at = now() where id = ${id}
+    `;
+    await place(questionId, to);
+    await place(neighbour.id, from);
   }
+  return done("Question order updated.");
+}
 
-  return sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
+/** Adds an option, or restores the hidden one that already has its label. */
+async function addOption(tx: Db, { questionId, label }: Change<"add_option">) {
+  await tx`
+    insert into public.survey_options (question_id, label, sort_order)
+    select ${questionId}, ${label}, coalesce(max(sort_order), 0) + 10
+    from public.survey_options
+    where question_id = ${questionId}
+    on conflict (question_id, lower(label)) do update set hidden = false
+  `;
+  return done(`Added option "${label}".`);
+}
 
-    if (mutation.action === "add_question") {
-      const [maxRow] = await tx<{ maxOrder: number | null }[]>`
-        select max(sort_order) as "maxOrder" from public.survey_questions
-      `;
-      const baseKey = slugifyQuestionKey(mutation.label);
-      const uniqueKey = `${baseKey}_${crypto.randomUUID().slice(0, 6)}`;
-      const nextOrder = (maxRow?.maxOrder ?? 0) + 10;
+async function setOptionHidden(tx: Db, { optionId, hidden }: Change<"toggle_option_hidden">) {
+  const updated = await tx`update public.survey_options set hidden = ${hidden} where id = ${optionId} returning 1`;
+  if (updated.length === 0) return refuse(404, "Survey option not found.");
+  return done(hidden ? "Option hidden from new responses." : "Option restored.");
+}
 
-      await tx`
-        insert into public.survey_questions (
-          question_key, kind, label, help_text, placeholder,
-          allow_other, required, hidden, is_built_in, sort_order
-        )
-        values (
-          ${uniqueKey}, ${mutation.kind}, ${mutation.label}, ${mutation.helpText},
-          ${mutation.placeholder}, ${mutation.allowOther}, ${mutation.required}, false, false, ${nextOrder}
-        )
-      `;
-      return { ok: true, message: `Added survey question "${mutation.label}".` };
-    }
+/** Renames an option, and in the answers of the members who chose it. */
+async function renameOption(tx: Db, { optionId, label }: Change<"rename_option">) {
+  const [option] = await tx<{ questionId: string; label: string }[]>`
+    select question_id as "questionId", label from public.survey_options where id = ${optionId} for update
+  `;
+  if (!option) return refuse(404, "Survey option not found.");
+  if (option.label === label) return done("Option label unchanged.");
 
-    if (mutation.action === "update_question") {
-      const updated = await tx<{ id: string }[]>`
-        update public.survey_questions
-        set label = ${mutation.label},
-            help_text = ${mutation.helpText},
-            placeholder = ${mutation.placeholder},
-            allow_other = ${mutation.allowOther},
-            required = ${mutation.required},
-            hidden = ${mutation.hidden},
-            updated_at = now()
-        where id = ${mutation.questionId}
-        returning id
-      `;
-      if (updated.length === 0) {
-        return { ok: false, status: 404, error: "Survey question not found." };
-      }
-      return { ok: true, message: `Updated "${mutation.label}".` };
-    }
+  const taken = await tx`
+    select 1 from public.survey_options
+    where question_id = ${option.questionId} and lower(label) = lower(${label}) and id <> ${optionId}
+  `;
+  if (taken.length > 0) return refuse(409, `An option named "${label}" already exists on this question.`);
 
-    if (mutation.action === "move_question") {
-      const ordered = await tx<{ id: string; sortOrder: number }[]>`
-        select id, sort_order as "sortOrder"
-        from public.survey_questions
-        order by sort_order asc, created_at asc
-        for update
-      `;
-      const idx = ordered.findIndex((q) => q.id === mutation.questionId);
-      if (idx === -1) return { ok: false, status: 404, error: "Survey question not found." };
-      const swapIdx = mutation.direction === "up" ? idx - 1 : idx + 1;
-      if (swapIdx >= 0 && swapIdx < ordered.length) {
-        const a = ordered[idx]!;
-        const b = ordered[swapIdx]!;
-        await tx`update public.survey_questions set sort_order = ${(swapIdx + 1) * 10}, updated_at = now() where id = ${a.id}`;
-        await tx`update public.survey_questions set sort_order = ${(idx + 1) * 10}, updated_at = now() where id = ${b.id}`;
-      }
-      return { ok: true, message: "Question order updated." };
-    }
-
-    if (mutation.action === "add_option") {
-      const [maxOpt] = await tx<{ maxOrder: number | null }[]>`
-        select max(sort_order) as "maxOrder"
-        from public.survey_options
-        where question_id = ${mutation.questionId}
-      `;
-      const nextOrder = (maxOpt?.maxOrder ?? 0) + 10;
-      await tx`
-        insert into public.survey_options (question_id, label, sort_order, hidden)
-        values (${mutation.questionId}, ${mutation.label}, ${nextOrder}, false)
-        on conflict (question_id, lower(label)) do update
-        set hidden = false
-      `;
-      return { ok: true, message: `Added option "${mutation.label}".` };
-    }
-
-    if (mutation.action === "toggle_option_hidden") {
-      const updated = await tx<{ id: string }[]>`
-        update public.survey_options
-        set hidden = ${mutation.hidden}
-        where id = ${mutation.optionId}
-        returning id
-      `;
-      if (updated.length === 0) {
-        return { ok: false, status: 404, error: "Survey option not found." };
-      }
-      return {
-        ok: true,
-        message: mutation.hidden ? "Option hidden from new responses." : "Option restored.",
-      };
-    }
-
-    if (mutation.action === "rename_option") {
-      const [opt] = await tx<{ id: string; questionId: string; label: string }[]>`
-        select id, question_id as "questionId", label
-        from public.survey_options
-        where id = ${mutation.optionId}
-        for update
-      `;
-      if (!opt) {
-        return { ok: false, status: 404, error: "Survey option not found." };
-      }
-      const oldLabel = opt.label;
-      if (oldLabel.trim() === mutation.label.trim()) {
-        return { ok: true, message: "Option label unchanged." };
-      }
-
-      const [collision] = await tx<{ id: string }[]>`
-        select id
-        from public.survey_options
-        where question_id = ${opt.questionId}
-          and lower(label) = lower(${mutation.label})
-          and id <> ${opt.id}
-        limit 1
-      `;
-      if (collision) {
-        return {
-          ok: false,
-          status: 409,
-          error: `An option named "${mutation.label}" already exists on this question.`,
-        };
-      }
-
-      await tx`
-        update public.survey_options
-        set label = ${mutation.label}
-        where id = ${opt.id}
-      `;
-
-      const affected = await tx<{ profileId: string; selectedValues: string[] }[]>`
-        select profile_id as "profileId", selected_values as "selectedValues"
-        from public.profile_answers
-        where question_id = ${opt.questionId}
-          and ${oldLabel} = any(selected_values)
-      `;
-      for (const row of affected) {
-        const remapped = remapRenamedOptionInValues(row.selectedValues, oldLabel, mutation.label);
-        await tx`
-          update public.profile_answers
-          set selected_values = ${remapped}::text[],
-              updated_at = now()
-          where profile_id = ${row.profileId}
-            and question_id = ${opt.questionId}
-        `;
-      }
-
-      return { ok: true, message: `Renamed option to "${mutation.label}".` };
-    }
-
-    return { ok: false, status: 400, error: "Unsupported survey operation." };
-  }) as Promise<AdminSurveyMutationResult>;
+  await tx`update public.survey_options set label = ${label} where id = ${optionId}`;
+  await tx`
+    update public.profile_answers
+    set selected_values = array_replace(selected_values, ${option.label}, ${label}), updated_at = now()
+    where question_id = ${option.questionId} and ${option.label} = any(selected_values)
+  `;
+  return done(`Renamed option to "${label}".`);
 }

@@ -5,12 +5,12 @@
  * Pure, like `legacy-import.ts`, so it runs in Vitest and Node CLIs alike.
  */
 import {
-  isSafePublicHttpUrl,
   parseSqlInsertStatements,
   stripHtmlKeepingParagraphs,
   type LegacyGatheringRegistrationRecord,
   type LegacyMemberRecord,
 } from "./legacy-import.ts";
+import { safePublicUrl } from "./public-url.ts";
 import { normalizeEmail } from "./validation.ts";
 
 /** The old site's Gathering registration forms, by Gravity Forms form ID. Other years had none. */
@@ -133,7 +133,7 @@ function normalizeWebsite(raw: unknown): string | null {
   const text = str(raw);
   if (!text) return null;
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text.replace(/^\/+/, "")}`;
-  return isSafePublicHttpUrl(withScheme);
+  return safePublicUrl(withScheme);
 }
 
 function normalizeRate(raw: unknown): string | null {
@@ -169,7 +169,7 @@ export function normalizeWordPressMembers(
     const country = str(meta.address_country).toUpperCase();
 
     const photoFile = dump.attachedFiles.get(str(meta.user_photo_id));
-    const legacyAvatarUrl = photoFile ? isSafePublicHttpUrl(new URL(photoFile, uploadsBase).toString()) : null;
+    const legacyAvatarUrl = photoFile ? safePublicUrl(new URL(photoFile, uploadsBase).toString()) : null;
     if (str(meta.user_photo_id) && !photoFile) warnings.push(`Member ${id}: photo attachment ${meta.user_photo_id} not found.`);
 
     const expiry = parseWordPressDate(meta.membership_expiry);

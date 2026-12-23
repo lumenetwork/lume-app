@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
 import {
   getAdminCounts,
@@ -6,38 +6,27 @@ import {
   listPendingApplications,
   reviewApplication,
 } from "./applications.server";
-import { resolvePostSignIn } from "./auth.server";
 import type { Db } from "./db.server";
-import { connectTestDb, testDbReachable } from "./test-db";
-
-const describeDb = (await testDbReachable()) ? describe : describe.skip;
+import { resolvePostSignIn } from "./post-sign-in.server";
+import { saveSignUpDraft } from "./sign-up-drafts.server";
+import { addAuthUser, addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("reviewing applications against Postgres", () => {
   const { inRolledBackTransaction } = connectTestDb();
 
   async function seed(tx: Db) {
-    const [reviewer] = await tx<{ id: string }[]>`
-      insert into auth.users (id, email, aud, role)
-      values (gen_random_uuid(), 'reviewer@example.org', 'authenticated', 'authenticated')
-      returning id
-    `;
-    const [applicant] = await tx<{ id: string }[]>`
-      insert into auth.users (id, email, aud, role)
-      values (gen_random_uuid(), 'applicant@example.org', 'authenticated', 'authenticated')
-      returning id
-    `;
-    await tx`
-      insert into public.profiles (id, email, display_name, status)
-      values (${reviewer!.id}, 'reviewer@example.org', 'Reviewer', 'active'),
-             (${applicant!.id}, 'applicant@example.org', 'Applicant Person', 'pending')
-    `;
-    await tx`update public.profiles set first_name = 'Applicant' where id = ${applicant!.id}`;
+    const reviewerId = await addMember(tx, "reviewer@example.org", { displayName: "Reviewer" });
+    const applicantId = await addMember(tx, "applicant@example.org", {
+      firstName: "Applicant",
+      lastName: "Person",
+      status: "pending",
+    });
     const [app] = await tx<{ id: string }[]>`
       insert into public.applications (profile_id, introduction, location, country_code)
-      values (${applicant!.id}, 'Hello there, I would like to join.', 'Seattle', 'US')
+      values (${applicantId}, 'Hello there, I would like to join.', 'Seattle', 'US')
       returning id
     `;
-    return { reviewerId: reviewer!.id, applicantId: applicant!.id, applicationId: app!.id };
+    return { reviewerId, applicantId, applicationId: app!.id };
   }
 
   test("approving activates the applicant with preferences and a complimentary year", async () => {
@@ -108,16 +97,12 @@ describeDb("the admin dashboard's counts against Postgres", () => {
       // The local database may hold other members, so compare with the counts before.
       const before = await getAdminCounts(tx);
       const email = "counts-claimer@example.org";
-      const [user] = await tx<{ id: string }[]>`
-        insert into auth.users (id, email, aud, role)
-        values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated')
-        returning id
-      `;
+      const userId = await addAuthUser(tx, email);
       await tx`
         insert into public.user_archive (legacy_id, email, display_name, legacy_joined_at)
         values ('counts-test', ${email}, 'Rae Morgan', '2015-03-01')
       `;
-      await resolvePostSignIn(tx, { id: user!.id, email });
+      await resolvePostSignIn(tx, { id: userId, email });
 
       const claimed = await getAdminCounts(tx);
       expect(claimed.activeMembers).toBe(before.activeMembers + 1);
@@ -126,11 +111,11 @@ describeDb("the admin dashboard's counts against Postgres", () => {
       await tx`
         update public.membership_periods
         set starts_at = now() - interval '1 year', ends_at = now()
-        where profile_id = ${user!.id}
+        where profile_id = ${userId}
       `;
       await tx`
         insert into public.membership_periods (profile_id, ends_at, kind)
-        values (${user!.id}, now() + interval '1 year', 'annual_contribution')
+        values (${userId}, now() + interval '1 year', 'annual_contribution')
       `;
       const renewed = await getAdminCounts(tx);
       expect(renewed.activeMembers).toBe(before.activeMembers + 1);
@@ -145,25 +130,60 @@ describeDb("submitting an application against Postgres", () => {
   test("verifying the email turns a sign-up draft into a pending application", async () => {
     await inRolledBackTransaction(async (tx) => {
       const email = "applicant-draft@example.org";
-      const [user] = await tx<{ id: string }[]>`
-        insert into auth.users (id, email, aud, role)
-        values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated')
-        returning id
-      `;
+      const userId = await addAuthUser(tx, email);
       await tx`
         insert into public.application_drafts (email, first_name, last_name, location, country_code, introduction)
         values (${email}, 'Dana', 'Draft', 'Oslo', 'NO', 'Practising developmental coaching.')
       `;
       const notified: string[] = [];
 
-      const next = await resolvePostSignIn(tx, { id: user!.id, email }, {
+      const next = await resolvePostSignIn(tx, { id: userId, email }, {
         notifyAdminOnApplication: async (name) => void notified.push(name),
       });
 
       expect(next).toBe("/pending");
       expect(notified).toEqual(["Dana Draft"]);
-      expect(await getOwnApplicationStatus(tx, user!.id)).toBe("pending");
+      expect(await getOwnApplicationStatus(tx, userId)).toBe("pending");
       expect(await tx`select 1 from public.application_drafts where email = ${email}`).toHaveLength(0);
+    });
+  });
+
+  test("a draft left over a week isn't an application", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const email = "applied-late@example.org";
+      const userId = await addAuthUser(tx, email);
+      await saveSignUpDraft(tx, {
+        email, firstName: "Lou", lastName: "Late", location: "Oslo", countryCode: "NO", introduction: "Hello.", referralNote: null,
+      });
+      await tx`update public.application_drafts set expires_at = now() - interval '1 minute' where email = ${email}`;
+      expect(await resolvePostSignIn(tx, { id: userId, email })).toBe("/unrecognized-email");
+    });
+  });
+
+  test("applying again updates an application still waiting, without telling the Admins twice", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const email = "applies-twice@example.org";
+      const userId = await addAuthUser(tx, email);
+      const notified: string[] = [];
+      const apply = async (introduction: string, referralNote: string | null) => {
+        await saveSignUpDraft(tx, { email, firstName: "Tess", lastName: "Twice", location: "Oslo", countryCode: "NO", introduction, referralNote });
+        const options = { notifyAdminOnApplication: async (name: string) => void notified.push(name) };
+        expect(await resolvePostSignIn(tx, { id: userId, email }, options)).toBe("/pending");
+      };
+      const application = async () =>
+        (await tx`select introduction, referral_note as "referralNote", status from public.applications where profile_id = ${userId}`)[0];
+
+      await apply("My first try.", null);
+      await apply("A better introduction.", "Ada told me");
+      expect(await application()).toEqual({ introduction: "A better introduction.", referralNote: "Ada told me", status: "pending" });
+
+      expect(notified).toEqual(["Tess Twice"]);
+
+      // Once it's reviewed, what it said stands, but the Admins hear that they've tried again.
+      await tx`update public.applications set status = 'declined' where profile_id = ${userId}`;
+      await apply("Once more.", null);
+      expect(await application()).toEqual({ introduction: "A better introduction.", referralNote: "Ada told me", status: "declined" });
+      expect(notified).toEqual(["Tess Twice", "Tess Twice"]);
     });
   });
 });

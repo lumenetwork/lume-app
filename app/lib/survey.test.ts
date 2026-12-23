@@ -1,13 +1,10 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  LONG_ANSWER_MAX,
   OTHER_OPTION_SENTINEL,
   parseAdminSurveyMutation,
-  parsePrivateAddressForm,
-  parseProfileEditForm,
   parseSurveyAnswersFromFormData,
-  remapRenamedOptionInValues,
-  searchOrganizations,
   type SurveyQuestionItem,
 } from "./survey";
 
@@ -86,6 +83,43 @@ describe("parseSurveyAnswersFromFormData", () => {
     expect(res.answers[SAMPLE_QUESTIONS[2]!.id]).toBeUndefined();
   });
 
+  test("counts line breaks as the page does, so a long answer at the limit saves", () => {
+    const answer = "a\n".repeat(1999) + "zz";
+    const [, growingEdge] = SAMPLE_QUESTIONS;
+    const form = new FormData();
+    form.set(`survey:${growingEdge!.id}`, answer.replaceAll("\n", "\r\n"));
+    expect(parseSurveyAnswersFromFormData([growingEdge!], form)).toMatchObject({
+      ok: true,
+      answers: { [growingEdge!.id]: { textValue: answer } },
+    });
+  });
+
+  test("a single choice keeps one, and Other text only when Other is chosen", () => {
+    const one = { ...SAMPLE_QUESTIONS[0]!, kind: "single_select" as const };
+    const answer = (chosen: string[], other: string) => {
+      const form = new FormData();
+      for (const value of chosen) form.append(`survey:${one.id}`, value);
+      form.set(`survey_other:${one.id}`, other);
+      const parsed = parseSurveyAnswersFromFormData([one], form);
+      return parsed.ok && parsed.answers[one.id];
+    };
+    expect(answer(["Integral", "Sociocracy"], "left over")).toEqual({ selectedValues: ["Integral"], textValue: "", otherText: "" });
+    expect(answer([OTHER_OPTION_SENTINEL], "Somatics")).toEqual({ selectedValues: [], textValue: "", otherText: "Somatics" });
+  });
+
+  test("refuses a text answer that's missing or over its limit", () => {
+    const required = { ...SAMPLE_QUESTIONS[1]!, required: true };
+    const refused = (text: string) => {
+      const form = new FormData();
+      form.set(`survey:${required.id}`, text);
+      const parsed = parseSurveyAnswersFromFormData([required], form);
+      return !parsed.ok && parsed.errors[required.id];
+    };
+    expect(refused(" ")).toBe('Please answer "Growing Edge".');
+    expect(refused("x".repeat(LONG_ANSWER_MAX + 1))).toBe(`Keep "Growing Edge" under ${LONG_ANSWER_MAX} characters.`);
+    expect(refused("x".repeat(LONG_ANSWER_MAX))).toBe(false);
+  });
+
   test("rejects missing required visible question answers", () => {
     const res = parseSurveyAnswersFromFormData(SAMPLE_QUESTIONS, new FormData());
     expect(res.ok).toBe(false);
@@ -94,86 +128,7 @@ describe("parseSurveyAnswersFromFormData", () => {
   });
 });
 
-describe("remapRenamedOptionInValues", () => {
-  test("renames matching option labels while preserving order and deduplicating", () => {
-    expect(
-      remapRenamedOptionInValues(["Sociocracy", "Kegan", "Constructive-Developmental"], "kegan", "Constructive-Developmental"),
-    ).toEqual(["Sociocracy", "Constructive-Developmental"]);
-  });
-});
-
-describe("parseProfileEditForm & parsePrivateAddressForm", () => {
-  test("rejects unsafe contact link schemes and accepts valid profile + affiliations", () => {
-    const bad = new FormData();
-    bad.set("firstName", "Ada");
-    bad.set("lastName", "Lovelace");
-    bad.set("location", "London");
-    bad.set("countryCode", "GB");
-    bad.set("timeZone", "Europe/London");
-    bad.append("contactLinkKind", "website");
-    bad.append("contactLinkLabel", "Site");
-    bad.append("contactLinkUrl", "javascript:alert(1)");
-
-    const badRes = parseProfileEditForm(bad);
-    expect(badRes.ok).toBe(false);
-    if (!badRes.ok) expect(badRes.errors.contactLinks).toBeTruthy();
-
-    const good = new FormData();
-    good.set("firstName", "Ada");
-    good.set("lastName", "Lovelace");
-    good.set("location", "London");
-    good.set("countryCode", "gb");
-    good.set("timeZone", "Europe/London");
-    good.set("shortBio", "Systems thinker");
-    good.set("introduction", "Working with developmental frameworks.");
-    good.set("showEmail", "on");
-    good.set("avatarR2Key", "11111111-1111-4111-8111-111111111111.jpg");
-    good.append("contactLinkKind", "website");
-    good.append("contactLinkLabel", "Notes");
-    good.append("contactLinkUrl", "https://lumenetwork.org");
-    good.append("affiliationOrgId", "22222222-2222-4222-8222-222222222222");
-    good.append("affiliationRoleTitle", "Researcher");
-
-    const goodRes = parseProfileEditForm(good);
-    expect(goodRes.ok).toBe(true);
-    if (!goodRes.ok) return;
-    expect(goodRes.value.countryCode).toBe("GB");
-    expect(goodRes.value.showEmail).toBe(true);
-    expect(goodRes.value.contactLinks).toEqual([
-      { kind: "website", label: "Notes", url: "https://lumenetwork.org/" },
-    ]);
-    expect(goodRes.value.affiliations).toEqual([
-      { organizationId: "22222222-2222-4222-8222-222222222222", roleTitle: "Researcher" },
-    ]);
-  });
-
-  test("requires street line and city if partial private address is entered", () => {
-    const partial = new FormData();
-    partial.set("postalCode", "02110");
-    partial.set("addressCountryCode", "US");
-    expect(parsePrivateAddressForm(partial).ok).toBe(false);
-
-    const complete = new FormData();
-    complete.set("addressLine1", "100 Commons Way");
-    complete.set("city", "Boston");
-    complete.set("stateRegion", "MA");
-    complete.set("postalCode", "02110");
-    complete.set("addressCountryCode", "US");
-    expect(parsePrivateAddressForm(complete).ok).toBe(true);
-
-    const noCountry = new FormData();
-    noCountry.set("addressLine1", "100 Commons Way");
-    noCountry.set("city", "Boston");
-    noCountry.set("addressCountryCode", "");
-    expect(parsePrivateAddressForm(noCountry)).toMatchObject({ ok: true, value: { countryCode: "" } });
-
-    const cleared = new FormData();
-    cleared.set("addressCountryCode", "CA");
-    expect(parsePrivateAddressForm(cleared)).toMatchObject({ ok: true, value: { countryCode: "" } });
-  });
-});
-
-describe("parseAdminSurveyMutation & searchOrganizations", () => {
+describe("parseAdminSurveyMutation", () => {
   test("parses admin question and option mutations", () => {
     const form = new FormData();
     form.set("surveyAction", "rename_option");
@@ -190,18 +145,17 @@ describe("parseAdminSurveyMutation & searchOrganizations", () => {
     });
   });
 
-  test("ranks exact, prefix, and fuzzy organization matches", () => {
-    const orgs = [
-      { id: "1", name: "Center for Leadership Maturity" },
-      { id: "2", name: "Lume Research Collective" },
-      { id: "3", name: "Lectica" },
-    ];
-    expect(searchOrganizations(orgs, "lect").map((o) => o.name)).toEqual([
-      "Lectica",
-      "Lume Research Collective",
-    ]);
-    expect(searchOrganizations(orgs, "lume").map((o) => o.name)).toEqual([
-      "Lume Research Collective",
-    ]);
+  test.each([
+    [{ surveyAction: "add_question", label: "New?", kind: "essay" }, "Choose a valid question type."],
+    [{ surveyAction: "add_question", label: "N", kind: "short_text" }, "Question label must be between 2 and 160 characters."],
+    [{ surveyAction: "update_question", label: "New?", questionId: "1" }, "Unknown survey question."],
+    [{ surveyAction: "move_question", questionId: SAMPLE_QUESTIONS[0]!.id, direction: "left" }, "Invalid question reorder request."],
+    [{ surveyAction: "add_option", questionId: SAMPLE_QUESTIONS[0]!.id, label: " " }, "Option label must be 1 to 100 characters."],
+    [{ surveyAction: "toggle_option_hidden", optionId: "" }, "Unknown survey option."],
+    [{ surveyAction: "delete_everything" }, "Unknown survey action."],
+  ])("refuses %o", (fields, error) => {
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) form.set(name, value);
+    expect(parseAdminSurveyMutation(form)).toEqual({ ok: false, error });
   });
 });

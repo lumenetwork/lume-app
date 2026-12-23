@@ -2,6 +2,7 @@
  * Serializes events as an iCalendar (RFC 5545) feed for calendar apps to subscribe to (CAL-6).
  * Times are written in UTC, text is escaped, and long lines are folded at 75 octets.
  */
+import { eventEndsAt } from "~/lib/events";
 
 export type IcsEvent = {
   uid: string;
@@ -61,43 +62,54 @@ export function foldIcsLine(line: string): string {
   return parts.join("\r\n ");
 }
 
-export function buildIcsCalendar(
-  events: readonly IcsEvent[],
-  options: { name: string; now?: Date; domain?: string },
-): string {
-  const stamp = toIcsUtc(options.now ?? new Date());
-  const domain = options.domain ?? "lumenetwork.org";
-  const lines = [
+// Every feed, file and invitation names an event by the same UID, so calendar apps know it's one event.
+const UID_DOMAIN = "lumenetwork.org";
+
+const toFile = (lines: string[]) => `${lines.map(foldIcsLine).join("\r\n")}\r\n`;
+
+/** One VEVENT. `extra` adds properties only some files carry. */
+function eventLines(
+  event: IcsEvent,
+  { now = new Date(), title = event.title, cancelled = event.status === "cancelled", extra = [] }: {
+    now?: Date;
+    title?: string;
+    cancelled?: boolean;
+    extra?: string[];
+  },
+): string[] {
+  return [
+    "BEGIN:VEVENT",
+    `UID:event-${event.uid}@${UID_DOMAIN}`,
+    `DTSTAMP:${toIcsUtc(now)}`,
+    `LAST-MODIFIED:${toIcsUtc(event.updatedAt)}`,
+    `DTSTART:${toIcsUtc(event.startsAt)}`,
+    `DTEND:${toIcsUtc(eventEndsAt(event))}`,
+    `SUMMARY:${escapeIcsText(title)}`,
+    `DESCRIPTION:${escapeIcsText(event.description)}`,
+    `LOCATION:${escapeIcsText(event.location)}`,
+    `URL:${event.url}`,
+    ...extra,
+    `STATUS:${cancelled ? "CANCELLED" : "CONFIRMED"}`,
+    "END:VEVENT",
+  ];
+}
+
+/** Events as a calendar to subscribe to or open. A cancelled one stays, and says so in its title. */
+export function buildIcsCalendar(events: readonly IcsEvent[], { name, now }: { name: string; now?: Date }): string {
+  return toFile([
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Lume Network//Members Calendar//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeIcsText(options.name)}`,
+    `X-WR-CALNAME:${escapeIcsText(name)}`,
     "X-PUBLISHED-TTL:PT1H",
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
-  ];
-
-  for (const event of events) {
-    const end = new Date(event.startsAt.getTime() + event.durationMinutes * 60_000);
-    lines.push(
-      "BEGIN:VEVENT",
-      `UID:event-${event.uid}@${domain}`,
-      `DTSTAMP:${stamp}`,
-      `LAST-MODIFIED:${toIcsUtc(event.updatedAt)}`,
-      `DTSTART:${toIcsUtc(event.startsAt)}`,
-      `DTEND:${toIcsUtc(end)}`,
-      `SUMMARY:${escapeIcsText(event.status === "cancelled" ? `Cancelled: ${event.title}` : event.title)}`,
-      `DESCRIPTION:${escapeIcsText(event.description)}`,
-      `LOCATION:${escapeIcsText(event.location)}`,
-      `URL:${event.url}`,
-      `STATUS:${event.status === "cancelled" ? "CANCELLED" : "CONFIRMED"}`,
-      "END:VEVENT",
-    );
-  }
-
-  lines.push("END:VCALENDAR");
-  return `${lines.map(foldIcsLine).join("\r\n")}\r\n`;
+    ...events.flatMap((event) =>
+      eventLines(event, { now, title: event.status === "cancelled" ? `Cancelled: ${event.title}` : event.title }),
+    ),
+    "END:VCALENDAR",
+  ]);
 }
 
 /**
@@ -122,40 +134,29 @@ export function icsSequence(updatedAt: Date): number {
  */
 export function buildIcsInvitation(
   event: IcsEvent,
-  options: {
+  { method, organizer, attendee, now }: {
     method: "REQUEST" | "CANCEL";
     organizer: { email: string; name: string };
     attendee: { email: string; name: string };
     now?: Date;
-    domain?: string;
   },
 ): string {
-  const domain = options.domain ?? "lumenetwork.org";
-  const end = new Date(event.startsAt.getTime() + event.durationMinutes * 60_000);
-  const cancelled = options.method === "CANCEL" || event.status === "cancelled";
-  const lines = [
+  return toFile([
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Lume Network//Event Invitations//EN",
     "CALSCALE:GREGORIAN",
-    `METHOD:${options.method}`,
-    "BEGIN:VEVENT",
-    `UID:event-${event.uid}@${domain}`,
-    `SEQUENCE:${icsSequence(event.updatedAt)}`,
-    `DTSTAMP:${toIcsUtc(options.now ?? new Date())}`,
-    `LAST-MODIFIED:${toIcsUtc(event.updatedAt)}`,
-    `DTSTART:${toIcsUtc(event.startsAt)}`,
-    `DTEND:${toIcsUtc(end)}`,
-    `SUMMARY:${escapeIcsText(event.title)}`,
-    `DESCRIPTION:${escapeIcsText(event.description)}`,
-    `LOCATION:${escapeIcsText(event.location)}`,
-    `URL:${event.url}`,
-    `ORGANIZER;CN=${quoteParam(options.organizer.name)}:mailto:${options.organizer.email}`,
-    // Already going: the RSVP happened in the app, so no reply is asked for.
-    `ATTENDEE;CN=${quoteParam(options.attendee.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:${options.attendee.email}`,
-    `STATUS:${cancelled ? "CANCELLED" : "CONFIRMED"}`,
-    "END:VEVENT",
+    `METHOD:${method}`,
+    ...eventLines(event, {
+      now,
+      cancelled: method === "CANCEL" || event.status === "cancelled",
+      extra: [
+        `SEQUENCE:${icsSequence(event.updatedAt)}`,
+        `ORGANIZER;CN=${quoteParam(organizer.name)}:mailto:${organizer.email}`,
+        // Already going: the RSVP happened in the app, so no reply is asked for.
+        `ATTENDEE;CN=${quoteParam(attendee.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:${attendee.email}`,
+      ],
+    }),
     "END:VCALENDAR",
-  ];
-  return `${lines.map(foldIcsLine).join("\r\n")}\r\n`;
+  ]);
 }

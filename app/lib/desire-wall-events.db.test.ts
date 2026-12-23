@@ -1,6 +1,5 @@
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
-import type { Db } from "./db.server";
 import { applyDesireWallMutation, loadDesireWall, promoteDesiresToEvent } from "./desire-wall.server";
 import {
   createEvent,
@@ -12,25 +11,10 @@ import {
   resetCalendarToken,
 } from "./events.server";
 import { setRsvp } from "./rsvps.server";
-import { connectTestDb, testDbReachable } from "./test-db";
-
-const describeDb = (await testDbReachable()) ? describe : describe.skip;
+import { addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("Desire Map and events against Postgres (M6, M7)", () => {
   const { inRolledBackTransaction } = connectTestDb();
-
-  async function member(tx: Db, email: string, status = "active") {
-    const [user] = await tx<{ id: string }[]>`
-      insert into auth.users (id, email, aud, role)
-      values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated')
-      returning id
-    `;
-    await tx`
-      insert into public.profiles (id, email, first_name, last_name, display_name, status)
-      values (${user!.id}, ${email}, 'Test', 'Member', ${email}, ${status})
-    `;
-    return user!.id;
-  }
 
   const input = (startsAt: Date) => ({
     title: "Salon",
@@ -49,8 +33,8 @@ describeDb("Desire Map and events against Postgres (M6, M7)", () => {
 
   test("+1 is idempotent, links are unique either way round, and promotion schedules the note", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const author = await member(tx, "desire-author@example.org");
-      const fan = await member(tx, "desire-fan@example.org");
+      const author = await addMember(tx, "desire-author@example.org");
+      const fan = await addMember(tx, "desire-fan@example.org");
       const a = await applyDesireWallMutation(tx, { id: author, isAdmin: false }, {
         intent: "create", title: "Reading circle", body: "", category: "learning", color: "blue", posX: 100, posY: 100,
       });
@@ -81,8 +65,8 @@ describeDb("Desire Map and events against Postgres (M6, M7)", () => {
 
   test("only RSVP'd members and hosts see the meeting link, and feeds never carry it", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const host = await member(tx, "event-host@example.org");
-      const guest = await member(tx, "event-guest@example.org");
+      const host = await addMember(tx, "event-host@example.org");
+      const guest = await addMember(tx, "event-guest@example.org");
       const eventId = await createEvent(tx, host, input(new Date(Date.now() + 86_400_000)));
 
       expect((await getEventForViewer(tx, eventId, { id: guest, isAdmin: false }))!.event.meetingUrl).toBeNull();
@@ -100,8 +84,8 @@ describeDb("Desire Map and events against Postgres (M6, M7)", () => {
 
   test("My Schedule keeps all of a member's history; the all-events feed goes back a year", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const host = await member(tx, "feed-window-host@example.org");
-      const other = await member(tx, "feed-window-other@example.org");
+      const host = await addMember(tx, "feed-window-host@example.org");
+      const other = await addMember(tx, "feed-window-other@example.org");
       const day = 86_400_000;
       const old = await createEvent(tx, host, input(new Date(Date.now() - 2 * 365 * day)));
       const recent = await createEvent(tx, host, input(new Date(Date.now() - 300 * day)));
@@ -120,7 +104,7 @@ describeDb("Desire Map and events against Postgres (M6, M7)", () => {
 
   test("feed tokens are made once, resolve to their member, stop after a reset, and stop on deactivation", async () => {
     await inRolledBackTransaction(async (tx) => {
-      const owner = await member(tx, "feed-owner@example.org");
+      const owner = await addMember(tx, "feed-owner@example.org");
       const first = await getOrCreateCalendarToken(tx, owner);
       expect(await getOrCreateCalendarToken(tx, owner)).toBe(first);
       expect(await findFeedOwner(tx, first)).toBe(owner);

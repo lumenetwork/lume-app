@@ -1,27 +1,9 @@
-import postgres from "postgres";
-import { afterAll, describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
-import { canReachLocalDb, LOCAL_DATABASE_URL } from "../local";
-
-const dbUrl = process.env.DATABASE_URL ?? LOCAL_DATABASE_URL;
-const requireDb = Boolean(process.env.CI || process.env.REQUIRE_DB);
-const reachable = requireDb ? true : await canReachLocalDb(dbUrl);
-const describeDb = reachable ? describe : describe.skip;
+import { connectTestDb, describeDb } from "../../app/lib/test-db";
 
 describeDb("deleting a member's account", () => {
-  const sql = postgres(dbUrl, { max: 1, fetch_types: false, onnotice: () => {} });
-
-  afterAll(() => sql.end());
-
-  async function inRolledBackTransaction(work: (tx: postgres.TransactionSql) => Promise<void>) {
-    const rollback = new Error("rollback");
-    await expect(
-      sql.begin(async (tx) => {
-        await work(tx);
-        throw rollback;
-      }),
-    ).rejects.toBe(rollback);
-  }
+  const { inRolledBackTransaction } = connectTestDb();
 
   test("keeps records other members share, with the reference cleared", async () => {
     await inRolledBackTransaction(async (tx) => {
@@ -108,7 +90,7 @@ describeDb("deleting a member's account", () => {
         values (${member!.id}, 'photo@example.org', 'Photo', ${key})
       `;
       await expect(
-        tx.savepoint((sp) => sp`
+        tx.begin((sp) => sp`
           insert into public.organizations (slug, name, logo_r2_key)
           values ('no-such-logo', 'No Such Logo', '00000000-0000-4000-8000-0000000000cc.png')
         `),

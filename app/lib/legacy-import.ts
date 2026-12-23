@@ -4,6 +4,7 @@
  * Zero Node or Cloudflare imports so it runs unchanged in Workers, Vitest, and Node CLIs.
  */
 import { MEDIA_TYPES } from "./media.ts";
+import { safePublicUrl } from "./public-url.ts";
 import { normalizeEmail } from "./validation.ts";
 
 export type LegacyMemberRecord = {
@@ -151,16 +152,6 @@ export type NormalizedSumAppDataset = {
   warnings: string[];
 };
 
-export type PublicAlumniMapNode = {
-  id: string;
-  displayName: string;
-  firstName: string;
-  avatarUrl: string | null;
-  countryCode: string | null;
-  tags: string[];
-  isAlumni: true;
-};
-
 const EMAIL_IN_TEXT_RE = /[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+/g;
 
 function cleanString(value: unknown): string {
@@ -258,7 +249,7 @@ export function htmlToCleanMarkdown(html: string): string {
     /<\s*a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/\s*a\s*>/gi,
     (_, href: string, label: string) => {
       const cleanLabel = decodeHtmlEntities(replaceUntilStable(label, ANY_TAG, "")).trim();
-      const safeHref = isSafePublicHttpUrl(decodeHtmlEntities(href));
+      const safeHref = safePublicUrl(decodeHtmlEntities(href));
       if (!safeHref) return cleanLabel;
       return cleanLabel ? `[${cleanLabel}](${safeHref})` : safeHref;
     },
@@ -300,56 +291,6 @@ export function stripHtmlKeepingParagraphs(html: string): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-}
-
-function isBlockedHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (!host) return true;
-  if (
-    host === "localhost" ||
-    host === "::1" ||
-    host === "::" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal")
-  ) {
-    return true;
-  }
-  if (/^(fc|fd)[0-9a-f:]+$/i.test(host) || /^fe80:/i.test(host)) return true;
-
-  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (ipv4) {
-    const a = Number(ipv4[1]);
-    const b = Number(ipv4[2]);
-    if (a === 0 || a === 10 || a === 127) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-  }
-  return false;
-}
-
-/** Validates external URLs and blocks private/loopback/metadata SSRF targets. */
-export function isSafePublicHttpUrl(
-  raw: unknown,
-  options: { httpsOnly?: boolean } = {},
-): string | null {
-  const text = cleanString(raw);
-  if (!text) return null;
-  let parsed: URL;
-  try {
-    parsed = new URL(text);
-  } catch {
-    return null;
-  }
-  const protocol = parsed.protocol.toLowerCase();
-  if (options.httpsOnly ? protocol !== "https:" : protocol !== "http:" && protocol !== "https:") {
-    return null;
-  }
-  if (parsed.username || parsed.password) return null;
-  if (isBlockedHostname(parsed.hostname)) return null;
-  return parsed.toString();
 }
 
 function fnv32(seed: number, input: string): number {
@@ -726,7 +667,7 @@ function normalizeMemberRow(
   const location = cleanString(pickField(row, ["location", "city", "region", "address"])) || null;
   const countryCode = normalizeCountryCode(pickField(row, ["country_code", "country"]));
   const avatarCandidate = pickField(row, ["avatar_url", "legacy_avatar_url", "photo_url", "avatar", "image_url"]);
-  const legacyAvatarUrl = isSafePublicHttpUrl(avatarCandidate);
+  const legacyAvatarUrl = safePublicUrl(avatarCandidate);
 
   const legacyJoinedAt = parseDateValue(pickField(row, ["joined_at", "legacy_joined_at", "created_at", "date_joined"]));
   const legacyExpiresAt = parseDateValue(pickField(row, ["expires_at", "legacy_expires_at", "membership_expires_at"]));
@@ -906,44 +847,6 @@ export function normalizeSumAppExport(input: {
     surveyAttributes,
     edges: Array.from(edgeMap.values()),
     warnings,
-  };
-}
-
-/**
- * Projects an unclaimed `user_archive` row for the optional Network Map Alumni layer (`MIG-2`).
- * Explicitly omits `email` and raw street `location`, and scrubs email strings from survey tags.
- */
-export function toPublicAlumniMapNode(
-  archive: {
-    id: string;
-    displayName: string;
-    firstName?: string | null;
-    avatarR2Key?: string | null;
-    countryCode?: string | null;
-  },
-  attributes: { answerValues: string[] }[] = [],
-): PublicAlumniMapNode {
-  const firstName =
-    cleanString(archive.firstName) ||
-    cleanString(archive.displayName).split(/\s+/)[0] ||
-    "Member";
-  const tags = Array.from(
-    new Set(
-      attributes
-        .flatMap((attr) => attr.answerValues)
-        .map((val) => val.replace(EMAIL_IN_TEXT_RE, "").trim())
-        .filter((val) => val.length > 0 && val.length <= 80),
-    ),
-  );
-
-  return {
-    id: `archive:${archive.id}`,
-    displayName: cleanString(archive.displayName) || firstName,
-    firstName,
-    avatarUrl: archive.avatarR2Key ? `/media/${archive.avatarR2Key}` : null,
-    countryCode: normalizeCountryCode(archive.countryCode),
-    tags,
-    isAlumni: true,
   };
 }
 

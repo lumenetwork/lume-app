@@ -3,13 +3,11 @@ import { describe, expect, test } from "vitest";
 import {
   deterministicMediaKey,
   htmlToCleanMarkdown,
-  isSafePublicHttpUrl,
   normalizeSumAppExport,
   parseCsvRows,
   parseSqlInsertStatements,
   stripHtmlToText,
   summarizeSumAppImportPlan,
-  toPublicAlumniMapNode,
 } from "./legacy-import";
 import { IMAGE_KEY, MEDIA_KEY } from "./media";
 
@@ -49,21 +47,7 @@ describe("parseCsvRows", () => {
   });
 });
 
-describe("isSafePublicHttpUrl & deterministicMediaKey", () => {
-  test("blocks non-HTTP schemes, credentials, and private/metadata IP targets", () => {
-    expect(isSafePublicHttpUrl("https://cdn.lumenetwork.org/avatars/ada.jpg")).toBe(
-      "https://cdn.lumenetwork.org/avatars/ada.jpg",
-    );
-    expect(isSafePublicHttpUrl("http://lumenetwork.org/about", { httpsOnly: true })).toBeNull();
-    expect(isSafePublicHttpUrl("javascript:alert(1)")).toBeNull();
-    expect(isSafePublicHttpUrl("file:///etc/passwd")).toBeNull();
-    expect(isSafePublicHttpUrl("https://user:pass@example.org/a.png")).toBeNull();
-    expect(isSafePublicHttpUrl("http://127.0.0.1/avatar.png")).toBeNull();
-    expect(isSafePublicHttpUrl("https://169.254.169.254/latest/meta-data")).toBeNull();
-    expect(isSafePublicHttpUrl("https://192.168.1.5/avatar.png")).toBeNull();
-    expect(isSafePublicHttpUrl("http://localhost:8080/test.png")).toBeNull();
-  });
-
+describe("deterministicMediaKey", () => {
   test("produces identical valid UUID-based R2 keys across re-runs", () => {
     const first = deterministicMediaKey("avatar", "lume_sql", "user-42", "JPG");
     const second = deterministicMediaKey("avatar", "lume_sql", "user-42", "jpg");
@@ -101,8 +85,8 @@ describe("htmlToCleanMarkdown", () => {
   });
 });
 
-describe("normalizeSumAppExport & toPublicAlumniMapNode", () => {
-  test("maps strength labels, deduplicates edges, drops self-loops, and hides private fields in alumni projection", () => {
+describe("normalizeSumAppExport", () => {
+  test("maps strength labels, deduplicates edges, and drops self-loops", () => {
     const members = parseCsvRows(
       `id,email,name,location,country_code,Practices & Modalities\n` +
         `sa-1,alice@example.org,Alice Walker,"123 Main St, Portland, OR",US,"Immunity to Change; alice@example.org"\n` +
@@ -131,29 +115,5 @@ describe("normalizeSumAppExport & toPublicAlumniMapNode", () => {
 
     const summary = summarizeSumAppImportPlan(normalized);
     expect(summary.counts).toEqual({ members: 2, surveyAttributes: 2, edges: 1 });
-
-    // Privacy check (MIG-2): serialized public alumni node never leaks email or street address.
-    const publicNode = toPublicAlumniMapNode(
-      {
-        id: "arch-uuid-1",
-        displayName: "Alice Walker",
-        firstName: "Alice",
-        avatarR2Key: null,
-        countryCode: "US",
-      },
-      aliceAttrs,
-    );
-    const serialized = JSON.stringify(publicNode);
-    expect(serialized).not.toContain("alice@example.org");
-    expect(serialized).not.toContain("123 Main St");
-    expect(publicNode).toEqual({
-      id: "archive:arch-uuid-1",
-      displayName: "Alice Walker",
-      firstName: "Alice",
-      avatarUrl: null,
-      countryCode: "US",
-      tags: ["Immunity to Change"],
-      isAlumni: true,
-    });
   });
 });

@@ -1,6 +1,7 @@
 import { Form, Link, redirect } from "react-router";
 
-import { servicesContext } from "~/context";
+import { AccountPage } from "~/components/account-page";
+import { signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/deactivated";
 
 export function meta({}: Route.MetaArgs) {
@@ -8,18 +9,16 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  if (!services.viewer) throw redirect("/sign-in");
+  const { services, email } = signedIn(context);
   const access = await services.access();
   if (access.status === "active") throw redirect(access.nextWelcomePath);
   if (access.status === "pending") throw redirect("/pending");
-  return { email: services.viewer.email };
+  return { email };
 }
 
 export default function DeactivatedAccount({ loaderData }: Route.ComponentProps) {
   return (
-    <div className="container-narrow py-12">
-      <h1 className="text-heading-1 font-medium text-brand-dark">Account deactivated</h1>
+    <AccountPage title="Account deactivated">
       <p className="mt-4 text-ink">
         This Lume Network account{loaderData.email ? ` (${loaderData.email})` : ""} has been
         deactivated. Your historical contributions are preserved, and an Admin can reactivate your
@@ -32,6 +31,6 @@ export default function DeactivatedAccount({ loaderData }: Route.ComponentProps)
           </button>
         </Form>
       </div>
-    </div>
+    </AccountPage>
   );
 }

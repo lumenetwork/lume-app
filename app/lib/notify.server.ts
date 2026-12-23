@@ -1,5 +1,6 @@
 import type { Db } from "~/lib/db.server";
 import type { EmailChoice, PostmarkStream } from "~/lib/email-choices";
+import { memberName } from "~/lib/member-name.server";
 import type { PostmarkMessage, SendEmailResult } from "~/lib/postmark.server";
 
 type SendEmail = (message: Omit<PostmarkMessage, "from"> & { from?: string }) => Promise<SendEmailResult>;
@@ -42,7 +43,7 @@ export async function deliverableRecipients(
     select p.id as "profileId",
            p.email,
            p.first_name as "firstName",
-           coalesce(nullif(p.display_name, ''), nullif(btrim(p.first_name || ' ' || p.last_name), ''), 'Lume member') as name
+           ${memberName(sql)} as name
     from public.profiles p
     left join public.member_preferences mp on mp.profile_id = p.id
     where p.id = any(${ids}::uuid[])

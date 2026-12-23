@@ -9,7 +9,7 @@ import { formatEventWhen } from "~/lib/events";
 import { buildIcsInvitation } from "~/lib/ics";
 import type { EmailAttachment } from "~/lib/postmark.server";
 
-export const INVITATION_ORGANIZER = { name: "Lume Network", email: "admin@lumenetwork.org" };
+const INVITATION_ORGANIZER = { name: "Lume Network", email: "admin@lumenetwork.org" };
 
 type Recipient = { email: string; name: string; firstName: string };
 

@@ -3,16 +3,15 @@
  * - Idempotent transactional upserts into `user_archive`, `connections`, `legacy_*` tables, and
  *   `archived_gathering_registrations`
  * - Safe R2 avatar re-hosting with SSRF, size, and magic-byte verification
- * - Atomic post-claim ownership transfer when a returning member claims `user_archive`
  */
 import type { Db } from "./db.server.ts";
 import {
   deterministicMediaKey,
-  isSafePublicHttpUrl,
   type LegacyMemberRecord,
   type NormalizedLegacyDataset,
   type NormalizedSumAppDataset,
 } from "./legacy-import.ts";
+import { safePublicUrl } from "./public-url.ts";
 import {
   extensionOf,
   looksLikeImage,
@@ -63,7 +62,7 @@ export async function rehostLegacyAvatar(
   legacyId: string,
   adapter: AvatarStorageAdapter,
 ): Promise<RehostedAvatar | null> {
-  const safeUrl = isSafePublicHttpUrl(rawUrl, { httpsOnly: true });
+  const safeUrl = safePublicUrl(rawUrl, { httpsOnly: true });
   if (!safeUrl) return null;
 
   const fetchImpl = adapter.fetchFn ?? fetch;
@@ -521,125 +520,4 @@ export async function executeSumAppImport(
       edgesUpserted,
     };
   }) as Promise<SumAppExecutionReport>;
-}
-
-/**
- * Transfers migrated `connections`, legacy forum content, events, resources, survey attributes,
- * and avatar ownership from an unclaimed `user_archive` row to a freshly claimed `profiles.id`.
- */
-export async function transferArchiveOwnership(
-  tx: Db,
-  archiveId: string,
-  profileId: string,
-): Promise<void> {
-  // Remove any edge that would become a self-loop once archiveId upgrades to profileId.
-  await tx`
-    delete from public.connections
-    where (source_archive_id = ${archiveId} and target_profile_id = ${profileId})
-       or (target_archive_id = ${archiveId} and source_profile_id = ${profileId})
-  `;
-
-  // Merge outgoing archive edges that collide with an existing edge owned by profileId.
-  await tx`
-    update public.connections existing
-    set strength = greatest(existing.strength, dup.strength),
-        reason = case
-          when length(trim(existing.reason)) > 0 then existing.reason
-          else dup.reason
-        end,
-        updated_at = now()
-    from public.connections dup
-    where dup.source_archive_id = ${archiveId}
-      and existing.source_profile_id = ${profileId}
-      and existing.target_profile_id is not distinct from dup.target_profile_id
-      and existing.target_archive_id is not distinct from dup.target_archive_id
-  `;
-  await tx`
-    delete from public.connections dup
-    using public.connections existing
-    where dup.source_archive_id = ${archiveId}
-      and existing.source_profile_id = ${profileId}
-      and existing.target_profile_id is not distinct from dup.target_profile_id
-      and existing.target_archive_id is not distinct from dup.target_archive_id
-  `;
-
-  // Merge incoming archive edges that collide with an existing edge targeting profileId.
-  await tx`
-    update public.connections existing
-    set strength = greatest(existing.strength, dup.strength),
-        reason = case
-          when length(trim(existing.reason)) > 0 then existing.reason
-          else dup.reason
-        end,
-        updated_at = now()
-    from public.connections dup
-    where dup.target_archive_id = ${archiveId}
-      and existing.target_profile_id = ${profileId}
-      and existing.source_profile_id is not distinct from dup.source_profile_id
-      and existing.source_archive_id is not distinct from dup.source_archive_id
-  `;
-  await tx`
-    delete from public.connections dup
-    using public.connections existing
-    where dup.target_archive_id = ${archiveId}
-      and existing.target_profile_id = ${profileId}
-      and existing.source_profile_id is not distinct from dup.source_profile_id
-      and existing.source_archive_id is not distinct from dup.source_archive_id
-  `;
-
-  await tx`
-    update public.connections
-    set source_profile_id = ${profileId},
-        source_archive_id = null,
-        updated_at = now()
-    where source_archive_id = ${archiveId}
-  `;
-
-  await tx`
-    update public.connections
-    set target_profile_id = ${profileId},
-        target_archive_id = null,
-        updated_at = now()
-    where target_archive_id = ${archiveId}
-  `;
-
-  await tx`
-    update public.legacy_forum_threads
-    set author_profile_id = ${profileId}
-    where author_archive_id = ${archiveId} and author_profile_id is null
-  `;
-
-  await tx`
-    update public.legacy_forum_posts
-    set author_profile_id = ${profileId}
-    where author_archive_id = ${archiveId} and author_profile_id is null
-  `;
-
-  await tx`
-    update public.legacy_events
-    set host_profile_id = ${profileId}
-    where host_archive_id = ${archiveId} and host_profile_id is null
-  `;
-
-  await tx`
-    update public.legacy_resources
-    set author_profile_id = ${profileId}
-    where author_archive_id = ${archiveId} and author_profile_id is null
-  `;
-
-  await tx`
-    update public.legacy_survey_attributes
-    set profile_id = ${profileId},
-        updated_at = now()
-    where archive_id = ${archiveId} and profile_id is null
-  `;
-
-  await tx`
-    update public.media_objects m
-    set uploader_id = ${profileId}
-    from public.user_archive a
-    where a.id = ${archiveId}
-      and m.r2_key = a.avatar_r2_key
-      and m.uploader_id is null
-  `;
 }

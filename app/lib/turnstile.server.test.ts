@@ -98,6 +98,29 @@ describe("verifyTurnstileSubmission", () => {
     });
   });
 
+  test.each([
+    ["can't be reached", async () => { throw new TypeError("Network connection lost."); }, { error: expect.objectContaining({ message: "Network connection lost." }) }],
+    ["is failing", async () => new Response("", { status: 503 }), { status: 503 }],
+  ])("asks the visitor to try again when Cloudflare %s, and logs why", async (_, answer, cause) => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await verifyTurnstileSubmission(
+      {
+        clientAddress: "203.0.113.10",
+        expectedHostname: "lumenetwork.org",
+        token: "live-token",
+        config: { siteKey: "live-key", secretKey: "live-secret" },
+      },
+      answer as typeof fetch,
+    );
+    expect(result).toEqual({
+      ok: false,
+      status: 502,
+      error: "Verification service is temporarily unavailable. Please try again.",
+    });
+    expect(logged).toHaveBeenCalledWith({ turnstile: "unavailable", ...cause });
+    logged.mockRestore();
+  });
+
   test("rejects a token earned on another hostname, such as localhost", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const fetchMock = vi

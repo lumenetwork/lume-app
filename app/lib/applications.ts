@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { readMultiline, readText } from "~/lib/form-fields";
+
+
 export const REVIEW_NOTE_MAX = 1000;
 
 export type ReviewDecision = "approved" | "declined";
@@ -15,20 +18,15 @@ const reviewSchema = z.object({
   decision: z.enum(["approve", "decline"], { message: "Choose Approve or Decline." }),
   note: z
     .string()
-    .trim()
     .max(REVIEW_NOTE_MAX, `Keep the note to ${REVIEW_NOTE_MAX} characters.`),
 });
 
 /** Parses the Approve/Decline form on `/admin/applications`. */
 export function parseReviewForm(form: FormData): { ok: true; value: ReviewInput } | { ok: false; error: string } {
-  const field = (key: string) => {
-    const value = form.get(key);
-    return typeof value === "string" ? value : "";
-  };
   const parsed = reviewSchema.safeParse({
-    applicationId: field("applicationId"),
-    decision: field("decision"),
-    note: field("note"),
+    applicationId: readText(form, "applicationId"),
+    decision: readText(form, "decision"),
+    note: readMultiline(form, "note"),
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
   return {

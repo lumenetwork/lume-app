@@ -9,7 +9,7 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 /** Whether a +1 post for this note is in flight, and what it will set, for an optimistic count. */
-export function useVoteState(note: DesireNote, fetcher: ReturnType<typeof useFetcher>) {
+function useVoteState(note: DesireNote, fetcher: ReturnType<typeof useFetcher>) {
   const pending = fetcher.formData?.get("intent") === "vote" && fetcher.formData.get("desireId") === note.id;
   const voted = pending ? fetcher.formData!.get("vote") === "on" : note.viewerVoted;
   const votes = note.votes + (voted === note.viewerVoted ? 0 : voted ? 1 : -1);

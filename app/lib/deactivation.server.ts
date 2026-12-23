@@ -2,7 +2,7 @@ import type { Db } from "~/lib/db.server";
 import { ADMIN_ROLE } from "~/lib/roles";
 import { setUserRoles } from "~/lib/roles.server";
 
-export const DEACTIVATED_REASON = "Account was deactivated";
+const DEACTIVATED_REASON = "Account was deactivated";
 
 /**
  * Deactivates `profileId`'s account for `by` (either self or an Admin).
@@ -12,8 +12,7 @@ export async function deactivateAccount(
   sql: Db,
   { profileId, by }: { profileId: string; by: string },
 ): Promise<{ ok: true } | { ok: false; problem: string }> {
-  return sql.begin(async (begun) => {
-    const tx = begun as unknown as Db;
+  return sql.begin<{ ok: true } | { ok: false; problem: string }>(async (tx) => {
     const [profile] = await tx<{ status: string }[]>`
       select status
       from public.profiles
@@ -21,7 +20,7 @@ export async function deactivateAccount(
       for no key update
     `;
     if (!profile || profile.status === "deactivated") {
-      return { ok: false as const, problem: "This account is already deactivated." };
+      return { ok: false, problem: "This account is already deactivated." };
     }
 
     const roleUpdate = await setUserRoles(tx, {
@@ -41,8 +40,8 @@ export async function deactivateAccount(
       where id = ${profileId}
     `;
 
-    return { ok: true as const };
-  }) as Promise<{ ok: true } | { ok: false; problem: string }>;
+    return { ok: true };
+  });
 }
 
 /** Reactivates a deactivated account. Past roles are not automatically restored. */

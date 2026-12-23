@@ -1,28 +1,26 @@
 import { useState } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
 
+import { Avatar } from "~/components/avatar";
+import { ContactLinksField } from "~/components/contact-links-field";
+import { CountryOptions, FIELD_LABEL, SelectField, TextAreaField, TextField } from "~/components/form-fields";
+import { FieldError, StatusMessage } from "~/components/messages";
 import { OrgAffiliationPicker } from "~/components/org-affiliation-picker";
 import { PhotoCropper } from "~/components/photo-cropper";
-import { AdminSurveyBuilderPanel, SurveyFormFields } from "~/components/survey-form";
+import { SurveyBuilder } from "~/components/survey-builder";
+import { SurveyFormFields } from "~/components/survey-form";
 import { TimeZoneField } from "~/components/time-zone-field";
-import { countries } from "~/content/countries";
-import { servicesContext } from "~/context";
-import { mediaUrl } from "~/lib/media";
-import {
-  createOrganization,
-  getOwnProfileEditorData,
-  saveOwnPrivateAddress,
-  saveOwnProfileEditorData,
-} from "~/lib/profiles.server";
-import {
-  parseAdminSurveyMutation,
-  parsePrivateAddressForm,
-  parseProfileEditForm,
-  parseSurveyAnswersFromFormData,
-  type ContactLink,
-} from "~/lib/survey";
+import { IMAGE_TYPES, useImageUpload } from "~/components/use-image-upload";
+import { readMultiline, readText } from "~/lib/form-fields";
+import { notFound } from "~/lib/not-found";
+import { createOrganization } from "~/lib/organizations.server";
+import { pick } from "~/lib/pick";
+import { parsePrivateAddressForm, parseProfileEditForm } from "~/lib/profile-form";
+import { INTRODUCTION_MAX, SHORT_BIO_MAX } from "~/lib/profile-limits";
+import { getOwnProfileEditorData, saveOwnPrivateAddress, saveOwnProfileEditorData } from "~/lib/profiles.server";
+import { parseAdminSurveyMutation, parseSurveyAnswersFromFormData } from "~/lib/survey";
 import { applyAdminSurveyMutation, listSurveyQuestions } from "~/lib/survey.server";
-import { requireActiveMember } from "~/middleware/services.server";
+import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/settings-profile";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];
@@ -32,15 +30,15 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const url = new URL(request.url);
   const editSurveyMode = access.isAdmin && url.searchParams.get("editSurvey") === "1";
 
-  const editor = await getOwnProfileEditorData(services.db(), services.viewer!.userId, {
+  const editor = await getOwnProfileEditorData(sql, viewerId, {
     includeHiddenSurvey: editSurveyMode,
   });
-  if (!editor) throw new Response("Not found", { status: 404 });
+  if (!editor) throw notFound();
 
   return {
     ...editor,
@@ -50,19 +48,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
-  const userId = services.viewer!.userId;
-  const sql = services.db();
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "save_profile");
 
   if (intent === "create_org") {
-    const created = await createOrganization(sql, userId, {
-      name: String(form.get("orgName") ?? ""),
-      websiteUrl: String(form.get("orgWebsite") ?? "").trim() || null,
-      description: String(form.get("orgDescription") ?? ""),
-      logoR2Key: String(form.get("orgLogoR2Key") ?? "").trim() || null,
+    const created = await createOrganization(sql, viewerId, {
+      name: readText(form, "orgName"),
+      websiteUrl: readText(form, "orgWebsite") || null,
+      description: readMultiline(form, "orgDescription"),
+      logoR2Key: readText(form, "orgLogoR2Key") || null,
     });
     if (!created.ok) {
       return data({ createOrgError: created.error }, { status: 400 });
@@ -87,9 +83,11 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (!parsed.ok) {
       return data({ addressError: parsed.error }, { status: 400 });
     }
-    await saveOwnPrivateAddress(sql, userId, parsed.value);
+    await saveOwnPrivateAddress(sql, viewerId, parsed.value);
     return { addressSaved: true };
   }
+
+  if (intent !== "save_profile") return data({ error: "Unknown action." }, { status: 400 });
 
   const questions = await listSurveyQuestions(sql, { includeHidden: false });
   const parsedProfile = parseProfileEditForm(form);
@@ -105,7 +103,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     );
   }
 
-  await saveOwnProfileEditorData(sql, userId, parsedProfile.value, questions, parsedSurvey.answers);
+  await saveOwnProfileEditorData(sql, viewerId, parsedProfile.value, questions, parsedSurvey.answers);
   return { profileSaved: true };
 }
 
@@ -113,51 +111,16 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
   const busy = useNavigation().state !== "idle";
   const { profile, privateAddress, affiliations, organizations, questions, answers } = loaderData;
 
-  const [avatarKey, setAvatarKey] = useState<string>(profile.avatarR2Key ?? "");
+  const photo = useImageUpload(profile.avatarR2Key ?? "", "Could not upload photo.");
   const [cropFile, setCropFile] = useState<File | null>(null);
-  const [avatarUploading, setAvatarUploading] = useState(false);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
 
-  const [links, setLinks] = useState<ContactLink[]>(
-    profile.contactLinks.length > 0
-      ? profile.contactLinks
-      : [{ kind: "website", label: "Website", url: "" }],
-  );
-
-  async function uploadCroppedAvatar(cropped: File | null) {
-    setCropFile(null);
-    if (!cropped) return;
-    setAvatarError(null);
-    setAvatarUploading(true);
-    try {
-      const form = new FormData();
-      form.set("file", cropped);
-      const res = await fetch("/upload/photo", { method: "POST", body: form });
-      const payload = (await res.json()) as { key?: string; error?: string };
-      if (!res.ok || !payload.key) {
-        setAvatarError(payload.error ?? "Could not upload photo.");
-        return;
-      }
-      setAvatarKey(payload.key);
-    } catch {
-      setAvatarError("Could not upload photo.");
-    } finally {
-      setAvatarUploading(false);
-    }
-  }
-
-  const profileSaved = Boolean(actionData && "profileSaved" in actionData && actionData.profileSaved);
-  const addressSaved = Boolean(actionData && "addressSaved" in actionData && actionData.addressSaved);
-  const profileErrors =
-    actionData && "profileErrors" in actionData ? actionData.profileErrors : undefined;
-  const surveyErrors =
-    actionData && "surveyErrors" in actionData ? actionData.surveyErrors : undefined;
-  const addressError =
-    actionData && "addressError" in actionData ? actionData.addressError : undefined;
-  const adminSurveyStatus =
-    actionData && "adminSurveyStatus" in actionData ? actionData.adminSurveyStatus : undefined;
-  const adminSurveyError =
-    actionData && "adminSurveyError" in actionData ? actionData.adminSurveyError : undefined;
+  const profileSaved = pick(actionData, "profileSaved");
+  const addressSaved = pick(actionData, "addressSaved");
+  const profileErrors = pick(actionData, "profileErrors");
+  const surveyErrors = pick(actionData, "surveyErrors");
+  const addressError = pick(actionData, "addressError");
+  const adminSurveyStatus = pick(actionData, "adminSurveyStatus");
+  const adminSurveyError = pick(actionData, "adminSurveyError");
 
   return (
     <div className="space-y-8">
@@ -173,7 +136,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
       )}
 
       {loaderData.editSurveyMode && (
-        <AdminSurveyBuilderPanel
+        <SurveyBuilder
           questions={questions}
           statusMessage={adminSurveyStatus}
           errorMessage={adminSurveyError}
@@ -181,7 +144,14 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
       )}
 
       {cropFile && (
-        <PhotoCropper file={cropFile} shape="circle" onDone={(f) => void uploadCroppedAvatar(f)} />
+        <PhotoCropper
+          file={cropFile}
+          shape="circle"
+          onDone={(cropped) => {
+            setCropFile(null);
+            if (cropped) void photo.upload(cropped);
+          }}
+        />
       )}
 
       <section className="panel p-6">
@@ -205,28 +175,21 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           </Link>
         </div>
 
-        {profileSaved && (
-          <p role="status" className="notice mt-4">
-            Profile and survey responses saved.
-          </p>
-        )}
+        <StatusMessage className="notice mt-4">{profileSaved && "Profile and survey responses saved."}</StatusMessage>
+
+        <FieldError className="mt-4">{pick(actionData, "error")}</FieldError>
 
         <Form method="post" className="mt-6 space-y-8">
           <input type="hidden" name="intent" value="save_profile" />
-          <input type="hidden" name="avatarR2Key" value={avatarKey} />
+          <input type="hidden" name="avatarR2Key" value={photo.key} />
 
           <div className="flex flex-wrap items-center gap-5">
-            {avatarKey ? (
-              <img
-                src={mediaUrl(avatarKey)}
-                alt="Profile avatar preview"
-                className="h-20 w-20 rounded-full border border-border-subtle object-cover"
-              />
-            ) : (
-              <div className="grid h-20 w-20 place-items-center rounded-full bg-accent/15 text-xl font-bold text-ink">
-                {(profile.firstName[0] ?? "") + (profile.lastName[0] ?? "")}
-              </div>
-            )}
+            <Avatar
+              photoKey={photo.key || null}
+              initials={(profile.firstName[0] ?? "") + (profile.lastName[0] ?? "")}
+              alt="Profile avatar preview"
+              className="size-20 text-xl font-bold text-ink"
+            />
 
             <div className="space-y-1.5 text-sm">
               <label className="block font-bold text-ink-muted">Profile photo (JPG/PNG/WebP, max 5 MB)</label>
@@ -234,10 +197,10 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 {/* The browser's own file control, hidden inside a button-styled label. It's cleared
                     once the cropper has the file, so its "No file chosen" would always show. */}
                 <label className="btn btn-secondary btn-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
-                  {avatarKey ? "Change photo" : "Choose photo"}
+                  {photo.key ? "Change photo" : "Choose photo"}
                   <input
                     type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    accept={IMAGE_TYPES}
                     className="sr-only"
                     onChange={(e) => {
                       const selected = e.target.files?.[0];
@@ -246,121 +209,90 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                     }}
                   />
                 </label>
-                {avatarKey && (
+                {photo.key && (
                   <button
                     type="button"
-                    onClick={() => setAvatarKey("")}
+                    onClick={() => photo.setKey("")}
                     className="cursor-pointer text-xs text-ink-muted underline hover:text-ink"
                   >
                     Remove photo
                   </button>
                 )}
               </div>
-              {avatarUploading && <p className="text-xs text-ink-muted">Uploading photo…</p>}
-              {avatarError && (
-                <p role="alert" className="field-error">
-                  {avatarError}
-                </p>
-              )}
+              {photo.uploading && <p className="text-xs text-ink-muted">Uploading photo…</p>}
+              <FieldError>{photo.error ?? profileErrors?.avatarR2Key}</FieldError>
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <label className="block text-sm font-medium text-ink">
-              First Name *
-              <input
-                name="firstName"
-                required
-                defaultValue={profile.firstName}
-                className="field mt-1"
-              />
-              {profileErrors?.firstName && (
-                <span className="field-error block">
-                  {profileErrors.firstName}
-                </span>
-              )}
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Last Name *
-              <input
-                name="lastName"
-                required
-                defaultValue={profile.lastName}
-                className="field mt-1"
-              />
-              {profileErrors?.lastName && (
-                <span className="field-error block">
-                  {profileErrors.lastName}
-                </span>
-              )}
-            </label>
+            <TextField
+              label="First Name *"
+              name="firstName"
+              required
+              defaultValue={profile.firstName}
+              error={profileErrors?.firstName}
+            />
+            <TextField
+              label="Last Name *"
+              name="lastName"
+              required
+              defaultValue={profile.lastName}
+              error={profileErrors?.lastName}
+            />
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <label className="block text-sm font-medium text-ink">
-              City or Region *
-              <input
-                name="location"
-                required
-                defaultValue={profile.location}
-                placeholder="e.g., Boulder, Colorado"
-                className="field mt-1"
-              />
-              {profileErrors?.location && (
-                <span className="field-error block">
-                  {profileErrors.location}
-                </span>
-              )}
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Country *
-              <select
-                name="countryCode"
-                required
-                defaultValue={profile.countryCode}
-                className="field mt-1 py-1.5 text-[14px]"
-              >
-                {countries.map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <TextField
+              label="City or Region *"
+              name="location"
+              required
+              defaultValue={profile.location}
+              placeholder="e.g., Boulder, Colorado"
+              error={profileErrors?.location}
+            />
+            <SelectField
+              label="Country *"
+              name="countryCode"
+              required
+              defaultValue={profile.countryCode}
+              className="text-[14px]"
+              error={profileErrors?.countryCode}
+            >
+              <CountryOptions />
+            </SelectField>
             <div>
-              <label htmlFor="profile-time-zone" className="block text-sm font-medium text-ink">
+              <label htmlFor="profile-time-zone" className={FIELD_LABEL}>
                 Time Zone *
               </label>
-              <TimeZoneField id="profile-time-zone" defaultValue={profile.timeZone} className="field mt-1" />
-              {profileErrors?.timeZone && (
-                <span className="field-error block">
-                  {profileErrors.timeZone}
-                </span>
-              )}
+              <TimeZoneField
+                id="profile-time-zone"
+                defaultValue={profile.timeZone}
+                className="field mt-1"
+                aria-invalid={profileErrors?.timeZone ? true : undefined}
+                aria-describedby={profileErrors?.timeZone && "profile-time-zone-error"}
+              />
+              <FieldError id="profile-time-zone-error">{profileErrors?.timeZone}</FieldError>
             </div>
           </div>
 
-          <label className="block text-sm font-medium text-ink">
-            Short card bio (max 200 characters)
-            <input
-              name="shortBio"
-              maxLength={200}
-              defaultValue={profile.shortBio}
-              placeholder="A brief headline shown on your Directory card"
-              className="field mt-1"
-            />
-          </label>
+          <TextField
+            label="Short card bio (max 200 characters)"
+            name="shortBio"
+            maxLength={SHORT_BIO_MAX}
+            defaultValue={profile.shortBio}
+            placeholder="A brief headline shown on your Directory card"
+            error={profileErrors?.shortBio}
+          />
 
-          <label className="block text-sm font-medium text-ink">
-            About / Introduction
-            <textarea
-              name="introduction"
-              maxLength={5000}
-              defaultValue={profile.introduction}
-              placeholder="What brings you to adult development and collaborative inquiry?"
-              className="field mt-1 h-28"
-            />
-          </label>
+          <TextAreaField
+            label="About / Introduction"
+            name="introduction"
+            maxLength={INTRODUCTION_MAX}
+            defaultValue={profile.introduction}
+            placeholder="What brings you to adult development and collaborative inquiry?"
+            className="h-28"
+            error={profileErrors?.introduction}
+          />
 
           <div className="space-y-3 border-t border-border-subtle pt-6">
             <h2 className="text-heading-3">How to reach me</h2>
@@ -371,77 +303,9 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
               </span>
             </label>
 
-            {profileErrors?.contactLinks && (
-              <p role="alert" className="field-error">
-                {profileErrors.contactLinks}
-              </p>
-            )}
+            <FieldError>{profileErrors?.contactLinks}</FieldError>
 
-            <div className="space-y-2">
-              {links.map((link, idx) => (
-                <div key={idx} className="grid gap-2 sm:grid-cols-[140px_160px_1fr_auto]">
-                  <select
-                    name="contactLinkKind"
-                    value={link.kind}
-                    onChange={(e) => {
-                      const val = e.target.value as ContactLink["kind"];
-                      setLinks((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, kind: val } : item)),
-                      );
-                    }}
-                    className="field py-1.5 text-sm"
-                  >
-                    <option value="website">Website</option>
-                    <option value="linkedin">LinkedIn</option>
-                    <option value="mastodon">Mastodon</option>
-                    <option value="other">Other</option>
-                  </select>
-                  <input
-                    name="contactLinkLabel"
-                    value={link.label}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setLinks((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, label: val } : item)),
-                      );
-                    }}
-                    placeholder="Label"
-                    maxLength={60}
-                    className="field text-sm"
-                  />
-                  <input
-                    name="contactLinkUrl"
-                    value={link.url}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setLinks((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, url: val } : item)),
-                      );
-                    }}
-                    placeholder="https://..."
-                    className="field text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setLinks((prev) => prev.filter((_, i) => i !== idx))}
-                    className="btn btn-secondary btn-sm"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-              {links.length < 6 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLinks((prev) => [...prev, { kind: "website", label: "Link", url: "" }])
-                  }
-                  className="cursor-pointer text-xs font-bold link"
-                >
-                  + Add contact link
-                </button>
-              )}
-            </div>
+            <ContactLinksField initial={profile.contactLinks} />
           </div>
 
           <div className="space-y-3 border-t border-border-subtle pt-6">
@@ -460,7 +324,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           </div>
 
           {/* A second save button, so members needn't scroll past the survey to save their profile. */}
-          <button type="submit" disabled={busy || avatarUploading} className="btn">
+          <button type="submit" disabled={busy || photo.uploading} className="btn">
             {busy ? "Saving..." : "Save profile & survey"}
           </button>
 
@@ -473,7 +337,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             <SurveyFormFields questions={questions} answers={answers} errors={surveyErrors} />
           </div>
 
-          <button type="submit" disabled={busy || avatarUploading} className="btn">
+          <button type="submit" disabled={busy || photo.uploading} className="btn">
             {busy ? "Saving..." : "Save profile & survey"}
           </button>
         </Form>
@@ -490,80 +354,46 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           clarify it or remove it.
         </p>
 
-        {addressSaved && (
-          <p role="status" className="notice mt-4">
-            Private mailing address saved.
-          </p>
-        )}
-        {addressError && (
-          <p role="alert" className="mt-4 field-error">
-            {addressError}
-          </p>
-        )}
+        <StatusMessage className="notice mt-4">{addressSaved && "Private mailing address saved."}</StatusMessage>
+        <FieldError className="mt-4">{addressError}</FieldError>
 
         <Form method="post" className="mt-5 space-y-4">
           <input type="hidden" name="intent" value="save_private_address" />
-          <label className="block text-sm font-medium text-ink">
-            Street address line 1
-            <input
-              name="addressLine1"
-              maxLength={200}
-              defaultValue={privateAddress.addressLine1}
-              className="field mt-1"
-            />
-          </label>
-          <label className="block text-sm font-medium text-ink">
-            Street address line 2 (optional)
-            <input
-              name="addressLine2"
-              maxLength={200}
-              defaultValue={privateAddress.addressLine2}
-              className="field mt-1"
-            />
-          </label>
+          <TextField
+            label="Street address line 1"
+            name="addressLine1"
+            maxLength={200}
+            defaultValue={privateAddress.addressLine1}
+          />
+          <TextField
+            label="Street address line 2 (optional)"
+            name="addressLine2"
+            maxLength={200}
+            defaultValue={privateAddress.addressLine2}
+          />
           <div className="grid gap-4 md:grid-cols-4">
-            <label className="block text-sm font-medium text-ink">
-              City
-              <input
-                name="city"
-                maxLength={120}
-                defaultValue={privateAddress.city}
-                className="field mt-1"
-              />
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              State / Province
-              <input
-                name="stateRegion"
-                maxLength={120}
-                defaultValue={privateAddress.stateRegion}
-                className="field mt-1"
-              />
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Postal code
-              <input
-                name="postalCode"
-                maxLength={40}
-                defaultValue={privateAddress.postalCode}
-                className="field mt-1"
-              />
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Country
-              <select
-                name="addressCountryCode"
-                defaultValue={privateAddress.countryCode}
-                className="field mt-1 py-1.5 text-[14px]"
-              >
-                <option value="" />
-                {countries.map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <TextField label="City" name="city" maxLength={120} defaultValue={privateAddress.city} />
+            <TextField
+              label="State / Province"
+              name="stateRegion"
+              maxLength={120}
+              defaultValue={privateAddress.stateRegion}
+            />
+            <TextField
+              label="Postal code"
+              name="postalCode"
+              maxLength={40}
+              defaultValue={privateAddress.postalCode}
+            />
+            <SelectField
+              label="Country"
+              name="addressCountryCode"
+              defaultValue={privateAddress.countryCode}
+              className="text-[14px]"
+            >
+              <option value="" />
+              <CountryOptions />
+            </SelectField>
           </div>
           <button type="submit" disabled={busy} className="btn">
             {busy ? "Saving..." : "Save private mailing address"}

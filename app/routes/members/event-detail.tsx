@@ -1,17 +1,20 @@
 import { data, Form, Link, useNavigation } from "react-router";
 
 import { AddToCalendar } from "~/components/add-to-calendar";
+import { ExternalLink } from "~/components/external-link";
+import { FieldError, StatusMessage } from "~/components/messages";
 import { EventBadges } from "~/components/schedule-calendar";
-import { servicesContext } from "~/context";
 import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
-import { isUuid } from "~/lib/desire-wall";
-import { canEditEvent, categoryLabel, eventChangeEmail, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
-import { eventInvitation, rsvpConfirmationEmail } from "~/lib/event-emails";
-import { cancelEvent, eventHostNames, getEventForViewer, getEventRecord, rsvpMemberIds } from "~/lib/events.server";
-import { emailMembers } from "~/lib/notify.server";
+import { reopenDesiresOf } from "~/lib/desire-wall.server";
+import { notifyEventChange, sendRsvpConfirmation } from "~/lib/event-notifications.server";
+import { canEditEvent, canSeeMeetingUrl, categoryLabel, eventEndsAt, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
+import { cancelEvent, getEventForViewer, getEventRecord } from "~/lib/events.server";
+import { notFound } from "~/lib/not-found";
+import { pick } from "~/lib/pick";
 import { setRsvp } from "~/lib/rsvps.server";
 import { getViewerZone } from "~/lib/viewer-zone.server";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { isUuid } from "~/lib/uuid";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/event-detail";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
@@ -21,17 +24,13 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
-  if (!isUuid(params.eventId)) throw new Response("Not found", { status: 404 });
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  const { services, sql, viewerId } = signedIn(context);
   const access = await services.access();
   const [view, viewerZone] = await Promise.all([
     getEventForViewer(sql, params.eventId, { id: viewerId, isAdmin: access.isAdmin }),
     getViewerZone(sql, viewerId, request.headers.get("Cookie")),
   ]);
-  if (!view) throw new Response("Not found", { status: 404 });
-  const ended = new Date(view.event.startsAt).getTime() + view.event.durationMinutes * 60_000 < Date.now();
+  if (!view) throw notFound();
   const forCalendarApps = { ...view.event, startsAt: new Date(view.event.startsAt), updatedAt: new Date(view.event.updatedAt) };
   const origin = new URL(request.url).origin;
   return {
@@ -42,7 +41,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
       ics: `/events/${view.event.id}/calendar.ics`,
     },
     zone: viewerZone.zone,
-    ended,
+    ended: eventEndsAt(forCalendarApps) < new Date(),
     canEdit: canEditEvent(view.access),
     isHost: isEventHost(view.access),
     viewerRsvp: view.access.hasRsvp,
@@ -50,37 +49,28 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
-  if (!isUuid(params.eventId)) throw new Response("Not found", { status: 404 });
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
+  if (!isUuid(params.eventId)) throw notFound();
+  const { services, sql, viewerId } = signedIn(context);
   const form = await request.formData();
   const intent = form.get("intent");
 
   if (intent === "rsvp") {
     const result = await setRsvp(sql, params.eventId, viewerId, form.get("going") === "1");
     if (!result.ok) return data({ error: result.error }, { status: result.status });
-    if (result.going && result.changed) await sendRsvpConfirmation(context, request, params.eventId);
+    if (result.going && result.changed) await sendRsvpConfirmation({ services, request, viewerId }, params.eventId);
     return { status: result.going ? "You're going." : "RSVP removed." };
   }
 
   if (intent === "cancel") {
     const access = await services.access();
     const record = await getEventRecord(sql, params.eventId);
-    if (!record) throw new Response("Not found", { status: 404 });
+    if (!record) throw notFound();
     if (!canEditEvent({ viewerId, isAdmin: access.isAdmin, hostId: record.hostId, cohostIds: record.cohostIds })) {
       return data({ error: "Only the event's hosts or an Admin can cancel it." }, { status: 403 });
     }
     if (await cancelEvent(sql, record.id)) {
-      const origin = new URL(request.url).origin;
-      const link = `${origin}/events/${record.id}`;
-      // Reloaded so the invitation's SEQUENCE comes after the cancellation.
-      const cancelled = (await getEventRecord(sql, record.id)) ?? record;
-      const recipients = (await rsvpMemberIds(sql, record.id)).filter((id) => id !== viewerId);
-      await emailMembers(sql, services.sendEmail, recipients, { stream: "outbound", tag: "event-cancelled" }, (recipient) => ({
-        ...eventChangeEmail("cancelled", record, link),
-        attachments: [eventInvitation(cancelled, recipient, "CANCEL", origin)],
-      }));
+      await reopenDesiresOf(sql, record.id);
+      await notifyEventChange({ services, request, viewerId }, record.id, "cancelled");
     }
     return { status: "Event cancelled. Members who RSVP'd have been emailed." };
   }
@@ -88,32 +78,8 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   return data({ error: "Unknown action." }, { status: 400 });
 }
 
-/**
- * Emails the member who just RSVP'd the event's details and a calendar invitation, unless they've
- * turned RSVP confirmations off. A failed send doesn't undo the RSVP.
- */
-async function sendRsvpConfirmation(context: Route.ActionArgs["context"], request: Request, eventId: string) {
-  const services = context.get(servicesContext);
-  const viewerId = services.viewer!.userId;
-  const sql = services.db();
-  const event = await getEventRecord(sql, eventId);
-  if (!event) return;
-  const [hostNames, { zone }] = await Promise.all([
-    eventHostNames(sql, event),
-    getViewerZone(sql, viewerId, request.headers.get("Cookie")),
-  ]);
-  const origin = new URL(request.url).origin;
-  await emailMembers(
-    sql,
-    services.sendEmail,
-    [viewerId],
-    { stream: "notifications-stream", choice: "rsvp_confirmation", tag: "rsvp-confirmation" },
-    (recipient) => rsvpConfirmationEmail({ event, hostNames, recipient, zone, origin }),
-  );
-}
-
 export default function EventDetailPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { event, host, cohosts, attendees, originDesires, zone, ended, canEdit, isHost, viewerRsvp, addToCalendar } = loaderData;
+  const { event, access, host, cohosts, attendees, originDesires, zone, ended, canEdit, isHost, viewerRsvp, addToCalendar } = loaderData;
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
   const startsAt = new Date(event.startsAt);
@@ -157,18 +123,18 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
             {event.venueText && <span className="block">{event.venueText}</span>}
             {event.locationKind !== "in_person" && !cancelled && (
               event.meetingUrl ? (
-                <a href={event.meetingUrl} target="_blank" rel="noreferrer noopener" className="block break-all font-semibold">
+                <ExternalLink href={event.meetingUrl} className="block break-all font-semibold">
                   {event.meetingUrl}
-                </a>
+                </ExternalLink>
               ) : (
-                <span className="block text-ink-muted">RSVP to see the meeting link.</span>
+                !ended && !canSeeMeetingUrl(access) && <span className="block text-ink-muted">RSVP to see the meeting link.</span>
               )
             )}
           </dd>
           {event.externalUrl && (
             <>
               <dt className="font-medium text-ink-muted">Event page</dt>
-              <dd><a href={event.externalUrl} target="_blank" rel="noreferrer noopener" className="break-all">{event.externalUrl}</a></dd>
+              <dd><ExternalLink href={event.externalUrl} className="break-all">{event.externalUrl}</ExternalLink></dd>
             </>
           )}
           <dt className="font-medium text-ink-muted">Hosted by</dt>
@@ -194,10 +160,11 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
               </button>
             </Form>
             <AddToCalendar {...addToCalendar} />
-            {actionData && "status" in actionData && <span className="text-sm text-ink-muted">{actionData.status}</span>}
+            {pick(actionData, "status") && <span className="text-sm text-ink-muted">{pick(actionData, "status")}</span>}
           </div>
         )}
-        {actionData && "error" in actionData && <p role="alert" className="field-error">{actionData.error}</p>}
+        {cancelled && <StatusMessage className="text-sm text-ink-muted">{pick(actionData, "status")}</StatusMessage>}
+        <FieldError>{pick(actionData, "error")}</FieldError>
         {ended && !cancelled && <p className="text-sm text-ink-muted">This event has ended.</p>}
 
         {event.description && <p className="whitespace-pre-wrap text-ink">{event.description}</p>}

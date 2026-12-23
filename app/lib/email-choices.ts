@@ -9,7 +9,7 @@
  * - `broadcast`, the server's default broadcast stream: newsletters and Circle updates.
  */
 
-export const POSTMARK_STREAMS = ["outbound", "notifications-stream", "broadcast"] as const;
+const POSTMARK_STREAMS = ["outbound", "notifications-stream", "broadcast"] as const;
 
 export type PostmarkStream = (typeof POSTMARK_STREAMS)[number];
 

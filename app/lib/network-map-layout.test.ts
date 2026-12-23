@@ -45,15 +45,16 @@ describe("network-map-layout (NET-1)", () => {
     expect(run1.nodes.find((n) => n.id === "iso")?.isIsolate).toBe(true);
   });
 
-  test("retains top-K and minWeight edges in backbone filter", () => {
+  test("the backbone is every close connection, and each person's closest", () => {
     const edges: MapEdge[] = [
-      { source: "a", target: "b", weight: 1, reason: "" },
-      { source: "a", target: "c", weight: 2, reason: "" },
-      { source: "a", target: "d", weight: 4, reason: "" },
-      { source: "a", target: "e", weight: 3, reason: "" },
+      { source: "a", target: "c", weight: 4, reason: "" },
+      { source: "b", target: "d", weight: 3, reason: "" },
+      // The only one Eve has.
+      { source: "eve", target: "a", weight: 1, reason: "" },
+      // Neither close, nor the closest either of them has.
+      { source: "a", target: "b", weight: 2, reason: "" },
     ];
-    const backbone = buildBackboneEdges(edges, 1, 3);
-    expect(backbone.map((e) => e.target).sort()).toEqual(["b", "c", "d", "e"]);
+    expect(buildBackboneEdges(edges, 1, 3).map((e) => `${e.source}-${e.target}`)).toEqual(["a-c", "b-d", "eve-a"]);
   });
 
   test("identifies high-degree hubs and assigns unconnected nodes to isolate belt", () => {

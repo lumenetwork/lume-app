@@ -1,40 +1,43 @@
 import { Link, useSearchParams } from "react-router";
 
-import { countries } from "~/content/countries";
-import { servicesContext } from "~/context";
+import { Avatar } from "~/components/avatar";
+import { ExternalLink } from "~/components/external-link";
+import { countryName } from "~/content/countries";
 import { loadMemberDesires } from "~/lib/desire-wall.server";
-import { mediaUrl } from "~/lib/media";
+import { isoDay } from "~/lib/iso-day";
+import { notFound } from "~/lib/not-found";
 import { getMemberProfileView } from "~/lib/profiles.server";
-import { requireOnboardedMember } from "~/middleware/services.server";
+import { unlessOnlyQueryChanged } from "~/lib/revalidation";
+import { requireOnboardedMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/profile-view";
 
 export const middleware: Route.MiddlewareFunction[] = [requireOnboardedMember];
-
-const COUNTRY_NAME = new Map(countries);
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `Lume Network – ${loaderData?.member.displayName ?? "Member Profile"}` }];
 }
 
 export async function loader({ params, context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
-  const member = await getMemberProfileView(services.db(), params.profileId);
-  if (!member) throw new Response("Not found", { status: 404 });
-  const desires = await loadMemberDesires(services.db(), member.id);
+  const { sql, viewerId } = signedIn(context);
+  const member = await getMemberProfileView(sql, params.profileId);
+  if (!member) throw notFound();
+  const desires = await loadMemberDesires(sql, member.id);
 
   return {
     member,
     desires,
-    isSelf: services.viewer?.userId === member.id,
+    isSelf: viewerId === member.id,
   };
 }
+
+// Which tab is open is in the query string.
+export const shouldRevalidate = unlessOnlyQueryChanged;
 
 export default function MemberProfilePage({ loaderData }: Route.ComponentProps) {
   const { member, isSelf, desires } = loaderData;
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
   const tab = rawTab === "activity" || rawTab === "desires" ? rawTab : "about";
-  const countryLabel = member.countryCode ? COUNTRY_NAME.get(member.countryCode) ?? member.countryCode : null;
   const initials = `${member.firstName[0] ?? ""}${member.lastName[0] ?? ""}`.toUpperCase() || member.displayName.slice(0, 2).toUpperCase();
 
   return (
@@ -42,23 +45,18 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
       <section className="panel p-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="flex flex-wrap items-start gap-5">
-            {member.avatarR2Key ? (
-              <img
-                src={mediaUrl(member.avatarR2Key)}
-                alt={member.displayName}
-                className="h-24 w-24 rounded-full border border-border-subtle object-cover"
-              />
-            ) : (
-              <div className="grid h-24 w-24 place-items-center rounded-full bg-accent/15 text-2xl font-bold text-ink">
-                {initials}
-              </div>
-            )}
+            <Avatar
+              photoKey={member.avatarR2Key}
+              initials={initials}
+              alt={member.displayName}
+              className="size-24 text-2xl font-bold text-ink"
+            />
 
             <div className="space-y-1.5">
               <h1 className="text-heading-1">{member.displayName}</h1>
               {member.shortBio && <p className="max-w-2xl text-ink">{member.shortBio}</p>}
               <p className="text-sm text-ink-muted">
-                {[member.location, countryLabel, member.timeZone].filter(Boolean).join(" · ")}
+                {[member.location, countryName(member.countryCode), member.timeZone].filter(Boolean).join(" · ")}
               </p>
 
               {member.affiliations.length > 0 && (
@@ -83,15 +81,9 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
                     </a>
                   )}
                   {member.contactLinks.map((link, idx) => (
-                    <a
-                      key={idx}
-                      href={link.url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="link"
-                    >
+                    <ExternalLink key={idx} href={link.url} className="link">
                       {link.label}
-                    </a>
+                    </ExternalLink>
                   ))}
                 </div>
               )}
@@ -211,7 +203,7 @@ export default function MemberProfilePage({ loaderData }: Route.ComponentProps) 
                 <li key={item.id} className="py-3">
                   <p className="text-subhead">
                     {item.kind === "forum_post" ? "Forum post" : "Shared resource"} ·{" "}
-                    {item.occurredAt.toISOString().slice(0, 10)}
+                    {isoDay(item.occurredAt)}
                   </p>
                   <p className="mt-1 font-medium text-ink">{item.title}</p>
                   {item.excerpt && <p className="mt-1 text-sm text-ink-muted">{item.excerpt}</p>}

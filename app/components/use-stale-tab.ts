@@ -34,7 +34,7 @@ const PENDING_KEY = "lume-pending-navigation";
 const ERROR_RELOAD_KEY = "lume-error-reloaded-from";
 
 /** Records the build a server response reported. */
-export function noteLiveBuild(build: unknown) {
+function noteLiveBuild(build: unknown) {
   lastCheckedAt = Date.now();
   if (stale || !isStaleBuild(BUILD_ID, build)) return;
   stale = true;
@@ -42,7 +42,7 @@ export function noteLiveBuild(build: unknown) {
 }
 
 /** Asks `/version` which build is live; `force` skips the gap between checks. */
-export async function checkLiveBuild({ force = false } = {}) {
+async function checkLiveBuild({ force = false } = {}) {
   if (!force && !shouldCheckVersion({ now: Date.now(), lastCheckedAt, stale })) return;
   lastCheckedAt = Date.now();
   try {

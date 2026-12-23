@@ -6,6 +6,10 @@ Each entry: **Date** | **Author** | **Title**, followed by at most 360 character
 
 ---
 
+## 2026-12-23 | James (with Opus 5.6) | Shared building blocks for forms, routes and tests
+
+Start a loader or action with `signedIn(context)`, read forms with `~/lib/form-fields`, and draw fields and messages from `~/components/form-fields` and `messages`. `auth.server.ts`, `survey.ts` and `directory.server.ts` are split up by what each part does. Tests get members from `~/lib/test-db`, and call a route's action with `~/lib/test-services`.
+
 ## 2026-12-21 | James (with Opus 5.6) | Only `npm run build:hosted` builds for the live site
 
 `npm run build` now makes a local build with your `.dev.vars` settings. The live settings are only in `npm run build:hosted`, which `npm run deploy` and CI use. The e2e suite refuses to run against anything but lume-app's local Supabase, CI's deploys overwrite dashboard changes, and `npm run secret:put NAME` saves a Worker secret.

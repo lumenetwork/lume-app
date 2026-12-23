@@ -1,10 +1,8 @@
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
 import { listRecentContactSubmissions, receiveContactMessage } from "./contact.server";
 import type { PostmarkMessage, SendEmailResult } from "./postmark.server";
-import { connectTestDb, testDbReachable } from "./test-db";
-
-const describeDb = (await testDbReachable()) ? describe : describe.skip;
+import { connectTestDb, describeDb } from "./test-db";
 
 describeDb("receiving contact-form messages against Postgres", () => {
   const { inRolledBackTransaction } = connectTestDb();

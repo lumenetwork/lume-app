@@ -2,10 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useFetcher } from "react-router";
 
 import { VoteButton } from "~/components/desire-wall/sticky-card";
-import { canManageDesire, DESIRE_CATEGORIES, DESIRE_COLORS } from "~/lib/desire-wall";
+import { FIELD_LABEL } from "~/components/form-fields";
+import { FieldError } from "~/components/messages";
+import {
+  canManageDesire,
+  DESIRE_BODY_MAX,
+  DESIRE_CATEGORIES,
+  DESIRE_COLORS,
+  DESIRE_COMMENT_MAX,
+  DESIRE_TITLE_MAX,
+} from "~/lib/desire-wall";
 import type { DesireDetail, DesireLinkRow, DesireNote } from "~/lib/desire-wall.server";
 
-const label = "block text-sm font-medium text-ink";
 const input = "mt-1 w-full border border-border-control px-3 py-2 text-sm";
 const primary = "btn btn-sm";
 const secondary = "btn btn-secondary btn-sm";
@@ -14,16 +22,16 @@ const secondary = "btn btn-secondary btn-sm";
 export function DesireFields({ note }: { note?: Pick<DesireNote, "title" | "body" | "category" | "color"> }) {
   return (
     <>
-      <label className={label}>
+      <label className={FIELD_LABEL}>
         Title
-        <input name="title" required maxLength={120} defaultValue={note?.title} className={input} placeholder="I wish we had…" />
+        <input name="title" required maxLength={DESIRE_TITLE_MAX} defaultValue={note?.title} className={input} placeholder="I wish we had…" />
       </label>
-      <label className={label}>
+      <label className={FIELD_LABEL}>
         Details <span className="font-normal text-ink-muted">(optional)</span>
-        <textarea name="body" rows={4} maxLength={4000} defaultValue={note?.body} className={input} />
+        <textarea name="body" rows={4} maxLength={DESIRE_BODY_MAX} defaultValue={note?.body} className={input} />
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <label className={label}>
+        <label className={FIELD_LABEL}>
           Category
           <select name="category" defaultValue={note?.category ?? "general"} className={input}>
             {DESIRE_CATEGORIES.map((c) => (
@@ -32,7 +40,7 @@ export function DesireFields({ note }: { note?: Pick<DesireNote, "title" | "body
           </select>
         </label>
         <fieldset>
-          <legend className={label}>Colour</legend>
+          <legend className={FIELD_LABEL}>Colour</legend>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {DESIRE_COLORS.map((c) => (
               <label key={c.value} className="cursor-pointer" title={c.label}>
@@ -85,7 +93,6 @@ export function DesireDetailDrawer({
   const commentForm = useRef<HTMLFormElement>(null);
   const canManage = canManageDesire(note, viewer);
 
-  useEffect(() => setEditing(false), [note.id]);
   useEffect(() => {
     if (commentFetcher.state === "idle" && commentFetcher.data?.status) commentForm.current?.reset();
   }, [commentFetcher.state, commentFetcher.data]);
@@ -123,7 +130,7 @@ export function DesireDetailDrawer({
           <input type="hidden" name="intent" value="update" />
           <input type="hidden" name="desireId" value={note.id} />
           <DesireFields note={note} />
-          {editFetcher.data?.error && <p role="alert" className="field-error">{editFetcher.data.error}</p>}
+          <FieldError>{editFetcher.data?.error}</FieldError>
           <div className="flex gap-2">
             <button type="submit" className={primary} disabled={editFetcher.state !== "idle"}>Save</button>
             <button type="button" className={secondary} onClick={() => setEditing(false)}>Cancel</button>
@@ -214,8 +221,8 @@ export function DesireDetailDrawer({
           <input type="hidden" name="intent" value="comment" />
           <input type="hidden" name="desireId" value={note.id} />
           <label className="sr-only" htmlFor="desire-comment">Add a comment</label>
-          <textarea id="desire-comment" name="body" rows={2} maxLength={2000} required className={input} placeholder="Add a comment…" />
-          {commentFetcher.data?.error && <p role="alert" className="field-error">{commentFetcher.data.error}</p>}
+          <textarea id="desire-comment" name="body" rows={2} maxLength={DESIRE_COMMENT_MAX} required className={input} placeholder="Add a comment…" />
+          <FieldError>{commentFetcher.data?.error}</FieldError>
           <button type="submit" className={primary} disabled={commentFetcher.state !== "idle"}>Comment</button>
         </commentFetcher.Form>
       </section>
@@ -232,7 +239,7 @@ export function DesireDetailDrawer({
           <button type="submit" className="cursor-pointer text-sm text-ink-muted underline hover:text-ink">Archive this desire</button>
         </actionFetcher.Form>
       )}
-      {actionFetcher.data?.error && <p role="alert" className="field-error">{actionFetcher.data.error}</p>}
+      <FieldError>{actionFetcher.data?.error}</FieldError>
     </aside>
   );
 }

@@ -1,125 +1,56 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useFetcher } from "react-router";
 
-import { searchOrganizations, type OrgOption } from "~/lib/survey";
+import { TextAreaField, TextField } from "~/components/form-fields";
+import { FieldError } from "~/components/messages";
+import { IMAGE_TYPES, useImageUpload } from "~/components/use-image-upload";
+import { type OrgOption, searchOrganizations } from "~/lib/organizations";
+import { ROLE_TITLE_MAX } from "~/lib/profile-limits";
 
-type InitialAffiliation = {
-  organizationId: string;
-  name: string;
-  roleTitle: string;
-};
-
-type CreateOrgResponse =
-  | { createdOrg: OrgOption; createOrgError?: undefined }
-  | { createOrgError: string; createdOrg?: undefined };
+type ListedOrganization = { organizationId: string; name: string; roleTitle: string };
 
 /**
- * Searchable multi-organization affiliation picker with inline Organization creation.
- * Emits paired `affiliationOrgId` and `affiliationRoleTitle` hidden inputs inside the parent `<Form>`.
+ * The profile form's list of the member's organizations: they search for one to add, or create it.
+ * Each is a pair of fields, `affiliationOrgId` and `affiliationRoleTitle`, in the parent `<Form>`.
  */
 export function OrgAffiliationPicker({
   organizations,
   initialAffiliations,
 }: {
   organizations: OrgOption[];
-  initialAffiliations: InitialAffiliation[];
+  initialAffiliations: ListedOrganization[];
 }) {
-  const [catalog, setCatalog] = useState<OrgOption[]>(organizations);
-  const [selected, setSelected] = useState<InitialAffiliation[]>(initialAffiliations);
+  const [listed, setListed] = useState(initialAffiliations);
   const [query, setQuery] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createdCount, setCreatedCount] = useState(0);
 
-  const [newName, setNewName] = useState("");
-  const [newWebsite, setNewWebsite] = useState("");
-  const [newDesc, setNewDesc] = useState("");
-  const [logoKey, setLogoKey] = useState<string>("");
-  const [logoError, setLogoError] = useState<string | null>(null);
-  const [logoUploading, setLogoUploading] = useState(false);
+  const isListed = (org: { id: string }) => listed.some((item) => item.organizationId === org.id);
+  const matches = query.trim() ? searchOrganizations(organizations, query, 8).filter((org) => !isListed(org)) : [];
 
-  const orgFetcher = useFetcher<CreateOrgResponse>();
-
-  useEffect(() => {
-    setCatalog(organizations);
-  }, [organizations]);
-
-  useEffect(() => {
-    const org = orgFetcher.data?.createdOrg;
-    if (!org) return;
-    setCatalog((prev) => (prev.some((o) => o.id === org.id) ? prev : [...prev, org]));
-    setSelected((prev) =>
-      prev.some((item) => item.organizationId === org.id)
-        ? prev
-        : [...prev, { organizationId: org.id, name: org.name, roleTitle: "" }],
-    );
-    setNewName("");
-    setNewWebsite("");
-    setNewDesc("");
-    setLogoKey("");
-    setShowCreate(false);
-    setQuery("");
-  }, [orgFetcher.data]);
-
-  const selectedIds = new Set(selected.map((s) => s.organizationId));
-  const matches = query.trim()
-    ? searchOrganizations(catalog, query, 8).filter((o) => !selectedIds.has(o.id))
-    : [];
-
-  function addOrg(org: OrgOption) {
-    if (selectedIds.has(org.id)) return;
-    setSelected((prev) => [...prev, { organizationId: org.id, name: org.name, roleTitle: "" }]);
+  function list(org: { id: string; name: string }) {
+    if (!isListed(org)) setListed([...listed, { organizationId: org.id, name: org.name, roleTitle: "" }]);
     setQuery("");
   }
 
-  async function uploadLogo(file: File | undefined) {
-    if (!file) return;
-    setLogoError(null);
-    setLogoUploading(true);
-    try {
-      const form = new FormData();
-      form.set("file", file);
-      const res = await fetch("/upload/photo", { method: "POST", body: form });
-      const body = (await res.json()) as { key?: string; error?: string };
-      if (!res.ok || !body.key) {
-        setLogoError(body.error ?? "Logo upload failed.");
-        return;
-      }
-      setLogoKey(body.key);
-    } catch {
-      setLogoError("Logo upload failed.");
-    } finally {
-      setLogoUploading(false);
-    }
-  }
-
-  function submitNewOrg() {
-    const fd = new FormData();
-    fd.set("intent", "create_org");
-    fd.set("orgName", newName);
-    fd.set("orgWebsite", newWebsite);
-    fd.set("orgDescription", newDesc);
-    if (logoKey) fd.set("orgLogoR2Key", logoKey);
-    void orgFetcher.submit(fd, { method: "post", action: "/settings/profile" });
+  function listCreated(org: OrgOption) {
+    list(org);
+    setCreating(false);
+    setCreatedCount(createdCount + 1);
   }
 
   return (
     <div className="space-y-4">
-      {selected.length > 0 && (
+      {listed.length > 0 && (
         <div className="space-y-3">
-          {selected.map((item, idx) => (
-            <div
-              key={item.organizationId}
-              className="border border-border-subtle panel p-3"
-            >
+          {listed.map((item) => (
+            <div key={item.organizationId} className="border border-border-subtle panel p-3">
               <input type="hidden" name="affiliationOrgId" value={item.organizationId} />
               <div className="flex items-center justify-between gap-2">
                 <strong className="text-sm text-ink">{item.name}</strong>
                 <button
                   type="button"
-                  onClick={() =>
-                    setSelected((prev) =>
-                      prev.filter((row) => row.organizationId !== item.organizationId),
-                    )
-                  }
+                  onClick={() => setListed(listed.filter((other) => other !== item))}
                   className="cursor-pointer text-xs text-ink-muted underline hover:text-ink"
                 >
                   Remove
@@ -130,14 +61,11 @@ export function OrgAffiliationPicker({
                 <input
                   type="text"
                   name="affiliationRoleTitle"
-                  maxLength={160}
+                  maxLength={ROLE_TITLE_MAX}
                   value={item.roleTitle}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setSelected((prev) =>
-                      prev.map((row, i) => (i === idx ? { ...row, roleTitle: value } : row)),
-                    );
-                  }}
+                  onChange={(e) =>
+                    setListed(listed.map((other) => (other === item ? { ...item, roleTitle: e.target.value } : other)))
+                  }
                   placeholder="e.g., Founder, Faculty, Affiliated practitioner"
                   className="field mt-1 text-sm"
                 />
@@ -159,10 +87,10 @@ export function OrgAffiliationPicker({
           />
           <button
             type="button"
-            onClick={() => setShowCreate((v) => !v)}
+            onClick={() => setCreating(!creating)}
             className="cursor-pointer border border-border-control px-3 py-2 text-sm text-ink hover:border-accent"
           >
-            {showCreate ? "Close" : "+ Add Organization"}
+            {creating ? "Close" : "+ Add Organization"}
           </button>
         </div>
 
@@ -175,15 +103,9 @@ export function OrgAffiliationPicker({
               <li key={org.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                 <div>
                   <span className="font-medium text-ink">{org.name}</span>
-                  {org.websiteUrl && (
-                    <span className="ml-2 text-xs text-ink-muted">{org.websiteUrl}</span>
-                  )}
+                  {org.websiteUrl && <span className="ml-2 text-xs text-ink-muted">{org.websiteUrl}</span>}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => addOrg(org)}
-                  className="cursor-pointer text-xs font-bold link"
-                >
+                <button type="button" onClick={() => list(org)} className="cursor-pointer text-xs font-bold link">
                   Add
                 </button>
               </li>
@@ -191,75 +113,93 @@ export function OrgAffiliationPicker({
           </ul>
         )}
 
-        {query.trim() && matches.length === 0 && !showCreate && (
+        {query.trim() && matches.length === 0 && !creating && (
           <p className="text-xs text-ink-muted">
             No matching organization found. Click <strong>+ Add Organization</strong> to create one.
           </p>
         )}
       </div>
 
-      {showCreate && (
-        <div className="space-y-3 border border-border-subtle panel p-4">
-          <p className="text-subhead">Add a new organization</p>
-          {orgFetcher.data?.createOrgError && (
-            <p role="alert" className="field-error">
-              {orgFetcher.data.createOrgError}
-            </p>
+      <NewOrganization key={createdCount} open={creating} onCreated={listCreated} />
+    </div>
+  );
+}
+
+/**
+ * Fields for an organization that isn't there yet. It's inside the profile's form, so it sends itself
+ * with a fetcher instead of being a form of its own. While closed it keeps what's been typed, and still
+ * reports an organization whose save was under way.
+ */
+function NewOrganization({ open, onCreated }: { open: boolean; onCreated: (organization: OrgOption) => void }) {
+  const [name, setName] = useState("");
+  const [website, setWebsite] = useState("");
+  const [description, setDescription] = useState("");
+  const logo = useImageUpload("", "Logo upload failed.");
+  const fetcher = useFetcher<{ createdOrg?: OrgOption; createOrgError?: string }>();
+  const saving = fetcher.state !== "idle";
+
+  const created = fetcher.data?.createdOrg;
+  const reportCreated = useEffectEvent(onCreated);
+  useEffect(() => {
+    if (created) reportCreated(created);
+  }, [created]);
+
+  function save() {
+    const fields = {
+      intent: "create_org",
+      orgName: name,
+      orgWebsite: website,
+      orgDescription: description,
+      orgLogoR2Key: logo.key,
+    };
+    void fetcher.submit(fields, { method: "post", action: "/settings/profile" });
+  }
+
+  if (!open) return null;
+  return (
+    <div className="space-y-3 border border-border-subtle panel p-4">
+      <p className="text-subhead">Add a new organization</p>
+      <FieldError>{fetcher.data?.createOrgError}</FieldError>
+      <div className="grid gap-3 md:grid-cols-2">
+        <TextField label="Name *" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
+        <TextField
+          label="Website (https://...)"
+          type="url"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          placeholder="https://example.org"
+        />
+      </div>
+      <TextAreaField
+        label="Short description"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        maxLength={500}
+        className="h-20"
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <label className="text-ink-muted">
+          Logo (optional, PNG/JPG):{" "}
+          <input
+            type="file"
+            accept={IMAGE_TYPES}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void logo.upload(file);
+            }}
+          />
+          {logo.uploading && <span className="ml-2">Uploading…</span>}
+          {logo.key && <span className="ml-2 text-ink">Uploaded ✓</span>}
+          {logo.error && (
+            <span role="alert" className="ml-2 field-error">
+              {logo.error}
+            </span>
           )}
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="block text-sm font-medium text-ink">
-              Name *
-              <input
-                type="text"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                maxLength={120}
-                className="field mt-1"
-              />
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Website (https://...)
-              <input
-                type="url"
-                value={newWebsite}
-                onChange={(e) => setNewWebsite(e.target.value)}
-                placeholder="https://example.org"
-                className="field mt-1"
-              />
-            </label>
-          </div>
-          <label className="block text-sm font-medium text-ink">
-            Short description
-            <textarea
-              value={newDesc}
-              onChange={(e) => setNewDesc(e.target.value)}
-              maxLength={500}
-              className="field mt-1 h-20"
-            />
-          </label>
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <label className="text-ink-muted">
-              Logo (optional, PNG/JPG):{" "}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                onChange={(e) => void uploadLogo(e.target.files?.[0])}
-              />
-              {logoUploading && <span className="ml-2">Uploading…</span>}
-              {logoKey && <span className="ml-2 text-ink">Uploaded ✓</span>}
-              {logoError && <span className="ml-2 field-error">{logoError}</span>}
-            </label>
-            <button
-              type="button"
-              disabled={orgFetcher.state !== "idle" || logoUploading}
-              onClick={submitNewOrg}
-              className="btn"
-            >
-              {orgFetcher.state !== "idle" ? "Saving…" : "Save organization"}
-            </button>
-          </div>
-        </div>
-      )}
+        </label>
+        <button type="button" disabled={saving || logo.uploading} onClick={save} className="btn">
+          {saving ? "Saving…" : "Save organization"}
+        </button>
+      </div>
     </div>
   );
 }

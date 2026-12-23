@@ -1,41 +1,35 @@
-import { Form, Link, NavLink, Outlet, useLocation, type ShouldRevalidateFunctionArgs } from "react-router";
+import { Form, Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { GearIcon } from "~/components/gear-icon";
 import { Logo } from "~/components/logo";
-import { servicesContext } from "~/context";
 import { mediaUrl } from "~/lib/media";
-import { requireActiveMember } from "~/middleware/services.server";
+import { unlessOnlyQueryChanged } from "~/lib/revalidation";
+import { requireActiveMember, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/layout";
 
 export const middleware: Route.MiddlewareFunction[] = [requireActiveMember];
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const services = context.get(servicesContext);
+  const { services, sql, viewerId, email } = signedIn(context);
   const [access, [profile]] = await Promise.all([
     services.access(),
-    services.db()<{ avatarR2Key: string | null; firstName: string; lastName: string }[]>`
+    sql<{ avatarR2Key: string | null; firstName: string; lastName: string }[]>`
       select avatar_r2_key as "avatarR2Key", first_name as "firstName", last_name as "lastName"
       from public.profiles
-      where id = ${services.viewer!.userId}
+      where id = ${viewerId}
     `,
   ]);
   return {
-    email: services.viewer?.email ?? "",
+    email: email ?? "",
     isAdmin: access.isAdmin,
     avatarSrc: profile?.avatarR2Key ? mediaUrl(profile.avatarR2Key) : null,
     initials: (profile?.firstName[0] ?? "") + (profile?.lastName[0] ?? ""),
   };
 }
 
-/**
- * The shell's data (email, Admin, the member's photo) can't change when only the query string does, so a link within
- * one page, such as the calendar's next month, loads only that page's data. A form post still
- * reloads it. Middleware still checks the session on every request.
- */
-export function shouldRevalidate({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
-  if (!formMethod && currentUrl.pathname === nextUrl.pathname) return false;
-  return defaultShouldRevalidate;
-}
+// A link within one page, such as the calendar's next month, loads only that page's data. Middleware
+// still checks the session on every request.
+export const shouldRevalidate = unlessOnlyQueryChanged;
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard" },
