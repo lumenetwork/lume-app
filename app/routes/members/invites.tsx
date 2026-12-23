@@ -1,5 +1,6 @@
 import { data, Form, useNavigation } from "react-router";
 
+import { Labelled } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
 import { parseCreateInviteForm } from "~/lib/invites";
 import { createInvite, listInvitesForCreator, revokeInvite } from "~/lib/invites.server";
@@ -78,10 +79,7 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
 
         <Form method="post" className="mt-5 space-y-4">
           <input type="hidden" name="intent" value="create" />
-          <div>
-            <label htmlFor="invite-note" className="field-label">
-              Personal note for your invitee
-            </label>
+          <Labelled id="invite-note" label="Personal note for your invitee">
             <textarea
               id="invite-note"
               name="note"
@@ -89,11 +87,8 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
               placeholder="Why I think you'd enjoy Lume Network..."
               className="field h-24"
             />
-          </div>
-          <div>
-            <label htmlFor="invite-strength" className="field-label">
-              How well do you know them? (optional seed for your Network Map connection)
-            </label>
+          </Labelled>
+          <Labelled id="invite-strength" label="How well do you know them? (optional seed for your Network Map connection)">
             <select id="invite-strength" name="inviterStrength" className="field py-1.5 text-[14px]">
               <option value="">Don't pre-fill connection</option>
               <option value="1">1 — Met once or twice</option>
@@ -101,7 +96,7 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
               <option value="3">3 — Collaborate or talk monthly</option>
               <option value="4">4 — Close ongoing peer / collaborator</option>
             </select>
-          </div>
+          </Labelled>
           <button type="submit" disabled={busy} className="btn">
             {busy ? "Creating..." : "Create invite link"}
           </button>

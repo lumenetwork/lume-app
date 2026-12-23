@@ -1,5 +1,6 @@
 import { data, Form, useNavigation } from "react-router";
 
+import { Labelled } from "~/components/form-fields";
 import { FieldError, StatusMessage } from "~/components/messages";
 import { approvalEmail, parseReviewForm, REVIEW_NOTE_MAX } from "~/lib/applications";
 import {
@@ -99,17 +100,14 @@ export default function AdminApplications({ loaderData, actionData }: Route.Comp
                 )}
                 <Form method="post" className="space-y-3">
                   <input type="hidden" name="applicationId" value={app.id} />
-                  <div>
-                    <label htmlFor={`note-${app.id}`} className="field-label">
-                      Note for other admins (optional, not sent to the applicant)
-                    </label>
+                  <Labelled id={`note-${app.id}`} label="Note for other admins (optional, not sent to the applicant)">
                     <textarea
                       id={`note-${app.id}`}
                       name="note"
                       maxLength={REVIEW_NOTE_MAX}
                       className="field h-16"
                     />
-                  </div>
+                  </Labelled>
                   <div className="flex flex-wrap gap-3">
                     <button
                       type="submit"

@@ -1,5 +1,6 @@
 import { Form, Link } from "react-router";
 
+import { Labelled } from "~/components/form-fields";
 import { AUTH_EVENTS_PAGE_SIZE, listAuthEvents, type AuthEventRow } from "~/lib/auth-events.server";
 import { requireAdmin, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/sign-ins";
@@ -132,10 +133,7 @@ export default function AdminSignIns({ loaderData }: Route.ComponentProps) {
           key={`${filter.email}|${filter.failedOnly}`}
           className="flex flex-wrap items-end gap-x-5 gap-y-3"
         >
-          <div>
-            <label htmlFor="filter-email" className="field-label">
-              Email contains
-            </label>
+          <Labelled id="filter-email" label="Email contains">
             <input
               id="filter-email"
               name="email"
@@ -143,7 +141,7 @@ export default function AdminSignIns({ loaderData }: Route.ComponentProps) {
               defaultValue={filter.email}
               className="field py-1.5 text-[14px]"
             />
-          </div>
+          </Labelled>
           <label className="flex items-center gap-2 pb-2 text-sm text-ink">
             <input type="checkbox" name="failed" value="1" defaultChecked={filter.failedOnly} />
             Failed only

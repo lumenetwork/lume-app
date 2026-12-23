@@ -1,5 +1,6 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { Labelled } from "~/components/form-fields";
 import { FieldError, StatusMessage } from "~/components/messages";
 import { pick } from "~/lib/pick";
 import { parseAdminRoleForm, REMOVAL_REASON_MAX } from "~/lib/roles";
@@ -68,10 +69,7 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
                 <Form method="post" className="flex flex-wrap items-end gap-3">
                   <input type="hidden" name="intent" value="remove_admin" />
                   <input type="hidden" name="profileId" value={m.id} />
-                  <div>
-                    <label htmlFor={`reason-${m.id}`} className="field-label">
-                      Reason for removing
-                    </label>
+                  <Labelled id={`reason-${m.id}`} label="Reason for removing">
                     <input
                       id={`reason-${m.id}`}
                       name="reason"
@@ -79,7 +77,7 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
                       maxLength={REMOVAL_REASON_MAX}
                       className="field py-1.5 text-[14px]"
                     />
-                  </div>
+                  </Labelled>
                   <button type="submit" disabled={busy} className="btn btn-secondary btn-sm">
                     {m.id === viewerId ? "Step down as Admin" : "Remove Admin"}
                   </button>
@@ -94,10 +92,7 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
         {others.length > 0 ? (
           <Form method="post" className="mt-6 flex flex-wrap items-end gap-3">
             <input type="hidden" name="intent" value="grant_admin" />
-            <div>
-              <label htmlFor="grant-admin" className="field-label">
-                Make an active member an Admin
-              </label>
+            <Labelled id="grant-admin" label="Make an active member an Admin">
               <select id="grant-admin" name="profileId" required className="field py-1.5 text-[14px]">
                 <option value="">Choose a member</option>
                 {others.map((m) => (
@@ -106,7 +101,7 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
                   </option>
                 ))}
               </select>
-            </div>
+            </Labelled>
             <button type="submit" disabled={busy} className="btn btn-sm">
               Make Admin
             </button>
