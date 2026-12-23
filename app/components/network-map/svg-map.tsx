@@ -83,13 +83,12 @@ export function NetworkSvgMap({
     return () => cancelAnimationFrame(raf);
   }, [layoutResult]);
 
-  /** A point on the screen in the SVG's own units, whatever size it's shown at. */
+  /**
+   * A point on the screen in the SVG's own units. The drawing keeps its shape inside whatever box it's
+   * given, so there can be blank space beside it, which the browser's own matrix allows for.
+   */
   function toViewBox(clientX: number, clientY: number) {
-    const rect = svgRef.current!.getBoundingClientRect();
-    return {
-      x: ((clientX - rect.left) / Math.max(rect.width, 1)) * WIDTH,
-      y: ((clientY - rect.top) / Math.max(rect.height, 1)) * HEIGHT,
-    };
+    return new DOMPoint(clientX, clientY).matrixTransform(svgRef.current!.getScreenCTM()!.inverse());
   }
 
   /** A point on the screen as a place on the map. */

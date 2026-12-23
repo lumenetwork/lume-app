@@ -35,6 +35,29 @@ test.describe("the members' maps in workerd", () => {
     expect(await page.evaluate("window.scrollY")).toBe(before.scroll);
   });
 
+  test("a dragged person stays under the pointer", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signIn(page.request, email);
+    await page.goto("/network");
+    const map = page.getByRole("img", { name: "Interactive Lume Network Map" });
+    const circle = map.locator("g", { has: page.getByText("Mo Mapper", { exact: true }) }).last().locator("circle").first();
+    const middle = async () => {
+      const box = (await circle.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const frame = (await map.boundingBox())!;
+    const to = { x: frame.x + frame.width * 0.8, y: frame.y + frame.height * 0.3 };
+
+    const from = await middle();
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    const dropped = await middle();
+    expect(Math.abs(dropped.x - to.x)).toBeLessThan(5);
+    expect(Math.abs(dropped.y - to.y)).toBeLessThan(5);
+    await page.mouse.up();
+  });
+
   test("a member logs a connection from the map", async ({ page }) => {
     await signIn(page.request, email);
     await page.goto("/network");
