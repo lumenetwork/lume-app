@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 
+import type { AuthEvent } from "~/lib/auth-events.server";
 import { createInvite } from "~/lib/invites.server";
 import { getSignUpDraft } from "~/lib/sign-up-drafts.server";
 import type { SupabaseClient } from "~/lib/supabase.server";
@@ -103,6 +104,26 @@ describeDb("opening an invite link, against Postgres", () => {
       expect(new Headers(valid.init.headers).get("Set-Cookie")).toContain(`lume_invite=${code}`);
       expect((await open("?invite=NOTACODE")).data).toMatchObject({ invite: null, hadInvalidCode: true });
       expect((await open("")).data).toMatchObject({ invite: null, hadInvalidCode: false });
+    });
+  });
+
+  test("claims a signed-in returning member's record instead, and records it", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const createdBy = await addMember(sql, "inviter@example.org");
+      const created = await createInvite(sql, { createdBy, note: "Come along", inviterStrength: null });
+      const viewerId = await addAuthUser(sql, email);
+      await sql`insert into public.user_archive (legacy_id, email, display_name) values ('joining-test', ${email}, 'Dana')`;
+      const events: AuthEvent[] = [];
+      const { context } = createTestContext({
+        viewerId,
+        email,
+        sql,
+        services: { recordAuthEvent: async (event) => void events.push(event) },
+      });
+      const request = new Request(`https://lumenetwork.org/join?invite=${created.ok && created.code}`);
+      const redirected = (await outcomeOf(() => joinLoader({ request, context } as never))) as Response;
+      expect(redirected.headers.get("Location")).toBe("/welcome/profile");
+      expect(events).toMatchObject([{ kind: "claim", outcome: "succeeded", userId: viewerId }]);
     });
   });
 

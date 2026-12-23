@@ -202,6 +202,24 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
         insert into public.connections (source_archive_id, target_profile_id, strength, reason, origin)
         values (${archiveId}, ${peer}, 3, 'Old friends', 'sumapp')
       `;
+      await tx`
+        insert into public.legacy_events (legacy_id, title, starts_at, host_archive_id)
+        values ('e-claim-test', 'Winter Salon', '2020-01-01', ${archiveId})
+      `;
+      await tx`
+        insert into public.legacy_resources (legacy_id, title, summary, author_archive_id)
+        values ('r-claim-test', 'A paper', '', ${archiveId})
+      `;
+      await tx`
+        insert into public.legacy_survey_attributes (archive_id, legacy_source, question_key, question_label)
+        values (${archiveId}, 'sumapp', 'lineages', 'Lineages')
+      `;
+      const photo = "00000000-0000-4000-8000-0000000c1a1d.png";
+      await tx`
+        insert into public.media_objects (r2_key, scope, filename, mime_type, byte_size)
+        values (${photo}, 'members', 'rae.png', 'image/png', 64)
+      `;
+      await tx`update public.user_archive set avatar_r2_key = ${photo} where id = ${archiveId}`;
       expect(await getActivityHistorySummary(tx, userId)).toBeNull();
 
       await claimArchive(tx, { userId, email }, async () => {});
@@ -216,10 +234,14 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
         firstJoined: "2015",
         threads: 1,
         posts: 1,
-        eventsHosted: 0,
-        resources: 0,
+        eventsHosted: 1,
+        resources: 1,
         connections: 1,
       });
+      expect(await tx`select uploader_id from public.media_objects where r2_key = ${photo}`).toEqual([{ uploader_id: userId }]);
+      expect(await tx`select profile_id from public.legacy_survey_attributes where archive_id = ${archiveId}`).toEqual([
+        { profile_id: userId },
+      ]);
       const history = await getActivityHistory(tx, userId);
       expect(history!.threads).toEqual([expect.objectContaining({ title: "On growing edges" })]);
       expect(history!.posts[0]!.excerpt.endsWith("…")).toBe(true);
