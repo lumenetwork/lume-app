@@ -41,6 +41,13 @@ function scopeRef(scope: DesireScope): string | null {
   return scope.scope === "global" ? null : scope.scopeRefId;
 }
 
+/** How many active members have +1'd note `d`, in SQL. */
+const voteCount = (sql: Db) => sql`(
+  select count(*)::int from public.desire_votes v
+  join public.profiles voter on voter.id = v.profile_id and voter.status = 'active'
+  where v.desire_id = d.id
+)`;
+
 /**
  * Every note still on a wall (not archived) whose author is an active member, with +1 counts and
  * whether the viewer has +1'd it, plus the arrows between those notes.
@@ -59,9 +66,13 @@ export async function loadDesireWall(
            d.pos_x as "posX", d.pos_y as "posY",
            d.status,
            d.promoted_event_id as "promotedEventId",
-           (select count(*)::int from public.desire_votes v where v.desire_id = d.id) as votes,
+           ${voteCount(sql)} as votes,
            exists(select 1 from public.desire_votes v where v.desire_id = d.id and v.profile_id = ${viewerId}) as "viewerVoted",
-           (select count(*)::int from public.desire_comments c where c.desire_id = d.id) as "commentCount",
+           (
+             select count(*)::int from public.desire_comments c
+             join public.profiles commenter on commenter.id = c.author_id and commenter.status = 'active'
+             where c.desire_id = d.id
+           ) as "commentCount",
            d.created_at as "createdAt"
     from public.desires d
     join public.profiles p on p.id = d.author_id and p.status = 'active'
@@ -108,7 +119,7 @@ export async function loadDesireDetail(sql: Db, desireId: string): Promise<Desir
 export async function loadMemberDesires(sql: Db, profileId: string) {
   const rows = await sql<{ id: string; title: string; status: DesireStatus; votes: number; createdAt: Date }[]>`
     select d.id, d.title, d.status,
-           (select count(*)::int from public.desire_votes v where v.desire_id = d.id) as votes,
+           ${voteCount(sql)} as votes,
            d.created_at as "createdAt"
     from public.desires d
     where d.author_id = ${profileId} and d.scope = 'global' and d.status <> 'archived'

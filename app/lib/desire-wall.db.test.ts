@@ -128,6 +128,23 @@ describeDb("changing the Desire Map, against Postgres", () => {
     });
   });
 
+  test("a note counts the +1s and comments it lists, from active members only", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const { author, other, admin, post, note } = await setUp(sql);
+      const desireId = await post("A reading circle");
+      for (const member of [other, admin]) {
+        await member.change({ intent: "vote", desireId, on: true });
+        await member.change({ intent: "comment", desireId, body: "Count me in" });
+      }
+      await sql`update public.profiles set status = 'deactivated' where id = ${other.id}`;
+      const { supporters, comments } = await loadDesireDetail(sql, desireId);
+      expect([supporters.length, comments.length]).toEqual([1, 1]);
+      expect((await loadDesireWall(sql, admin.id)).desires.find((d) => d.id === desireId)).toMatchObject({ votes: 1, commentCount: 1 });
+      expect(await loadMemberDesires(sql, author.id)).toMatchObject([{ votes: 1 }]);
+      expect(await note(desireId)).toBeDefined();
+    });
+  });
+
   test("a member's notes leave the wall with them", async () => {
     await inRolledBackTransaction(async (sql) => {
       const { author, post, note } = await setUp(sql);
