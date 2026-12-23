@@ -7,7 +7,7 @@ import { EventBadges } from "~/components/schedule-calendar";
 import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
 import { reopenDesiresOf } from "~/lib/desire-wall.server";
 import { notifyEventChange, sendRsvpConfirmation } from "~/lib/event-notifications.server";
-import { canEditEvent, categoryLabel, eventEndsAt, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
+import { canEditEvent, canSeeMeetingUrl, categoryLabel, eventEndsAt, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
 import { cancelEvent, getEventForViewer, getEventRecord } from "~/lib/events.server";
 import { notFound } from "~/lib/not-found";
 import { pick } from "~/lib/pick";
@@ -79,7 +79,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 }
 
 export default function EventDetailPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { event, host, cohosts, attendees, originDesires, zone, ended, canEdit, isHost, viewerRsvp, addToCalendar } = loaderData;
+  const { event, access, host, cohosts, attendees, originDesires, zone, ended, canEdit, isHost, viewerRsvp, addToCalendar } = loaderData;
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
   const startsAt = new Date(event.startsAt);
@@ -127,7 +127,7 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
                   {event.meetingUrl}
                 </ExternalLink>
               ) : (
-                <span className="block text-ink-muted">RSVP to see the meeting link.</span>
+                !ended && !canSeeMeetingUrl(access) && <span className="block text-ink-muted">RSVP to see the meeting link.</span>
               )
             )}
           </dd>
