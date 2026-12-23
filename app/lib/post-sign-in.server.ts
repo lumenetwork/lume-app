@@ -49,7 +49,7 @@ export async function resolvePostSignIn(
     if (inviteCode && (await redeemInvite(sql, inviteCode, { ...viewer, ...googleName(user) }))) return "/welcome";
     const applicant = await submitSignUpDraft(sql, viewer);
     if (applicant) {
-      await notifyAdminOnApplication?.(applicant.name, applicant.email);
+      if (!applicant.wasWaiting) await notifyAdminOnApplication?.(applicant.name, applicant.email);
       return "/pending";
     }
   }

@@ -8,6 +8,7 @@ import {
 } from "./applications.server";
 import type { Db } from "./db.server";
 import { resolvePostSignIn } from "./post-sign-in.server";
+import { saveSignUpDraft } from "./sign-up-drafts.server";
 import { addAuthUser, addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("reviewing applications against Postgres", () => {
@@ -144,6 +145,33 @@ describeDb("submitting an application against Postgres", () => {
       expect(notified).toEqual(["Dana Draft"]);
       expect(await getOwnApplicationStatus(tx, userId)).toBe("pending");
       expect(await tx`select 1 from public.application_drafts where email = ${email}`).toHaveLength(0);
+    });
+  });
+
+  test("applying again updates an application still waiting, without telling the Admins twice", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const email = "applies-twice@example.org";
+      const userId = await addAuthUser(tx, email);
+      const notified: string[] = [];
+      const apply = async (introduction: string, referralNote: string | null) => {
+        await saveSignUpDraft(tx, { email, firstName: "Tess", lastName: "Twice", location: "Oslo", countryCode: "NO", introduction, referralNote });
+        const options = { notifyAdminOnApplication: async (name: string) => void notified.push(name) };
+        expect(await resolvePostSignIn(tx, { id: userId, email }, options)).toBe("/pending");
+      };
+      const application = async () =>
+        (await tx`select introduction, referral_note as "referralNote", status from public.applications where profile_id = ${userId}`)[0];
+
+      await apply("My first try.", null);
+      await apply("A better introduction.", "Ada told me");
+      expect(await application()).toEqual({ introduction: "A better introduction.", referralNote: "Ada told me", status: "pending" });
+
+      expect(notified).toEqual(["Tess Twice"]);
+
+      // Once it's reviewed, what it said stands, but the Admins hear that they've tried again.
+      await tx`update public.applications set status = 'declined' where profile_id = ${userId}`;
+      await apply("Once more.", null);
+      expect(await application()).toEqual({ introduction: "A better introduction.", referralNote: "Ada told me", status: "declined" });
+      expect(notified).toEqual(["Tess Twice", "Tess Twice"]);
     });
   });
 });

@@ -62,12 +62,13 @@ export async function deleteSignUpDraft(sql: Db, rawEmail: string | null): Promi
 
 /**
  * Turns the draft under a verified email into an application for review, with a pending profile, and
- * returns the applicant. Null when there's no unexpired draft.
+ * returns the applicant. Someone has one application: applying again updates it while it's waiting, and
+ * leaves it be once it's reviewed. Null when there's no unexpired draft.
  */
 export async function submitSignUpDraft(
   sql: Db,
   { userId, email }: { userId: string; email: string },
-): Promise<{ name: string; email: string } | null> {
+): Promise<{ name: string; email: string; wasWaiting: boolean } | null> {
   return sql.begin(async (tx) => {
     const [draft] = await tx<(SignUpDraft & { referralNote: string | null })[]>`
       delete from public.application_drafts
@@ -100,7 +101,7 @@ export async function submitSignUpDraft(
           introduction = excluded.introduction,
           updated_at = now()
     `;
-    await tx`
+    const [updated] = await tx<{ wasWaiting: boolean }[]>`
       insert into public.applications (
         profile_id, introduction, location, country_code, referral_note, status
       )
@@ -108,8 +109,15 @@ export async function submitSignUpDraft(
         ${userId}, ${draft.introduction}, ${draft.location}, ${draft.countryCode},
         ${draft.referralNote}, 'pending'
       )
-      on conflict (profile_id) do nothing
+      on conflict (profile_id) do update
+      set introduction = excluded.introduction,
+          location = excluded.location,
+          country_code = excluded.country_code,
+          referral_note = excluded.referral_note
+      where public.applications.status = 'pending'
+      -- xmax is 0 only on a row this statement added.
+      returning xmax <> 0 as "wasWaiting"
     `;
-    return { name, email };
+    return { name, email, wasWaiting: updated?.wasWaiting ?? false };
   });
 }
