@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
 
+import { CountryOptions, SelectField, TextAreaField, TextField } from "~/components/form-fields";
 import { FieldError, StatusMessage } from "~/components/messages";
 import { OrgAffiliationPicker } from "~/components/org-affiliation-picker";
 import { PhotoCropper } from "~/components/photo-cropper";
 import { AdminSurveyBuilderPanel, SurveyFormFields } from "~/components/survey-form";
 import { TimeZoneField } from "~/components/time-zone-field";
-import { countries } from "~/content/countries";
 import { CONTACT_LINK_KINDS, CONTACT_LINK_LABEL_MAX, CONTACT_LINKS_MAX, type ContactLink } from "~/lib/contact-links";
 import { multilineField, textField } from "~/lib/form-fields";
 import { mediaUrl } from "~/lib/media";
@@ -250,55 +250,40 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <label className="block text-sm font-medium text-ink">
-              First Name *
-              <input
-                name="firstName"
-                required
-                defaultValue={profile.firstName}
-                className="field mt-1"
-              />
-              <FieldError>{profileErrors?.firstName}</FieldError>
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Last Name *
-              <input
-                name="lastName"
-                required
-                defaultValue={profile.lastName}
-                className="field mt-1"
-              />
-              <FieldError>{profileErrors?.lastName}</FieldError>
-            </label>
+            <TextField
+              label="First Name *"
+              name="firstName"
+              required
+              defaultValue={profile.firstName}
+              error={profileErrors?.firstName}
+            />
+            <TextField
+              label="Last Name *"
+              name="lastName"
+              required
+              defaultValue={profile.lastName}
+              error={profileErrors?.lastName}
+            />
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <label className="block text-sm font-medium text-ink">
-              City or Region *
-              <input
-                name="location"
-                required
-                defaultValue={profile.location}
-                placeholder="e.g., Boulder, Colorado"
-                className="field mt-1"
-              />
-              <FieldError>{profileErrors?.location}</FieldError>
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Country *
-              <select
-                name="countryCode"
-                required
-                defaultValue={profile.countryCode}
-                className="field mt-1 py-1.5 text-[14px]"
-              >
-                {countries.map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <TextField
+              label="City or Region *"
+              name="location"
+              required
+              defaultValue={profile.location}
+              placeholder="e.g., Boulder, Colorado"
+              error={profileErrors?.location}
+            />
+            <SelectField
+              label="Country *"
+              name="countryCode"
+              required
+              defaultValue={profile.countryCode}
+              className="text-[14px]"
+            >
+              <CountryOptions />
+            </SelectField>
             <div>
               <label htmlFor="profile-time-zone" className="block text-sm font-medium text-ink">
                 Time Zone *
@@ -308,27 +293,22 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
             </div>
           </div>
 
-          <label className="block text-sm font-medium text-ink">
-            Short card bio (max 200 characters)
-            <input
-              name="shortBio"
-              maxLength={SHORT_BIO_MAX}
-              defaultValue={profile.shortBio}
-              placeholder="A brief headline shown on your Directory card"
-              className="field mt-1"
-            />
-          </label>
+          <TextField
+            label="Short card bio (max 200 characters)"
+            name="shortBio"
+            maxLength={SHORT_BIO_MAX}
+            defaultValue={profile.shortBio}
+            placeholder="A brief headline shown on your Directory card"
+          />
 
-          <label className="block text-sm font-medium text-ink">
-            About / Introduction
-            <textarea
-              name="introduction"
-              maxLength={INTRODUCTION_MAX}
-              defaultValue={profile.introduction}
-              placeholder="What brings you to adult development and collaborative inquiry?"
-              className="field mt-1 h-28"
-            />
-          </label>
+          <TextAreaField
+            label="About / Introduction"
+            name="introduction"
+            maxLength={INTRODUCTION_MAX}
+            defaultValue={profile.introduction}
+            placeholder="What brings you to adult development and collaborative inquiry?"
+            className="h-28"
+          />
 
           <div className="space-y-3 border-t border-border-subtle pt-6">
             <h2 className="text-heading-3">How to reach me</h2>
@@ -460,67 +440,41 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
 
         <Form method="post" className="mt-5 space-y-4">
           <input type="hidden" name="intent" value="save_private_address" />
-          <label className="block text-sm font-medium text-ink">
-            Street address line 1
-            <input
-              name="addressLine1"
-              maxLength={200}
-              defaultValue={privateAddress.addressLine1}
-              className="field mt-1"
-            />
-          </label>
-          <label className="block text-sm font-medium text-ink">
-            Street address line 2 (optional)
-            <input
-              name="addressLine2"
-              maxLength={200}
-              defaultValue={privateAddress.addressLine2}
-              className="field mt-1"
-            />
-          </label>
+          <TextField
+            label="Street address line 1"
+            name="addressLine1"
+            maxLength={200}
+            defaultValue={privateAddress.addressLine1}
+          />
+          <TextField
+            label="Street address line 2 (optional)"
+            name="addressLine2"
+            maxLength={200}
+            defaultValue={privateAddress.addressLine2}
+          />
           <div className="grid gap-4 md:grid-cols-4">
-            <label className="block text-sm font-medium text-ink">
-              City
-              <input
-                name="city"
-                maxLength={120}
-                defaultValue={privateAddress.city}
-                className="field mt-1"
-              />
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              State / Province
-              <input
-                name="stateRegion"
-                maxLength={120}
-                defaultValue={privateAddress.stateRegion}
-                className="field mt-1"
-              />
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Postal code
-              <input
-                name="postalCode"
-                maxLength={40}
-                defaultValue={privateAddress.postalCode}
-                className="field mt-1"
-              />
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Country
-              <select
-                name="addressCountryCode"
-                defaultValue={privateAddress.countryCode}
-                className="field mt-1 py-1.5 text-[14px]"
-              >
-                <option value="" />
-                {countries.map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <TextField label="City" name="city" maxLength={120} defaultValue={privateAddress.city} />
+            <TextField
+              label="State / Province"
+              name="stateRegion"
+              maxLength={120}
+              defaultValue={privateAddress.stateRegion}
+            />
+            <TextField
+              label="Postal code"
+              name="postalCode"
+              maxLength={40}
+              defaultValue={privateAddress.postalCode}
+            />
+            <SelectField
+              label="Country"
+              name="addressCountryCode"
+              defaultValue={privateAddress.countryCode}
+              className="text-[14px]"
+            >
+              <option value="" />
+              <CountryOptions />
+            </SelectField>
           </div>
           <button type="submit" disabled={busy} className="btn">
             {busy ? "Saving..." : "Save private mailing address"}

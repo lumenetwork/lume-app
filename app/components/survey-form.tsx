@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
+import { SelectField, TextField } from "~/components/form-fields";
 import { FieldError, FormError, StatusMessage } from "~/components/messages";
 import {
   OTHER_OPTION_SENTINEL,
@@ -219,25 +220,8 @@ export function AdminSurveyBuilderPanel({
               <input type="hidden" name="questionId" value={question.id} />
 
               <div className="grid gap-3 md:grid-cols-2">
-                <label className="block text-sm font-medium text-ink">
-                  Label
-                  <input
-                    type="text"
-                    name="label"
-                    required
-                    defaultValue={question.label}
-                    className="field mt-1"
-                  />
-                </label>
-                <label className="block text-sm font-medium text-ink">
-                  Help text
-                  <input
-                    type="text"
-                    name="helpText"
-                    defaultValue={question.helpText}
-                    className="field mt-1"
-                  />
-                </label>
+                <TextField label="Label" name="label" required defaultValue={question.label} />
+                <TextField label="Help text" name="helpText" defaultValue={question.helpText} />
               </div>
 
               <div className="flex flex-wrap items-center gap-5 text-xs text-ink">
@@ -338,24 +322,15 @@ export function AdminSurveyBuilderPanel({
         <input type="hidden" name="intent" value="admin_survey" />
         <input type="hidden" name="surveyAction" value="add_question" />
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="block text-sm font-medium text-ink">
-            Question label *
-            <input type="text" name="label" required maxLength={160} className="field mt-1" />
-          </label>
-          <label className="block text-sm font-medium text-ink">
-            Question type
-            <select name="kind" defaultValue="multi_select" className="field mt-1 py-1.5 text-sm">
-              <option value="multi_select">Multi-select checkboxes</option>
-              <option value="single_select">Single-select radio</option>
-              <option value="short_text">Short text</option>
-              <option value="long_text">Long text</option>
-            </select>
-          </label>
+          <TextField label="Question label *" name="label" required maxLength={160} />
+          <SelectField label="Question type" name="kind" defaultValue="multi_select" className="text-sm">
+            <option value="multi_select">Multi-select checkboxes</option>
+            <option value="single_select">Single-select radio</option>
+            <option value="short_text">Short text</option>
+            <option value="long_text">Long text</option>
+          </SelectField>
         </div>
-        <label className="block text-sm font-medium text-ink">
-          Helper text
-          <input type="text" name="helpText" maxLength={300} className="field mt-1" />
-        </label>
+        <TextField label="Helper text" name="helpText" maxLength={300} />
         <div className="flex flex-wrap items-center gap-5 text-xs text-ink">
           <label className="flex items-center gap-1.5">
             <input type="checkbox" name="allowOther" defaultChecked />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 
+import { TextAreaField, TextField } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
 import { type OrgOption, searchOrganizations } from "~/lib/organizations";
 import { ROLE_TITLE_MAX } from "~/lib/profile-limits";
@@ -205,36 +206,27 @@ export function OrgAffiliationPicker({
           <p className="text-subhead">Add a new organization</p>
           <FieldError>{orgFetcher.data?.createOrgError}</FieldError>
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="block text-sm font-medium text-ink">
-              Name *
-              <input
-                type="text"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                maxLength={120}
-                className="field mt-1"
-              />
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Website (https://...)
-              <input
-                type="url"
-                value={newWebsite}
-                onChange={(e) => setNewWebsite(e.target.value)}
-                placeholder="https://example.org"
-                className="field mt-1"
-              />
-            </label>
-          </div>
-          <label className="block text-sm font-medium text-ink">
-            Short description
-            <textarea
-              value={newDesc}
-              onChange={(e) => setNewDesc(e.target.value)}
-              maxLength={500}
-              className="field mt-1 h-20"
+            <TextField
+              label="Name *"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              maxLength={120}
             />
-          </label>
+            <TextField
+              label="Website (https://...)"
+              type="url"
+              value={newWebsite}
+              onChange={(e) => setNewWebsite(e.target.value)}
+              placeholder="https://example.org"
+            />
+          </div>
+          <TextAreaField
+            label="Short description"
+            value={newDesc}
+            onChange={(e) => setNewDesc(e.target.value)}
+            maxLength={500}
+            className="h-20"
+          />
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
             <label className="text-ink-muted">
               Logo (optional, PNG/JPG):{" "}

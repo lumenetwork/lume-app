@@ -1,8 +1,8 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { CountryOptions } from "~/components/form-fields";
 import { FieldError } from "~/components/messages";
 import { TimeZoneField } from "~/components/time-zone-field";
-import { countries } from "~/content/countries";
 import { deleteSignUpDraft, getSignUpDraft } from "~/lib/auth.server";
 import { textField } from "~/lib/form-fields";
 import { parseWelcomeIntroForm, parseWelcomeProfileForm } from "~/lib/onboarding";
@@ -252,11 +252,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
                 }
                 className="field py-1.5 text-[14px]"
               >
-                {countries.map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
+                <CountryOptions />
               </select>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { TextField } from "~/components/form-fields";
 import { FieldError, StatusMessage } from "~/components/messages";
 import { deactivateAccount, isOnlyAdmin } from "~/lib/deactivation.server";
 import { DEFAULT_EMAIL_CHOICES, EMAIL_CHOICES, readEmailChoices } from "~/lib/email-choices";
@@ -184,16 +185,18 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
           <Form method="post" className="mt-4 space-y-3">
             <input type="hidden" name="intent" value="deactivate" />
             <FieldError>{deactivateError}</FieldError>
-            <label className="block text-sm font-medium text-ink">
-              Type <span className="font-mono">DEACTIVATE</span> to confirm
-              <input
-                name="confirm"
-                required
-                pattern="DEACTIVATE"
-                placeholder="DEACTIVATE"
-                className="field mt-1 max-w-xs"
-              />
-            </label>
+            <TextField
+              label={
+                <>
+                  Type <span className="font-mono">DEACTIVATE</span> to confirm
+                </>
+              }
+              name="confirm"
+              required
+              pattern="DEACTIVATE"
+              placeholder="DEACTIVATE"
+              className="max-w-xs"
+            />
             <button
               type="submit"
               disabled={busy}

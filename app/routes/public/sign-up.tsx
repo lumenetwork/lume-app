@@ -2,9 +2,9 @@ import { useId, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import { EmailCodeStep } from "~/components/email-code-step";
+import { CountryOptions } from "~/components/form-fields";
 import { SiteFieldError, SiteFormError } from "~/components/messages";
 import { TurnstileWidget } from "~/components/turnstile-widget";
-import { countries } from "~/content/countries";
 import { servicesContext, type RequestServices } from "~/context";
 import {
   getUnclaimedArchiveByEmail,
@@ -276,11 +276,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
               defaultValue={fields?.countryCode ?? "US"}
               className="field w-full py-1.5 text-[14px]"
             >
-              {countries.map(([code, name]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
+              <CountryOptions />
             </select>
           </div>
         </div>

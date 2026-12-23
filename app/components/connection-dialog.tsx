@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Form, useNavigation } from "react-router";
 
+import { TextAreaField } from "~/components/form-fields";
 import {
   CONNECTION_REASON_MAX,
   CONNECTION_STRENGTHS,
@@ -95,17 +96,15 @@ export function ConnectionDialog({
           ))}
         </fieldset>
 
-        <label className="block text-sm font-medium text-ink">
-          How are we connected? (optional)
-          <textarea
-            name="reason"
-            maxLength={CONNECTION_REASON_MAX}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g., Practice pod partners, co-hosted a 2024 Salon…"
-            className="field mt-1 h-20 text-sm"
-          />
-        </label>
+        <TextAreaField
+          label="How are we connected? (optional)"
+          name="reason"
+          maxLength={CONNECTION_REASON_MAX}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="e.g., Practice pod partners, co-hosted a 2024 Salon…"
+          className="h-20 text-sm"
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
