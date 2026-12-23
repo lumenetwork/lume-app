@@ -164,6 +164,19 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
     });
   });
 
+  test("claiming gives no second free year to someone who has had a term", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const userId = await addMember(tx, email);
+      await archive(tx);
+      await tx`
+        insert into public.membership_periods (profile_id, starts_at, ends_at, kind)
+        values (${userId}, now() - interval '2 years', now() - interval '1 year', 'annual_contribution')
+      `;
+      await claimArchive(tx, { userId, email }, async () => {});
+      expect(await tx`select kind from public.membership_periods where profile_id = ${userId}`).toEqual([{ kind: "annual_contribution" }]);
+    });
+  });
+
   test("a record is claimed once, and an application already declined stays declined", async () => {
     await inRolledBackTransaction(async (tx) => {
       const userId = await addMember(tx, email, { status: "pending" });
