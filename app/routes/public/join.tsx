@@ -18,14 +18,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const cookieCode = readInviteCookie(request);
   const code = queryCode ?? cookieCode;
 
-  let invite = null;
-  if (code) {
-    try {
-      invite = await getValidInviteByCode(services.db(), code);
-    } catch {
-      invite = null;
-    }
-  }
+  const invite = code ? await getValidInviteByCode(services.db(), code) : null;
 
   if (services.viewer) {
     if (invite) {

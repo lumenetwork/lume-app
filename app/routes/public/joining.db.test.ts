@@ -107,6 +107,15 @@ describeDb("opening an invite link, against Postgres", () => {
     });
   });
 
+  test("doesn't call an invite dead when the database can't be reached", async () => {
+    const db = () => {
+      throw new Error("connection refused");
+    };
+    const { context } = createTestContext({ services: { db } });
+    const request = new Request("https://lumenetwork.org/join?invite=ABCDEFGH23");
+    expect(await outcomeOf(() => joinLoader({ request, context } as never))).toMatchObject({ message: "connection refused" });
+  });
+
   test("claims a signed-in returning member's record instead, and records it", async () => {
     await inRolledBackTransaction(async (sql) => {
       const createdBy = await addMember(sql, "inviter@example.org");
