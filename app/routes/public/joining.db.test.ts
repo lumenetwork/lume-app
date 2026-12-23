@@ -7,7 +7,7 @@ import type { SupabaseClient } from "~/lib/supabase.server";
 import { addAuthUser, addMember, connectTestDb, describeDb } from "~/lib/test-db";
 import { createTestContext, outcomeOf, postTo } from "~/lib/test-services";
 import { VISITOR_ACCESS } from "~/lib/viewer-access.server";
-import { loader as joinLoader } from "./join";
+import { action as join, loader as joinLoader } from "./join";
 import { action as signUp } from "./sign-up";
 
 const application = {
@@ -114,6 +114,24 @@ describeDb("opening an invite link, against Postgres", () => {
     const { context } = createTestContext({ services: { db } });
     const request = new Request("https://lumenetwork.org/join?invite=ABCDEFGH23");
     expect(await outcomeOf(() => joinLoader({ request, context } as never))).toMatchObject({ message: "connection refused" });
+  });
+
+  test.each([
+    ["the page's address, once the cookie has expired", (code: string) => ({ url: `https://lumenetwork.org/join?invite=${code}` })],
+    ["the cookie, on the sign-in page", (code: string) => ({ url: "https://lumenetwork.org/sign-in", cookie: `lume_invite=${code}` })],
+  ])("signing in with the emailed code accepts the invite in %s", async (_, arrive) => {
+    await inRolledBackTransaction(async (sql) => {
+      const createdBy = await addMember(sql, "inviter@example.org");
+      const created = await createInvite(sql, { createdBy, note: "Come along", inviterStrength: null });
+      const { url, cookie } = arrive(created.ok ? created.code : "") as { url: string; cookie?: string };
+      const userId = await addAuthUser(sql, email);
+      const { context } = createTestContext({ sql, services: fakeSupabase(userId).services });
+      const body = new URLSearchParams({ intent: "verify_otp", email, token: "123456" });
+      const request = new Request(url, { method: "POST", body, headers: cookie ? { Cookie: cookie } : {} });
+      const redirected = (await outcomeOf(() => join({ request, context } as never))) as Response;
+      expect(redirected.headers.get("Location")).toBe("/welcome");
+      expect(await sql`select status from public.profiles where id = ${userId}`).toEqual([{ status: "active" }]);
+    });
   });
 
   test("claims a signed-in returning member's record instead, and records it", async () => {

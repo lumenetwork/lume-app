@@ -10,7 +10,7 @@ import type { RequestServices } from "~/context";
 import { authErrorDetail, type AuthEvent, type RecordAuthEvent } from "~/lib/auth-events.server";
 import { EMAIL_LINK_TYPE } from "~/lib/email-link";
 import { readText } from "~/lib/form-fields";
-import { clearInviteCookie, readInviteCookie } from "~/lib/invites.server";
+import { clearInviteCookie, pendingInviteCode } from "~/lib/invites.server";
 import { resolvePostSignIn, type VerifiedUser } from "~/lib/post-sign-in.server";
 import { normalizeEmail } from "~/lib/validation";
 
@@ -43,7 +43,7 @@ export async function sendSignInEmail(request: Request, services: RequestService
   // in whichever browser opens it, not only the one holding the invite cookie.
   const landing = callbackUrl(request);
   landing.searchParams.set("type", EMAIL_LINK_TYPE);
-  const inviteCode = readInviteCookie(request);
+  const inviteCode = pendingInviteCode(request);
   if (inviteCode) landing.searchParams.set("invite", inviteCode);
 
   const { error } = await services.supabase.auth.signInWithOtp({
@@ -126,7 +126,7 @@ export async function signInFormAction(request: Request, services: RequestServic
     case "google":
       return startGoogleSignIn(request, services);
     case "verify_otp":
-      return checkSignInCode(request, services, form, readInviteCookie(request));
+      return checkSignInCode(request, services, form, pendingInviteCode(request));
     case "email": {
       const turnstile = await services.verifyTurnstile(form.get("cf-turnstile-response"), "auth");
       if (!turnstile.ok) return refuse(turnstile.status, turnstile.error);

@@ -45,7 +45,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   );
 }
 
-// The invite cookie the loader set travels with the sign-in, by link or by code.
+// The invite travels with the sign-in, by link or by code: from this page's address, or the cookie the loader set.
 export async function action({ request, context }: Route.ActionArgs) {
   return signInFormAction(request, context.get(servicesContext));
 }

@@ -24,8 +24,10 @@ function callbackPage(sql: Db, answer: unknown) {
   return {
     events,
     verifyOtp,
-    open: (query: string) =>
-      outcomeOf(() => loader({ context, request: new Request(`https://lumenetwork.org/auth/callback${query}`) } as never)),
+    open: (query: string, cookie = "") => {
+      const request = new Request(`https://lumenetwork.org/auth/callback${query}`, { headers: { Cookie: cookie } });
+      return outcomeOf(() => loader({ context, request } as never));
+    },
     post: (fields: Record<string, string>) => postTo(action, { token_hash: token, type: "email", ...fields }, { context }),
   };
 }
@@ -80,6 +82,15 @@ describeDb("/auth/callback, against Postgres", () => {
         expect(locationOf(await open("?code=abc"))).toBe("/welcome/profile");
         expect(events).toMatchObject([{ method: provider === "google" ? "google" : "email_link", outcome: "succeeded" }]);
       }
+    });
+  });
+
+  test("a newcomer who signs in with Google accepts the invite they opened", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const created = await createInvite(sql, { createdBy: await addMember(sql, "inviter@example.org"), note: "Come along", inviterStrength: null });
+      const user = { id: await addAuthUser(sql, email), email, app_metadata: { provider: "google" } };
+      const { open } = callbackPage(sql, { data: { user }, error: null });
+      expect(locationOf(await open("?code=abc", `lume_invite=${created.ok && created.code}`))).toBe("/welcome");
     });
   });
 });

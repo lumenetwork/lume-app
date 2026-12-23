@@ -22,6 +22,11 @@ export function readInviteCookie(request: Request): string | null {
   return normalizeInviteCode(entry?.value);
 }
 
+/** The invite someone is signing in with: the one in the page's address or, elsewhere, the one its cookie remembers. */
+export function pendingInviteCode(request: Request): string | null {
+  return normalizeInviteCode(new URL(request.url).searchParams.get("invite")) ?? readInviteCookie(request);
+}
+
 export function serializeInviteCookie(code: string, requestUrl: string): string {
   const isHttps = new URL(requestUrl).protocol === "https:";
   return serializeCookieHeader(INVITE_COOKIE_NAME, code, {
