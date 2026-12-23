@@ -118,6 +118,22 @@ describeDb("inviting someone, against Postgres", () => {
     });
   });
 
+  test("an applicant who's invited meanwhile isn't left waiting for review", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const { code } = await invite(tx);
+      const email = "applied@example.org";
+      const id = await addMember(tx, email, { status: "pending" });
+      await tx`
+        insert into public.applications (profile_id, introduction, location, country_code)
+        values (${id}, 'Hello there, I would like to join.', 'Seattle', 'US')
+      `;
+      expect(await resolvePostSignIn(tx, { id, email }, { inviteCode: code })).toBe("/welcome");
+      expect(await tx`select status, review_note from public.applications where profile_id = ${id}`).toEqual([
+        { status: "approved", review_note: "Approved by accepting an invite" },
+      ]);
+    });
+  });
+
   test("a deactivated account can't come back with an invite", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { code } = await invite(tx);

@@ -1,4 +1,5 @@
 /** Returning members' records from the old site, and handing one over to the member it belongs to. */
+import { settlePendingApplication } from "~/lib/applications.server";
 import type { Db } from "~/lib/db.server";
 import { grantMembership } from "~/lib/membership.server";
 import { safePublicUrl } from "~/lib/public-url";
@@ -106,13 +107,7 @@ export async function claimArchiveForUser(
           updated_at = now()
     `;
     await grantMembership(tx, viewer.userId);
-    await tx`
-      update public.applications
-      set status = 'approved',
-          reviewed_at = now(),
-          review_note = 'Approved by claiming an archive record'
-      where profile_id = ${viewer.userId} and status = 'pending'
-    `;
+    await settlePendingApplication(tx, viewer.userId, "Approved by claiming an archive record");
     await tx`
       update public.user_archive
       set claimed_by_user_id = ${viewer.userId},

@@ -160,6 +160,15 @@ export async function reviewApplication(
   });
 }
 
+/** Approves an application still waiting when its applicant became a member another way, noting how. */
+export async function settlePendingApplication(tx: Db, profileId: string, reviewNote: string): Promise<void> {
+  await tx`
+    update public.applications
+    set status = 'approved', reviewed_at = now(), review_note = ${reviewNote}
+    where profile_id = ${profileId} and status = 'pending'
+  `;
+}
+
 /** The viewer's own application status, for `/pending` to tell a declined applicant so. */
 export async function getOwnApplicationStatus(sql: Db, profileId: string): Promise<string | null> {
   const [row] = await sql<{ status: string }[]>`

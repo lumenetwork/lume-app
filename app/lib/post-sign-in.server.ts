@@ -1,3 +1,4 @@
+import { settlePendingApplication } from "~/lib/applications.server";
 import { claimArchiveForUser } from "~/lib/archive-claim.server";
 import type { RecordAuthEvent } from "~/lib/auth-events.server";
 import type { Db } from "~/lib/db.server";
@@ -74,6 +75,7 @@ export async function resolvePostSignIn(
             updated_at = now()
       `;
       await grantMembership(tx, authUser.id);
+      await settlePendingApplication(tx, authUser.id, "Approved by accepting an invite");
       await tx`
         update public.invites
         set redeemed_by = ${authUser.id},
