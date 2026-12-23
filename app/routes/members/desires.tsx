@@ -145,6 +145,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
 
         {selected && detail && (
           <DesireDetailDrawer
+            key={selected.id}
             note={selected}
             detail={detail}
             desires={desires}

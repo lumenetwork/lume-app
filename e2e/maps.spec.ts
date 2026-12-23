@@ -194,11 +194,14 @@ test.describe("the members' maps in workerd", () => {
     await page.mouse.up();
     expect(await note.boundingBox()).toEqual(resting);
 
-    // After another desire is posted, this one can be opened again and stays open.
+    // After another desire is posted, this one can be opened again and stays open. What's half-written
+    // about one isn't carried over to the next.
+    await drawer.getByLabel("Add a comment").fill("Half a thought");
     await page.getByRole("button", { name: "Post a desire" }).click();
     await page.getByLabel("Title").fill(`Another ${unique}`);
     await page.getByRole("button", { name: "Put it on the wall" }).click();
     await expect(drawer.getByRole("heading", { name: `Another ${unique}` })).toBeVisible();
+    await expect(drawer.getByLabel("Add a comment")).toHaveValue("");
     await note.press("Enter");
     await expect(drawer.getByRole("heading", { name: `A wish ${unique}` })).toBeVisible();
     await drawer.getByLabel("Add a comment").fill("Still in");

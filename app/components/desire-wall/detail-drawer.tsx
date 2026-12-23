@@ -93,7 +93,6 @@ export function DesireDetailDrawer({
   const commentForm = useRef<HTMLFormElement>(null);
   const canManage = canManageDesire(note, viewer);
 
-  useEffect(() => setEditing(false), [note.id]);
   useEffect(() => {
     if (commentFetcher.state === "idle" && commentFetcher.data?.status) commentForm.current?.reset();
   }, [commentFetcher.state, commentFetcher.data]);
