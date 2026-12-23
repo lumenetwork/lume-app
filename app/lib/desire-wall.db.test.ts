@@ -2,7 +2,13 @@ import { expect, test } from "vitest";
 
 import type { Db } from "./db.server";
 import type { DesireWallMutation } from "./desire-wall";
-import { applyDesireWallMutation, loadDesireDetail, loadDesireWall, loadMemberDesires } from "./desire-wall.server";
+import {
+  applyDesireWallMutation,
+  loadDesireDetail,
+  loadDesireWall,
+  loadMemberDesires,
+  loadPromotableDesires,
+} from "./desire-wall.server";
 import { addMember, connectTestDb, describeDb } from "./test-db";
 
 describeDb("changing the Desire Map, against Postgres", () => {
@@ -44,6 +50,8 @@ describeDb("changing the Desire Map, against Postgres", () => {
 
       await author.change({ intent: "archive", desireId });
       expect(await note(desireId)).toBeUndefined();
+      expect(await loadMemberDesires(sql, author.id)).toEqual([]);
+      expect(await loadPromotableDesires(sql, [desireId])).toEqual([]);
       // Nothing more can happen to it, even at the author's hand.
       for (const mutation of [edit, move, { intent: "vote", desireId, on: true } as const, { intent: "comment", desireId, body: "Hi" } as const]) {
         expect(await author.change(mutation)).toMatchObject({ ok: false, status: 404 });
@@ -53,20 +61,26 @@ describeDb("changing the Desire Map, against Postgres", () => {
 
   test("anyone can +1 a note once, and take it back", async () => {
     await inRolledBackTransaction(async (sql) => {
-      const { other, post, note } = await setUp(sql);
+      const { other, admin, post, note } = await setUp(sql);
       const desireId = await post("A reading circle");
       await other.change({ intent: "vote", desireId, on: true });
       await other.change({ intent: "vote", desireId, on: true });
       expect(await note(desireId)).toMatchObject({ votes: 1, viewerVoted: true });
       expect((await loadDesireDetail(sql, desireId)).supporters).toEqual([{ id: other.id, name: "other" }]);
+
+      // Taking a +1 back takes back only one's own, on that note.
+      const second = await post("A walk");
+      await admin.change({ intent: "vote", desireId, on: true });
+      await other.change({ intent: "vote", desireId: second, on: true });
       await other.change({ intent: "vote", desireId, on: false });
-      expect(await note(desireId)).toMatchObject({ votes: 0, viewerVoted: false });
+      expect(await note(desireId)).toMatchObject({ votes: 1, viewerVoted: false });
+      expect(await note(second)).toMatchObject({ votes: 1, viewerVoted: true });
     });
   });
 
   test("two notes link once, either way round, and only those involved or an Admin can unlink them", async () => {
     await inRolledBackTransaction(async (sql) => {
-      const { author, other, admin, post } = await setUp(sql);
+      const { author, other, admin, post, note } = await setUp(sql);
       const [a, b] = [await post("A"), await post("B")];
       const links = async () => (await loadDesireWall(sql, other.id)).links.filter((link) => link.fromDesireId === a);
 
@@ -79,6 +93,13 @@ describeDb("changing the Desire Map, against Postgres", () => {
       expect(await author.change({ intent: "unlink", linkId: link!.id })).toMatchObject({ ok: true });
       expect(await links()).toEqual([]);
       expect(await admin.change({ intent: "unlink", linkId: link!.id })).toMatchObject({ ok: false, status: 404 });
+
+      // A link goes from the wall with either of its notes.
+      await admin.change({ intent: "link", fromDesireId: a, toDesireId: b });
+      await author.change({ intent: "archive", desireId: b });
+      expect(await note(a)).toBeDefined();
+      expect(await links()).toEqual([]);
+      expect(await admin.change({ intent: "link", fromDesireId: a, toDesireId: b })).toMatchObject({ ok: false, status: 404 });
     });
   });
 
