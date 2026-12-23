@@ -1,4 +1,5 @@
 /** Organizations members list on their profiles, and searching them by name. */
+import { foldText } from "~/lib/fold-text";
 
 export type OrgOption = {
   id: string;
@@ -16,16 +17,6 @@ export function slugifyOrganizationName(name: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 64);
   return slug || "organization";
-}
-
-function normalizeOrgQuery(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function levenshtein(a: string, b: string): number {
@@ -52,8 +43,8 @@ function levenshtein(a: string, b: string): number {
 
 /** How well an organization's name matches a search, higher for better; -1 when it doesn't. */
 function scoreOrgMatch(query: string, name: string): number {
-  const q = normalizeOrgQuery(query);
-  const n = normalizeOrgQuery(name);
+  const q = foldText(query);
+  const n = foldText(name);
   if (!q) return 0;
   if (n === q) return 1000;
   if (n.startsWith(q)) return 900 - Math.min(n.length - q.length, 50);
@@ -81,7 +72,7 @@ export function searchOrganizations<T extends Pick<OrgOption, "name">>(
   query: string,
   limit = 8,
 ): T[] {
-  const q = normalizeOrgQuery(query);
+  const q = foldText(query);
   if (!q) return orgs.slice(0, limit);
   return orgs
     .map((org) => ({ org, score: scoreOrgMatch(q, org.name) }))
