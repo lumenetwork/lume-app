@@ -1,5 +1,6 @@
 import { data, Link, redirect } from "react-router";
 
+import { AccountBox, AccountPage } from "~/components/account-page";
 import { SignInForm } from "~/components/sign-in-form";
 import { servicesContext } from "~/context";
 import { getValidInviteByCode, readInviteCookie, serializeInviteCookie } from "~/lib/invites.server";
@@ -59,10 +60,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function JoinByInvite({ loaderData, actionData }: Route.ComponentProps) {
   if (!loaderData.invite) {
     return (
-      <div className="container-narrow py-12">
-        <h1 className="text-heading-1 font-medium text-brand-dark">
-          {loaderData.hadInvalidCode ? "This invitation isn't active" : "Join by invitation"}
-        </h1>
+      <AccountPage title={loaderData.hadInvalidCode ? "This invitation isn't active" : "Join by invitation"}>
         <p className="mt-3 text-ink">
           {loaderData.hadInvalidCode
             ? "That invite link may have expired, been revoked, or already been used."
@@ -76,15 +74,12 @@ export default function JoinByInvite({ loaderData, actionData }: Route.Component
             Sign in
           </Link>
         </div>
-      </div>
+      </AccountPage>
     );
   }
 
   return (
-    <div className="container-narrow py-12">
-      <h1 className="text-heading-1 font-medium text-brand-dark">
-        You’re invited to Lume Network
-      </h1>
+    <AccountPage title="You’re invited to Lume Network">
       <p className="mt-3 text-ink">
         <strong>{loaderData.invite.inviterName}</strong> invited you to join Lume Network.
       </p>
@@ -94,14 +89,14 @@ export default function JoinByInvite({ loaderData, actionData }: Route.Component
         </blockquote>
       )}
 
-      <div className="mt-8 rounded-md border border-[#e3e3e3] bg-white p-6">
+      <AccountBox className="mt-8">
         <SignInForm
           googleEnabled={loaderData.googleEnabled}
           turnstileSiteKey={loaderData.turnstileSiteKey}
           answer={actionData}
           submitLabel="Accept invite & send sign-in link"
         />
-      </div>
-    </div>
+      </AccountBox>
+    </AccountPage>
   );
 }

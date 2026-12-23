@@ -1,5 +1,6 @@
 import { Link, redirect } from "react-router";
 
+import { AccountBox, AccountPage } from "~/components/account-page";
 import { SignInForm } from "~/components/sign-in-form";
 import { servicesContext } from "~/context";
 import { signInFormAction, signInFormSettings } from "~/lib/sign-in.server";
@@ -27,8 +28,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function SignIn({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <div className="container-narrow py-12">
-      <h1 className="text-heading-1 font-medium text-brand-dark">Lume member sign in</h1>
+    <AccountPage title="Lume member sign in">
       <p className="mt-3 text-ink">
         Enter your email and we&rsquo;ll send you a sign-in link and a 6-digit code
         {loaderData.googleEnabled ? ", or continue with Google" : ""}. No password needed.
@@ -48,7 +48,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
         </li>
       </ul>
 
-      <div className="mt-8 rounded-md border border-[#e3e3e3] bg-white p-6">
+      <AccountBox className="mt-8">
         <SignInForm
           googleEnabled={loaderData.googleEnabled}
           turnstileSiteKey={loaderData.turnstileSiteKey}
@@ -56,7 +56,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
           linkError={loaderData.linkError}
           defaultEmail={loaderData.prefillEmail}
         />
-      </div>
-    </div>
+      </AccountBox>
+    </AccountPage>
   );
 }

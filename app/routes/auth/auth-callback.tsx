@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
 import { redirect } from "react-router";
 
+import { SelfSubmittingForm } from "~/components/self-submitting-form";
 import { servicesContext } from "~/context";
 import { readEmailLink } from "~/lib/email-link";
 import { normalizeInviteCode } from "~/lib/invites";
@@ -66,25 +66,10 @@ export function meta() {
 }
 
 export default function AuthCallback({ loaderData }: Route.ComponentProps) {
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    form.current?.submit();
-  }, []);
-
+  const { tokenHash, type, invite } = loaderData;
   return (
-    <main className="container-narrow py-24 text-center">
-      <p className="text-heading-3 font-medium text-brand-dark">Signing you in…</p>
-      {/* A plain form, not React Router's, so the POST is a full page load that sets the session cookies. */}
-      <form ref={form} method="post" action="/auth/callback" className="mt-6">
-        <input type="hidden" name="token_hash" value={loaderData.tokenHash} />
-        <input type="hidden" name="type" value={loaderData.type} />
-        {loaderData.invite ? <input type="hidden" name="invite" value={loaderData.invite} /> : null}
-        <noscript>
-          <button type="submit" className="btn">
-            Continue
-          </button>
-        </noscript>
-      </form>
-    </main>
+    <SelfSubmittingForm action="/auth/callback" fields={{ token_hash: tokenHash, type, invite }}>
+      Signing you in…
+    </SelfSubmittingForm>
   );
 }

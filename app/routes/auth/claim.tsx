@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
 import { redirect } from "react-router";
 
+import { SelfSubmittingForm } from "~/components/self-submitting-form";
 import { servicesContext } from "~/context";
 import { claimArchive } from "~/lib/archive-claim.server";
 import { normalizeEmail } from "~/lib/validation";
@@ -55,23 +55,9 @@ export function meta() {
 }
 
 export default function Claim({ loaderData }: Route.ComponentProps) {
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    form.current?.submit();
-  }, []);
-
   return (
-    <main className="container-narrow py-24 text-center">
-      <p className="text-heading-3 font-medium text-brand-dark">Welcome back to Lume…</p>
-      {/* A plain form, not React Router's, so the POST is a full page load. */}
-      <form ref={form} method="post" action="/claim" className="mt-6">
-        {loaderData.email ? <input type="hidden" name="email" value={loaderData.email} /> : null}
-        <noscript>
-          <button type="submit" className="btn">
-            Continue
-          </button>
-        </noscript>
-      </form>
-    </main>
+    <SelfSubmittingForm action="/claim" fields={{ email: loaderData.email }}>
+      Welcome back to Lume…
+    </SelfSubmittingForm>
   );
 }

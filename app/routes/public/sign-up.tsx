@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
+import { AccountBox, AccountPage } from "~/components/account-page";
 import { EmailCodeStep } from "~/components/email-code-step";
 import { CountryOptions } from "~/components/form-fields";
 import { SiteFieldError, SiteFormError } from "~/components/messages";
@@ -89,16 +90,32 @@ async function sendCode(request: Request, services: RequestServices, email: stri
   return data({ sentTo: email, sendId: sent.data.sendId, recognizedArchiveEmail: recognized ? email : null });
 }
 
-function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
+/** A field under its label, with what's wrong shown below. `children` draws the control with the props that tie it to both. */
+function Field({
+  label,
+  required = true,
+  error,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  error?: string;
+  children: (control: { id: string; required: boolean; "aria-invalid"?: true }) => React.ReactNode;
+}) {
+  const id = useId();
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-[15px] font-bold text-muted">
-      {children} <span className="text-red-600">*</span>
-    </label>
+    <div>
+      <label htmlFor={id} className="mb-1 block text-[15px] font-bold text-muted">
+        {label}
+        {required && <span className="text-red-600"> *</span>}
+      </label>
+      {children({ id, required, "aria-invalid": error ? true : undefined })}
+      <SiteFieldError>{error}</SiteFieldError>
+    </div>
   );
 }
 
 export default function SignUp({ loaderData, actionData }: Route.ComponentProps) {
-  const id = useId();
   const busy = useNavigation().state !== "idle";
 
   const sentTo = pick(actionData, "sentTo");
@@ -120,14 +137,11 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
 
   if (codeStep) {
     return (
-      <div className="container-narrow py-12">
-        <h1 className="text-heading-1 font-medium text-brand-dark">
-          {codeStep.recognized ? "We recognize your email" : "Confirm your email to finish applying"}
-        </h1>
+      <AccountPage title={codeStep.recognized ? "We recognize your email" : "Confirm your email to finish applying"}>
 
         <SiteFormError className="mt-4">{otpError}</SiteFormError>
 
-        <div className="mt-6 rounded-md border border-[#e3e3e3] bg-white p-6">
+        <AccountBox className="mt-6">
           <EmailCodeStep
             sentTo={codeStep.sentTo}
             sendId={codeStep.sendId}
@@ -141,8 +155,8 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
                 : `We sent a verification link and 6-digit code to ${codeStep.sentTo}. Once you confirm your email, your application enters the admin review queue.`}
             </p>
           </EmailCodeStep>
-        </div>
-      </div>
+        </AccountBox>
+      </AccountPage>
     );
   }
 
@@ -158,100 +172,92 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
 
       <Form method="post" className="space-y-6">
         <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <Label htmlFor={`${id}-first`}>First Name</Label>
-            <input
-              id={`${id}-first`}
-              name="firstName"
-              autoComplete="given-name"
-              required
-              defaultValue={fields?.firstName}
-              className="field"
-            />
-            <SiteFieldError>{errors?.firstName}</SiteFieldError>
-          </div>
-          <div>
-            <Label htmlFor={`${id}-last`}>Last Name</Label>
-            <input
-              id={`${id}-last`}
-              name="lastName"
-              autoComplete="family-name"
-              required
-              defaultValue={fields?.lastName}
-              className="field"
-            />
-            <SiteFieldError>{errors?.lastName}</SiteFieldError>
-          </div>
+          <Field label="First Name" error={errors?.firstName}>
+            {(control) => (
+              <input
+                {...control}
+                name="firstName"
+                autoComplete="given-name"
+                defaultValue={fields?.firstName}
+                className="field"
+              />
+            )}
+          </Field>
+          <Field label="Last Name" error={errors?.lastName}>
+            {(control) => (
+              <input
+                {...control}
+                name="lastName"
+                autoComplete="family-name"
+                defaultValue={fields?.lastName}
+                className="field"
+              />
+            )}
+          </Field>
         </div>
 
-        <div>
-          <Label htmlFor={`${id}-email`}>Email</Label>
-          <input
-            id={`${id}-email`}
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            defaultValue={fields?.email ?? loaderData.prefillEmail}
-            className="field"
-          />
-          <SiteFieldError>{errors?.email}</SiteFieldError>
-        </div>
+        <Field label="Email" error={errors?.email}>
+          {(control) => (
+            <input
+              {...control}
+              name="email"
+              type="email"
+              autoComplete="email"
+              defaultValue={fields?.email ?? loaderData.prefillEmail}
+              className="field"
+            />
+          )}
+        </Field>
 
         <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <Label htmlFor={`${id}-location`}>City or Region</Label>
+          <Field label="City or Region" error={errors?.location}>
+            {(control) => (
+              <input
+                {...control}
+                name="location"
+                placeholder="e.g., Seattle, WA"
+                defaultValue={fields?.location}
+                className="field"
+              />
+            )}
+          </Field>
+          <Field label="Country" error={errors?.countryCode}>
+            {(control) => (
+              <select
+                {...control}
+                name="countryCode"
+                autoComplete="country"
+                defaultValue={fields?.countryCode ?? "US"}
+                className="field w-full py-1.5 text-[14px]"
+              >
+                <CountryOptions />
+              </select>
+            )}
+          </Field>
+        </div>
+
+        <Field label="Introduction" error={errors?.introduction}>
+          {(control) => (
+            <textarea
+              {...control}
+              name="introduction"
+              defaultValue={fields?.introduction}
+              placeholder="Tell us about your interest in adult development, what you're curious about, and something that might make us smile..."
+              className="field h-32"
+            />
+          )}
+        </Field>
+
+        <Field label="How did you hear about Lume? (optional)" required={false} error={errors?.referralNote}>
+          {(control) => (
             <input
-              id={`${id}-location`}
-              name="location"
-              required
-              placeholder="e.g., Seattle, WA"
-              defaultValue={fields?.location}
+              {...control}
+              name="referralNote"
+              defaultValue={fields?.referralNote}
               className="field"
             />
-            <SiteFieldError>{errors?.location}</SiteFieldError>
-          </div>
-          <div>
-            <Label htmlFor={`${id}-country`}>Country</Label>
-            <select
-              id={`${id}-country`}
-              name="countryCode"
-              required
-              autoComplete="country"
-              defaultValue={fields?.countryCode ?? "US"}
-              className="field w-full py-1.5 text-[14px]"
-            >
-              <CountryOptions />
-            </select>
-            <SiteFieldError>{errors?.countryCode}</SiteFieldError>
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor={`${id}-introduction`}>Introduction</Label>
-          <textarea
-            id={`${id}-introduction`}
-            name="introduction"
-            required
-            defaultValue={fields?.introduction}
-            placeholder="Tell us about your interest in adult development, what you're curious about, and something that might make us smile..."
-            className="field h-32"
-          />
-          <SiteFieldError>{errors?.introduction}</SiteFieldError>
-        </div>
-
-        <div>
-          <label htmlFor={`${id}-referral`} className="mb-1 block text-[15px] font-bold text-muted">
-            How did you hear about Lume? (optional)
-          </label>
-          <input
-            id={`${id}-referral`}
-            name="referralNote"
-            defaultValue={fields?.referralNote}
-            className="field"
-          />
-          <SiteFieldError>{errors?.referralNote}</SiteFieldError>
-        </div>
+          )}
+        </Field>
 
         <TurnstileWidget siteKey={loaderData.turnstileSiteKey} />
 
