@@ -148,6 +148,18 @@ describeDb("submitting an application against Postgres", () => {
     });
   });
 
+  test("a draft left over a week isn't an application", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const email = "applied-late@example.org";
+      const userId = await addAuthUser(tx, email);
+      await saveSignUpDraft(tx, {
+        email, firstName: "Lou", lastName: "Late", location: "Oslo", countryCode: "NO", introduction: "Hello.", referralNote: null,
+      });
+      await tx`update public.application_drafts set expires_at = now() - interval '1 minute' where email = ${email}`;
+      expect(await resolvePostSignIn(tx, { id: userId, email })).toBe("/unrecognized-email");
+    });
+  });
+
   test("applying again updates an application still waiting, without telling the Admins twice", async () => {
     await inRolledBackTransaction(async (tx) => {
       const email = "applies-twice@example.org";

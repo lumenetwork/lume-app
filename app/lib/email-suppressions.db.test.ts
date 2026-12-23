@@ -40,7 +40,9 @@ describeDb("Postmark's suppressions, against Postgres", () => {
       expect(await choices()).not.toContain("newsletter");
       expect(await choices()).toContain("mention");
 
+      await applySuppressionEvent(tx, event("notifications-stream", true));
       await applySuppressionEvent(tx, event("broadcast", false));
+      expect(await reaches("notifications-stream")).toBe(false);
       expect(await reaches("broadcast")).toBe(true);
 
       // Account email isn't a choice, so suppressing its stream changes none.

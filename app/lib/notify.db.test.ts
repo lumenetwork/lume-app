@@ -5,8 +5,25 @@ import { emailMembers } from "./notify.server";
 import type { PostmarkMessage } from "./postmark.server";
 import { addMember, connectTestDb, describeDb } from "./test-db";
 
-describeDb("RSVP confirmations against Postgres", () => {
+describeDb("emailing members against Postgres", () => {
   const { inRolledBackTransaction } = connectTestDb();
+
+  test("one failed send doesn't stop the rest, and only those sent are counted", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const ids = [];
+      for (const name of ["first", "broken", "last"]) ids.push(await addMember(tx, `${name}-notify@example.org`));
+      const tried: string[] = [];
+      const send = async ({ to }: { to: string }) => {
+        tried.push(to);
+        return to.startsWith("broken")
+          ? { ok: false as const, status: 503, error: "down" }
+          : { ok: true as const, simulated: true, messageId: "m" };
+      };
+      const message = () => ({ subject: "Hi", textBody: "Hello" });
+      expect(await emailMembers(tx, send, [...ids, ids[0]!], { stream: "outbound", tag: "t" }, message)).toBe(2);
+      expect(tried.sort()).toEqual(["broken-notify@example.org", "first-notify@example.org", "last-notify@example.org"]);
+    });
+  });
 
   async function confirm(tx: Db, id: string) {
     const sent: Omit<PostmarkMessage, "from">[] = [];
@@ -20,7 +37,7 @@ describeDb("RSVP confirmations against Postgres", () => {
     return sent;
   }
 
-  test("are on by default, carry their invitation, and stop once turned off", async () => {
+  test("RSVP confirmations are on by default, carry their invitation, and stop once turned off", async () => {
     await inRolledBackTransaction(async (tx) => {
       const id = await addMember(tx, "rsvp-confirm@example.org", { firstName: "Ada", lastName: "Lovelace" });
       await tx`insert into public.member_preferences (profile_id) values (${id})`;

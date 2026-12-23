@@ -62,6 +62,13 @@ describeDb("serving uploaded files, against Postgres", () => {
       const access = { ...VISITOR_ACCESS, status: "pending" as const };
       expect((await open(sql, { viewerId, email, access })).status).toBe(200);
       expect((await open(sql, { viewerId, email: "someone-else@example.org", access })).status).toBe(404);
+
+      const other = "00000000-0000-4000-8000-0000000ed1a2.png";
+      await sql`
+        insert into public.media_objects (r2_key, scope, filename, mime_type, byte_size)
+        values (${other}, 'members', 'b.png', 'image/png', 5)
+      `;
+      expect((await open(sql, { viewerId, email, access }, other)).status).toBe(404);
     });
   });
 });
