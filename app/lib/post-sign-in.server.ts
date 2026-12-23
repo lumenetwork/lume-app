@@ -30,9 +30,10 @@ export async function claimArchive(
  * Settles what a verified sign-in makes of someone, and gives the page they go to next. The first of
  * these that applies:
  * 1. Their email has an unclaimed archive record: they claim it, and go on to the welcome steps.
- * 2. They came with an open invite: it makes them a member, and they go on to the welcome steps.
- * 3. They filled in `/sign-up`, and aren't a member: it becomes an application, and they wait on
- *    `/pending`. An active member's draft isn't an application: it only prefills their welcome steps.
+ * 2. They aren't a member yet, and came with an open invite: it makes them one, and they go on to the
+ *    welcome steps.
+ * 3. They aren't a member yet, and filled in `/sign-up`: it becomes an application, and they wait on
+ *    `/pending`. A member's draft isn't an application: it only prefills their welcome steps.
  * 4. They have a profile: they go on from wherever they are (`nextOnboardingPath`).
  * 5. Lume doesn't know them: `/unrecognized-email` lets them try another email or apply.
  */
@@ -61,9 +62,8 @@ export async function resolvePostSignIn(
     return (await getViewerAccess(sql, viewer)).nextWelcomePath;
   }
 
-  if (inviteCode && (await redeemInvite(sql, inviteCode, { ...viewer, ...googleName(user) }))) return "/welcome";
-
   if (access.status !== "active") {
+    if (inviteCode && (await redeemInvite(sql, inviteCode, { ...viewer, ...googleName(user) }))) return "/welcome";
     const applicant = await submitSignUpDraft(sql, viewer);
     if (applicant) {
       await notifyAdminOnApplication?.(applicant.name, applicant.email);

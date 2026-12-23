@@ -104,7 +104,7 @@ describeDb("inviting someone, against Postgres", () => {
     });
   });
 
-  test("a member with a term already gets no second free year, even from their own invite", async () => {
+  test("a member who opens an invite, even their own, leaves it for whoever it's for", async () => {
     await inRolledBackTransaction(async (tx) => {
       const { inviterId, code } = await invite(tx);
       const terms = () => tx`select ends_at from public.membership_periods where profile_id = ${inviterId}`;
@@ -113,8 +113,10 @@ describeDb("inviting someone, against Postgres", () => {
         values (${inviterId}, now() + interval '1 month', 'complimentary_relaunch')
       `;
       const before = await terms();
-      await resolvePostSignIn(tx, { id: inviterId, email: "inviter@example.org" }, { inviteCode: code });
+      const next = await resolvePostSignIn(tx, { id: inviterId, email: "inviter@example.org" }, { inviteCode: code });
+      expect(next).toBe("/welcome/profile");
       expect(await terms()).toEqual(before);
+      expect(await getValidInviteByCode(tx, code)).not.toBeNull();
     });
   });
 
