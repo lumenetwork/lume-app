@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 
 import { StickyCard } from "~/components/desire-wall/sticky-card";
 import { FieldError } from "~/components/messages";
+import { useWheel } from "~/components/use-wheel";
 import {
   canManageDesire,
   clampPosition,
@@ -12,11 +13,9 @@ import {
   WALL_WIDTH,
 } from "~/lib/desire-wall";
 import type { DesireLinkRow, DesireNote } from "~/lib/desire-wall.server";
+import { type View, zoomAround } from "~/lib/pan-zoom";
 
-type View = { x: number; y: number; k: number };
-
-const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 2;
+const ZOOM = { min: 0.25, max: 2 };
 /** How far a pointer must travel before a press on a note counts as a drag rather than a click. */
 const DRAG_THRESHOLD = 4;
 
@@ -57,7 +56,7 @@ export function DesireWallCanvas({
   useLayoutEffect(() => {
     const el = container.current;
     if (!el) return;
-    const k = Math.max(MIN_ZOOM, Math.min(0.6, el.clientWidth / WALL_WIDTH * 1.4));
+    const k = Math.max(ZOOM.min, Math.min(0.6, el.clientWidth / WALL_WIDTH * 1.4));
     setView({ k, x: el.clientWidth / 2 - (WALL_WIDTH / 2) * k, y: el.clientHeight / 2 - (WALL_HEIGHT / 2) * k });
   }, []);
 
@@ -83,26 +82,17 @@ export function DesireWallCanvas({
     });
   }, [desires]);
 
-  const zoomAt = useCallback((factor: number, cx: number, cy: number) => {
-    setView((v) => {
-      const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.k * factor));
-      const ratio = k / v.k;
-      return { k, x: cx - (cx - v.x) * ratio, y: cy - (cy - v.y) * ratio };
-    });
-  }, []);
+  useWheel(container, (event) => {
+    const rect = container.current!.getBoundingClientRect();
+    const pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    setView((v) => zoomAround(v, event.deltaY < 0 ? 1.1 : 1 / 1.1, pointer, ZOOM));
+  });
 
-  // React's onWheel is passive, so it can't stop the page scrolling.
-  useEffect(() => {
-    const el = container.current;
-    if (!el) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const rect = el.getBoundingClientRect();
-      zoomAt(event.deltaY < 0 ? 1.1 : 1 / 1.1, event.clientX - rect.left, event.clientY - rect.top);
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomAt]);
+  /** Zooms on the middle of what's showing. */
+  const zoomBy = (factor: number) => {
+    const el = container.current!;
+    setView((v) => zoomAround(v, factor, { x: el.clientWidth / 2, y: el.clientHeight / 2 }, ZOOM));
+  };
 
   const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -241,10 +231,10 @@ export function DesireWallCanvas({
       </div>
 
       <div className="absolute right-3 top-3 flex flex-col gap-2">
-        <button type="button" className={zoomButton} aria-label="Zoom in" onClick={() => zoomAt(1.2, (container.current?.clientWidth ?? 0) / 2, (container.current?.clientHeight ?? 0) / 2)}>
+        <button type="button" className={zoomButton} aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
           +
         </button>
-        <button type="button" className={zoomButton} aria-label="Zoom out" onClick={() => zoomAt(1 / 1.2, (container.current?.clientWidth ?? 0) / 2, (container.current?.clientHeight ?? 0) / 2)}>
+        <button type="button" className={zoomButton} aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)}>
           −
         </button>
       </div>

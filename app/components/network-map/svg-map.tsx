@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { useWheel } from "~/components/use-wheel";
 import { connectionStroke } from "~/lib/connections";
 import {
   connectionEdgeColor,
@@ -15,11 +16,12 @@ import {
   type MapNode,
   type SimNode,
 } from "~/lib/network-map-layout";
+import { type View, zoomAround } from "~/lib/pan-zoom";
 
 const WIDTH = 960;
 const HEIGHT = 640;
 
-type ViewTransform = { x: number; y: number; k: number };
+const ZOOM = { min: 0.35, max: 3.5 };
 
 function initialsOf(node: MapNode): string {
   const parts = node.name.trim().split(/\s+/).filter(Boolean);
@@ -53,12 +55,10 @@ export function NetworkSvgMap({
   );
 
   const [tickVersion, setTickVersion] = useState(0);
-  const [transform, setTransform] = useState<ViewTransform>({ x: 0, y: 0, k: 1 });
+  const [transform, setTransform] = useState<View>({ x: 0, y: 0, k: 1 });
 
   const svgRef = useRef<SVGSVGElement>(null);
-  const panRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
-    null,
-  );
+  const panRef = useRef<{ from: { x: number; y: number }; view: View } | null>(null);
   const dragNodeRef = useRef<{ node: SimNode; moved: boolean } | null>(null);
   const reheatRafRef = useRef<number | null>(null);
 
@@ -83,16 +83,19 @@ export function NetworkSvgMap({
     return () => cancelAnimationFrame(raf);
   }, [layoutResult]);
 
-  function toSvgPoint(clientX: number, clientY: number) {
-    const svg = svgRef.current;
-    if (!svg) return { x: WIDTH / 2, y: HEIGHT / 2 };
-    const rect = svg.getBoundingClientRect();
-    const viewX = ((clientX - rect.left) / Math.max(rect.width, 1)) * WIDTH;
-    const viewY = ((clientY - rect.top) / Math.max(rect.height, 1)) * HEIGHT;
+  /** A point on the screen in the SVG's own units, whatever size it's shown at. */
+  function toViewBox(clientX: number, clientY: number) {
+    const rect = svgRef.current!.getBoundingClientRect();
     return {
-      x: (viewX - transform.x) / transform.k,
-      y: (viewY - transform.y) / transform.k,
+      x: ((clientX - rect.left) / Math.max(rect.width, 1)) * WIDTH,
+      y: ((clientY - rect.top) / Math.max(rect.height, 1)) * HEIGHT,
     };
+  }
+
+  /** A point on the screen as a place on the map. */
+  function toMapPoint(clientX: number, clientY: number) {
+    const point = toViewBox(clientX, clientY);
+    return { x: (point.x - transform.x) / transform.k, y: (point.y - transform.y) / transform.k };
   }
 
   function stepSimulation() {
@@ -110,17 +113,11 @@ export function NetworkSvgMap({
     reheatRafRef.current = requestAnimationFrame(loop);
   }
 
-  function zoomBy(factor: number, cx = WIDTH / 2, cy = HEIGHT / 2) {
-    setTransform((prev) => {
-      const nextK = Math.min(3.5, Math.max(0.35, prev.k * factor));
-      const ratio = nextK / prev.k;
-      return {
-        k: nextK,
-        x: cx - (cx - prev.x) * ratio,
-        y: cy - (cy - prev.y) * ratio,
-      };
-    });
+  function zoomBy(factor: number, point = { x: WIDTH / 2, y: HEIGHT / 2 }) {
+    setTransform((prev) => zoomAround(prev, factor, point, ZOOM));
   }
+
+  useWheel(svgRef, (event) => zoomBy(wheelZoomFactor(event.deltaY), toViewBox(event.clientX, event.clientY)));
 
   // Reference tickVersion so React reads freshly computed coordinates after ambient float / drag ticks.
   void tickVersion;
@@ -160,26 +157,14 @@ export function NetworkSvgMap({
         role="img"
         aria-label="Interactive Lume Network Map"
         className="h-[520px] w-full touch-none select-none cursor-grab active:cursor-grabbing"
-        onWheel={(e) => {
-          e.preventDefault();
-          const rect = e.currentTarget.getBoundingClientRect();
-          const cx = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * WIDTH;
-          const cy = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * HEIGHT;
-          zoomBy(wheelZoomFactor(e.deltaY), cx, cy);
-        }}
         onPointerDown={(e) => {
           if (e.target !== e.currentTarget) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          panRef.current = {
-            startX: e.clientX,
-            startY: e.clientY,
-            origX: transform.x,
-            origY: transform.y,
-          };
+          panRef.current = { from: toViewBox(e.clientX, e.clientY), view: transform };
         }}
         onPointerMove={(e) => {
           if (dragNodeRef.current) {
-            const pt = toSvgPoint(e.clientX, e.clientY);
+            const pt = toMapPoint(e.clientX, e.clientY);
             const target = dragNodeRef.current.node;
             target.fx = pt.x;
             target.fy = pt.y;
@@ -193,15 +178,9 @@ export function NetworkSvgMap({
             return;
           }
           const pan = panRef.current;
-          if (!pan || !svgRef.current) return;
-          const rect = svgRef.current.getBoundingClientRect();
-          const scaleX = WIDTH / Math.max(rect.width, 1);
-          const scaleY = HEIGHT / Math.max(rect.height, 1);
-          setTransform((prev) => ({
-            ...prev,
-            x: pan.origX + (e.clientX - pan.startX) * scaleX,
-            y: pan.origY + (e.clientY - pan.startY) * scaleY,
-          }));
+          if (!pan) return;
+          const point = toViewBox(e.clientX, e.clientY);
+          setTransform((prev) => ({ ...prev, x: pan.view.x + point.x - pan.from.x, y: pan.view.y + point.y - pan.from.y }));
         }}
         onPointerUp={() => {
           if (dragNodeRef.current) {
