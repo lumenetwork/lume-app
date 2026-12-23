@@ -1,8 +1,8 @@
 import type { Viewer, ViewerAccess } from "~/context";
+import { emailHasUnclaimedArchive } from "~/lib/archive-claim.server";
 import type { Db } from "~/lib/db.server";
 import { nextOnboardingPath } from "~/lib/onboarding";
 import { ADMIN_ROLE } from "~/lib/roles";
-import { normalizeEmail } from "~/lib/validation";
 
 export const VISITOR_ACCESS: ViewerAccess = {
   status: "visitor",
@@ -13,13 +13,12 @@ export const VISITOR_ACCESS: ViewerAccess = {
 };
 
 /**
- * Resolves the signed-in user's membership status, Admin flag, unclaimed `user_archive` match,
- * and next onboarding step in one query round-trip.
+ * Resolves the signed-in user's membership status, Admin flag, unclaimed `user_archive` match and
+ * next onboarding step.
  */
 export async function getViewerAccess(sql: Db, viewer: Viewer): Promise<ViewerAccess> {
   if (!viewer) return VISITOR_ACCESS;
 
-  const email = normalizeEmail(viewer.email);
   const [profile] = await sql<{
     status: "pending" | "active" | "deactivated";
     profileCompletedAt: Date | null;
@@ -38,18 +37,8 @@ export async function getViewerAccess(sql: Db, viewer: Viewer): Promise<ViewerAc
     limit 1
   `;
 
-  const [archiveMatch] = email
-    ? await sql<{ id: string }[]>`
-        select id
-        from public.user_archive
-        where email = ${email}
-          and claimed_by_user_id is null
-        limit 1
-      `
-    : [];
-
   const status = profile?.status ?? "pending";
-  const hasUnclaimedArchive = Boolean(archiveMatch) && status !== "deactivated";
+  const hasUnclaimedArchive = status !== "deactivated" && (await emailHasUnclaimedArchive(sql, viewer.email));
 
   const nextWelcomePath = nextOnboardingPath({
     status,

@@ -1,4 +1,4 @@
-import { claimArchiveForUser } from "~/lib/archive-claim.server";
+import { claimArchive } from "~/lib/archive-claim.server";
 import type { RecordAuthEvent } from "~/lib/auth-events.server";
 import type { Db } from "~/lib/db.server";
 import { redeemInvite } from "~/lib/invites.server";
@@ -8,23 +8,6 @@ import { getViewerAccess } from "~/lib/viewer-access.server";
 
 /** Someone who has just proved who they are, as Supabase Auth describes them. */
 export type VerifiedUser = { id: string; email?: string | null; user_metadata?: Record<string, unknown> };
-
-/** Claims the archive record under the member's email, recording how that went in `auth_events`. */
-export async function claimArchive(
-  sql: Db,
-  viewer: { userId: string; email: string | null },
-  record: RecordAuthEvent,
-): Promise<boolean> {
-  const { claimed } = await claimArchiveForUser(sql, viewer);
-  await record({
-    kind: "claim",
-    outcome: claimed ? "succeeded" : "failed",
-    email: viewer.email,
-    userId: viewer.userId,
-    detail: claimed ? null : "not_claimable",
-  });
-  return claimed;
-}
 
 /**
  * Settles what a verified sign-in makes of someone, and gives the page they go to next. The first of

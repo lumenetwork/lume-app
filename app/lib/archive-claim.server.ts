@@ -1,12 +1,13 @@
 /** Returning members' records from the old site, and handing one over to the member it belongs to. */
-import { settlePendingApplication } from "~/lib/applications.server";
+import { approvePendingApplication } from "~/lib/applications.server";
+import type { RecordAuthEvent } from "~/lib/auth-events.server";
 import type { Db } from "~/lib/db.server";
 import { grantMembership } from "~/lib/membership.server";
 import { safePublicUrl } from "~/lib/public-url";
 import { normalizeEmail } from "~/lib/validation";
 
 /** Whether an email belongs to a returning member who hasn't claimed their record yet. */
-export async function hasUnclaimedArchive(sql: Db, rawEmail: string | null): Promise<boolean> {
+export async function emailHasUnclaimedArchive(sql: Db, rawEmail: string | null): Promise<boolean> {
   const rows = await sql`
     select 1 from public.user_archive where email = ${normalizeEmail(rawEmail)} and claimed_by_user_id is null
   `;
@@ -26,16 +27,30 @@ export async function hasUnclaimedArchive(sql: Db, rawEmail: string | null): Pro
  * application is approved, since the claim activated the member. The archive's connections,
  * posts, events and resources move to the profile.
  *
- * A deactivated account isn't claimed for; `claimed: false` also means no unclaimed record matched.
+ * False when no unclaimed record matched, or for a deactivated account. How it went is recorded in
+ * `auth_events`.
  */
-export async function claimArchiveForUser(
+export async function claimArchive(
   sql: Db,
   viewer: { userId: string; email: string | null },
-): Promise<{ claimed: boolean }> {
-  const email = normalizeEmail(viewer.email);
-  if (!email) return { claimed: false };
+  record: RecordAuthEvent,
+): Promise<boolean> {
+  const claimed = await moveArchiveToMember(sql, viewer);
+  await record({
+    kind: "claim",
+    outcome: claimed ? "succeeded" : "failed",
+    email: viewer.email,
+    userId: viewer.userId,
+    detail: claimed ? null : "not_claimable",
+  });
+  return claimed;
+}
 
-  return sql.begin<{ claimed: boolean }>(async (tx) => {
+async function moveArchiveToMember(sql: Db, viewer: { userId: string; email: string | null }): Promise<boolean> {
+  const email = normalizeEmail(viewer.email);
+  if (!email) return false;
+
+  return sql.begin(async (tx) => {
     const [archive] = await tx<{
       id: string;
       firstName: string | null;
@@ -62,12 +77,12 @@ export async function claimArchiveForUser(
       where email = ${email} and claimed_by_user_id is null
       for update
     `;
-    if (!archive) return { claimed: false };
+    if (!archive) return false;
 
     const [current] = await tx<{ status: string }[]>`
       select status from public.profiles where id = ${viewer.userId} for update
     `;
-    if (current?.status === "deactivated") return { claimed: false };
+    if (current?.status === "deactivated") return false;
 
     const parts = archive.displayName.trim().split(/\s+/);
     const firstName = archive.firstName || parts[0] || "";
@@ -107,7 +122,7 @@ export async function claimArchiveForUser(
           updated_at = now()
     `;
     await grantMembership(tx, viewer.userId);
-    await settlePendingApplication(tx, viewer.userId, "Approved by claiming an archive record");
+    await approvePendingApplication(tx, viewer.userId, "Approved by claiming an archive record");
     await tx`
       update public.user_archive
       set claimed_by_user_id = ${viewer.userId},
@@ -115,7 +130,7 @@ export async function claimArchiveForUser(
       where id = ${archive.id}
     `;
     await transferArchiveOwnership(tx, archive.id, viewer.userId);
-    return { claimed: true };
+    return true;
   });
 }
 

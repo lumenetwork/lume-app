@@ -6,7 +6,7 @@ import { CountryOptions } from "~/components/form-fields";
 import { SiteFieldError, SiteFormError } from "~/components/messages";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 import { servicesContext, type RequestServices } from "~/context";
-import { hasUnclaimedArchive } from "~/lib/archive-claim.server";
+import { emailHasUnclaimedArchive } from "~/lib/archive-claim.server";
 import { parseColdApplicationForm } from "~/lib/onboarding";
 import { pick } from "~/lib/pick";
 import { checkSignInCode, completeSignIn, sendSignInEmail } from "~/lib/sign-in.server";
@@ -41,7 +41,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "apply");
 
-  // An invite isn't used up here: this visitor is applying.
+  // The code confirms an application, so it leaves an invite the visitor also holds alone. The link in
+  // the same email carries the invite and accepts it instead.
   if (intent === "verify_otp") return checkSignInCode(request, services, form, null);
 
   const turnstile = await services.verifyTurnstile(form.get("cf-turnstile-response"), "auth");
@@ -51,7 +52,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const email = normalizeEmail(form.get("email"));
     if (!email) return data({ error: "Enter a valid email address.", sentTo: null }, { status: 400 });
     if (!turnstile.ok) return data({ error: turnstile.error, sentTo: email }, { status: turnstile.status });
-    const recognized = await hasUnclaimedArchive(services.db(), email);
+    const recognized = await emailHasUnclaimedArchive(services.db(), email);
     return sendCode(request, services, email, recognized);
   }
   if (intent !== "apply") throw new Response("Unknown intent", { status: 400 });
@@ -70,7 +71,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   // Saved for a returning member too: their welcome steps open with what they wrote here.
   await saveSignUpDraft(services.db(), parsed.value);
 
-  const recognized = await hasUnclaimedArchive(services.db(), email);
+  const recognized = await emailHasUnclaimedArchive(services.db(), email);
   if (!recognized && services.viewer && services.viewer.email?.toLowerCase() === email) {
     return completeSignIn(request, services, { id: services.viewer.userId, email }, null);
   }

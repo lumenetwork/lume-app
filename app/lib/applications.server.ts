@@ -161,7 +161,7 @@ export async function reviewApplication(
 }
 
 /** Approves an application still waiting when its applicant became a member another way, noting how. */
-export async function settlePendingApplication(tx: Db, profileId: string, reviewNote: string): Promise<void> {
+export async function approvePendingApplication(tx: Db, profileId: string, reviewNote: string): Promise<void> {
   await tx`
     update public.applications
     set status = 'approved', reviewed_at = now(), review_note = ${reviewNote}

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { redirect } from "react-router";
 
 import { servicesContext } from "~/context";
-import { claimArchive } from "~/lib/post-sign-in.server";
+import { claimArchive } from "~/lib/archive-claim.server";
 import { normalizeEmail } from "~/lib/validation";
 import { getViewerAccess } from "~/lib/viewer-access.server";
 import type { Route } from "./+types/claim";

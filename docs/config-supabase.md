@@ -43,7 +43,7 @@ The sign-in email's link goes to `/auth/callback` with a one-time token hash, an
 
 Whoever holds an unused link or code can sign in with it, as with any emailed sign-in; it expires after an hour or one use.
 
-The code is 6 digits: the sign-in form and `startSignInOrOtp` accept exactly 6. The hosted project's **Email OTP Length** (Authentication → Sign In / Providers → Email) is set to 6 to match, as is `otp_length` in `supabase/config.toml`; the hosted project came set to 8. Change all three together.
+The code is 6 digits: the sign-in form and `checkSignInCode` accept exactly 6. The hosted project's **Email OTP Length** (Authentication → Sign In / Providers → Email) is set to 6 to match, as is `otp_length` in `supabase/config.toml`; the hosted project came set to 8. Change all three together.
 
 `supabase/config.toml` sets the template for local Supabase. The hosted project has the same under Authentication → Emails → Templates, in both **Magic Link** and **Confirm signup**, with the subject "Lume Network sign-in": after editing `sign-in.html`, paste it into both. Its URL configuration (Authentication → URL Configuration) admits the callback's query string, with redirect URLs `https://lume-app.lumenetwork.workers.dev/auth/callback**`, `https://lumenetwork.org/auth/callback**` and `https://www.lumenetwork.org/auth/callback**`. Its Site URL, which Supabase falls back to when a link's destination isn't allowed, is `https://lumenetwork.org`.
 

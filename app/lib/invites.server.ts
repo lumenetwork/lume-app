@@ -1,6 +1,6 @@
 import { parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
 
-import { settlePendingApplication } from "~/lib/applications.server";
+import { approvePendingApplication } from "~/lib/applications.server";
 import type { Db } from "~/lib/db.server";
 import {
   deriveInviteStatus,
@@ -225,7 +225,7 @@ export async function redeemInvite(
           updated_at = now()
     `;
     await grantMembership(tx, userId);
-    await settlePendingApplication(tx, userId, "Approved by accepting an invite");
+    await approvePendingApplication(tx, userId, "Approved by accepting an invite");
     await tx`
       update public.invites set redeemed_by = ${userId}, redeemed_at = now() where id = ${invite.id}
     `;

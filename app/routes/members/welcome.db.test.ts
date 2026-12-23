@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { claimArchiveForUser } from "~/lib/archive-claim.server";
+import { claimArchive } from "~/lib/archive-claim.server";
 import type { Db } from "~/lib/db.server";
 import { getSignUpDraft } from "~/lib/sign-up-drafts.server";
 import { addAuthUser, addMember, connectTestDb, describeDb } from "~/lib/test-db";
@@ -57,7 +57,7 @@ describeDb("the welcome steps, against Postgres", () => {
         insert into public.user_archive (legacy_id, email, display_name, location, organization)
         values ('welcome-steps', ${email}, 'Rae Morgan', 'Lisbon', 'Steps Institute')
       `;
-      await claimArchiveForUser(sql, { userId: id, email });
+      await claimArchive(sql, { userId: id, email }, async () => {});
       await sql`
         insert into public.application_drafts (email, first_name, last_name, location, country_code, introduction)
         values (${email}, 'Rae', 'Morgan', 'Porto', 'PT', 'Written on the Join page.')

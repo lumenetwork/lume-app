@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { getActivityHistory, getActivityHistorySummary } from "./activity-history.server";
-import { claimArchiveForUser } from "./archive-claim.server";
+import { claimArchive } from "./archive-claim.server";
 import type { AuthEvent } from "./auth-events.server";
 import type { Db } from "./db.server";
 import { addOrganizationByName, getArchiveOrganizationSuggestion } from "./organizations.server";
@@ -81,7 +81,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
         values (${userId}, 'My own introduction.', 'Porto', 'PT')
       `;
 
-      expect(await claimArchiveForUser(tx, { userId, email })).toEqual({ claimed: true });
+      expect(await claimArchive(tx, { userId, email }, async () => {})).toBe(true);
 
       const [profile] = await tx`select first_name, introduction, location, status from public.profiles where id = ${userId}`;
       expect(profile).toEqual({ first_name: "Ray", introduction: "My own introduction.", location: "Lisbon", status: "active" });
@@ -140,7 +140,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
       `;
       expect(await getArchiveOrganizationSuggestion(tx, userId)).toBeNull();
 
-      await claimArchiveForUser(tx, { userId, email });
+      await claimArchive(tx, { userId, email }, async () => {});
       expect(await getArchiveOrganizationSuggestion(tx, userId)).toBe("Integral Institute");
 
       await addOrganizationByName(tx, userId, "Integral Institute");
@@ -158,7 +158,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
     await inRolledBackTransaction(async (tx) => {
       const userId = await addAuthUser(tx, email);
       await archive(tx);
-      await claimArchiveForUser(tx, { userId, email });
+      await claimArchive(tx, { userId, email }, async () => {});
       await tx`update public.profiles set profile_completed_at = now() where id = ${userId}`;
       expect(await getArchiveOrganizationSuggestion(tx, userId)).toBeNull();
     });
@@ -167,11 +167,11 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
   test("nothing is claimed without a matching record or for a deactivated account", async () => {
     await inRolledBackTransaction(async (tx) => {
       const userId = await addAuthUser(tx, email);
-      expect(await claimArchiveForUser(tx, { userId, email })).toEqual({ claimed: false });
+      expect(await claimArchive(tx, { userId, email }, async () => {})).toBe(false);
 
       const archiveId = await archive(tx);
       await tx`insert into public.profiles (id, email, display_name, status) values (${userId}, ${email}, 'Gone', 'deactivated')`;
-      expect(await claimArchiveForUser(tx, { userId, email })).toEqual({ claimed: false });
+      expect(await claimArchive(tx, { userId, email }, async () => {})).toBe(false);
       const [row] = await tx`select claimed_by_user_id from public.user_archive where id = ${archiveId}`;
       expect(row).toEqual({ claimed_by_user_id: null });
     });
@@ -204,7 +204,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
       `;
       expect(await getActivityHistorySummary(tx, userId)).toBeNull();
 
-      await claimArchiveForUser(tx, { userId, email });
+      await claimArchive(tx, { userId, email }, async () => {});
       // A connection made after the relaunch isn't history.
       await tx`
         insert into public.connections (source_profile_id, target_profile_id, strength, reason)
@@ -245,7 +245,7 @@ describeDb("claiming an archive record at sign-in, against Postgres", () => {
           (${userId}, null, null, ${archiveId}, 1, 'Myself')
       `;
 
-      await claimArchiveForUser(tx, { userId, email });
+      await claimArchive(tx, { userId, email }, async () => {});
 
       const mine = await tx`
         select source_profile_id as source, target_profile_id as target, strength, reason from public.connections
