@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 
+import { FieldError } from "~/components/messages";
 import {
   FIT_BACKGROUND,
   initialCrop,
@@ -111,9 +112,7 @@ export function PhotoCropper({
       </p>
 
       {problem ? (
-        <p role="alert" className="mt-4 field-error">
-          {problem}
-        </p>
+        <FieldError className="mt-4">{problem}</FieldError>
       ) : (
         <>
           <div

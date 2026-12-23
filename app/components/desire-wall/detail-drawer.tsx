@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useFetcher } from "react-router";
 
 import { VoteButton } from "~/components/desire-wall/sticky-card";
+import { FieldError } from "~/components/messages";
 import { canManageDesire, DESIRE_CATEGORIES, DESIRE_COLORS } from "~/lib/desire-wall";
 import type { DesireDetail, DesireLinkRow, DesireNote } from "~/lib/desire-wall.server";
 
@@ -123,7 +124,7 @@ export function DesireDetailDrawer({
           <input type="hidden" name="intent" value="update" />
           <input type="hidden" name="desireId" value={note.id} />
           <DesireFields note={note} />
-          {editFetcher.data?.error && <p role="alert" className="field-error">{editFetcher.data.error}</p>}
+          <FieldError>{editFetcher.data?.error}</FieldError>
           <div className="flex gap-2">
             <button type="submit" className={primary} disabled={editFetcher.state !== "idle"}>Save</button>
             <button type="button" className={secondary} onClick={() => setEditing(false)}>Cancel</button>
@@ -215,7 +216,7 @@ export function DesireDetailDrawer({
           <input type="hidden" name="desireId" value={note.id} />
           <label className="sr-only" htmlFor="desire-comment">Add a comment</label>
           <textarea id="desire-comment" name="body" rows={2} maxLength={2000} required className={input} placeholder="Add a comment…" />
-          {commentFetcher.data?.error && <p role="alert" className="field-error">{commentFetcher.data.error}</p>}
+          <FieldError>{commentFetcher.data?.error}</FieldError>
           <button type="submit" className={primary} disabled={commentFetcher.state !== "idle"}>Comment</button>
         </commentFetcher.Form>
       </section>
@@ -232,7 +233,7 @@ export function DesireDetailDrawer({
           <button type="submit" className="cursor-pointer text-sm text-ink-muted underline hover:text-ink">Archive this desire</button>
         </actionFetcher.Form>
       )}
-      {actionFetcher.data?.error && <p role="alert" className="field-error">{actionFetcher.data.error}</p>}
+      <FieldError>{actionFetcher.data?.error}</FieldError>
     </aside>
   );
 }

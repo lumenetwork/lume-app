@@ -1,5 +1,6 @@
 import { data, Form, useNavigation } from "react-router";
 
+import { FieldError, StatusMessage } from "~/components/messages";
 import { approvalEmail, parseReviewForm, REVIEW_NOTE_MAX } from "~/lib/applications";
 import {
   listPendingApplications,
@@ -72,16 +73,8 @@ export default function AdminApplications({ loaderData, actionData }: Route.Comp
           Approving someone activates their account straight away, with a complimentary first year,
           and emails them to sign in. Declining keeps them out of the members' app.
         </p>
-        {status && (
-          <p role="status" className="mt-4 border border-accent/40 p-4 text-sm text-ink">
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="mt-4 field-error">
-            {error}
-          </p>
-        )}
+        <StatusMessage className="mt-4 border border-accent/40 p-4 text-sm text-ink">{status}</StatusMessage>
+        <FieldError className="mt-4">{error}</FieldError>
       </section>
 
       <section className="panel p-6">

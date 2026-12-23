@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { Form, Link } from "react-router";
 
+import { FieldError } from "~/components/messages";
 import { EVENT_CATEGORIES, LOCATION_KINDS, type EventFormFields } from "~/lib/events";
 
 const label = "block text-sm font-medium text-ink";
 const input = "mt-1 w-full border border-border-control px-3 py-2";
-
-function FieldError({ message }: { message?: string }) {
-  return message ? <p className="field-error">{message}</p> : null;
-}
 
 /**
  * The form for creating or editing an event (CAL-2). The host enters a date and clock time in a
@@ -52,7 +49,7 @@ export function EventForm({
       <label className={label}>
         Title
         <input name="title" required maxLength={160} defaultValue={fields.title} className={input} />
-        <FieldError message={errors.title} />
+        <FieldError>{errors.title}</FieldError>
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -63,12 +60,12 @@ export function EventForm({
               <option key={c.value} value={c.value}>{c.label}</option>
             ))}
           </select>
-          <FieldError message={errors.category} />
+          <FieldError>{errors.category}</FieldError>
         </label>
         <label className={label}>
           Length (minutes)
           <input name="durationMinutes" type="number" min={5} max={1440} step={5} required defaultValue={fields.durationMinutes || "60"} className={input} />
-          <FieldError message={errors.durationMinutes} />
+          <FieldError>{errors.durationMinutes}</FieldError>
         </label>
       </div>
 
@@ -76,12 +73,12 @@ export function EventForm({
         <label className={label}>
           Date
           <input name="date" type="date" required defaultValue={fields.date} className={input} />
-          <FieldError message={errors.date} />
+          <FieldError>{errors.date}</FieldError>
         </label>
         <label className={label}>
           Start time
           <input name="time" type="time" required defaultValue={fields.time} className={input} />
-          <FieldError message={errors.time} />
+          <FieldError>{errors.time}</FieldError>
         </label>
         <label className={label}>
           Time zone
@@ -90,7 +87,7 @@ export function EventForm({
               <option key={zone} value={zone}>{zone.replace(/_/g, " ")}</option>
             ))}
           </select>
-          <FieldError message={errors.timezone} />
+          <FieldError>{errors.timezone}</FieldError>
         </label>
       </div>
 
@@ -110,28 +107,28 @@ export function EventForm({
             </label>
           ))}
         </div>
-        <FieldError message={errors.locationKind} />
+        <FieldError>{errors.locationKind}</FieldError>
       </fieldset>
 
       {locationKind !== "in_person" && (
         <label className={label}>
           Meeting link <span className="font-normal text-ink-muted">(shown only to hosts and members who RSVP)</span>
           <input name="meetingUrl" type="url" defaultValue={fields.meetingUrl} placeholder="https://" className={input} />
-          <FieldError message={errors.meetingUrl} />
+          <FieldError>{errors.meetingUrl}</FieldError>
         </label>
       )}
       {locationKind !== "online" && (
         <label className={label}>
           Venue
           <input name="venueText" maxLength={500} defaultValue={fields.venueText} className={input} />
-          <FieldError message={errors.venueText} />
+          <FieldError>{errors.venueText}</FieldError>
         </label>
       )}
 
       <label className={label}>
         Description
         <textarea name="description" rows={6} maxLength={8000} defaultValue={fields.description} className={input} />
-        <FieldError message={errors.description} />
+        <FieldError>{errors.description}</FieldError>
       </label>
 
       <div className="space-y-3 border border-border-subtle p-4">
@@ -146,7 +143,7 @@ export function EventForm({
           <label className={label}>
             Event's own page <span className="font-normal text-ink-muted">(optional)</span>
             <input name="externalUrl" type="url" defaultValue={fields.externalUrl} placeholder="https://" className={input} />
-            <FieldError message={errors.externalUrl} />
+            <FieldError>{errors.externalUrl}</FieldError>
           </label>
         )}
       </div>

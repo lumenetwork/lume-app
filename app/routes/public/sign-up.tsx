@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import { EmailCodeStep } from "~/components/email-code-step";
+import { SiteFieldError, SiteFormError } from "~/components/messages";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 import { countries } from "~/content/countries";
 import { servicesContext, type RequestServices } from "~/context";
@@ -179,11 +180,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
           {codeStep.recognized ? "We recognize your email" : "Confirm your email to finish applying"}
         </h1>
 
-        {otpError && (
-          <p role="alert" className="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-            {otpError}
-          </p>
-        )}
+        <SiteFormError className="mt-4">{otpError}</SiteFormError>
 
         <div className="mt-6 rounded-md border border-[#e3e3e3] bg-white p-6">
           <EmailCodeStep
@@ -212,11 +209,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
         you used then and we&rsquo;ll bring back your account&mdash;no application needed.
       </p>
 
-      {(formError || otpError) && (
-        <p role="alert" className="mb-6 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {formError ?? otpError}
-        </p>
-      )}
+      <SiteFormError className="mb-6">{formError ?? otpError}</SiteFormError>
 
       <Form method="post" className="space-y-6">
         <div className="grid gap-6 md:grid-cols-2">
@@ -230,7 +223,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
               defaultValue={fields?.firstName}
               className="field"
             />
-            {errors?.firstName && <p className="mt-1 text-sm text-red-700">{errors.firstName}</p>}
+            <SiteFieldError>{errors?.firstName}</SiteFieldError>
           </div>
           <div>
             <Label htmlFor={`${id}-last`}>Last Name</Label>
@@ -242,7 +235,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
               defaultValue={fields?.lastName}
               className="field"
             />
-            {errors?.lastName && <p className="mt-1 text-sm text-red-700">{errors.lastName}</p>}
+            <SiteFieldError>{errors?.lastName}</SiteFieldError>
           </div>
         </div>
 
@@ -257,7 +250,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
             defaultValue={fields?.email ?? loaderData.prefillEmail}
             className="field"
           />
-          {errors?.email && <p className="mt-1 text-sm text-red-700">{errors.email}</p>}
+          <SiteFieldError>{errors?.email}</SiteFieldError>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
@@ -271,7 +264,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
               defaultValue={fields?.location}
               className="field"
             />
-            {errors?.location && <p className="mt-1 text-sm text-red-700">{errors.location}</p>}
+            <SiteFieldError>{errors?.location}</SiteFieldError>
           </div>
           <div>
             <Label htmlFor={`${id}-country`}>Country</Label>
@@ -302,9 +295,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
             placeholder="Tell us about your interest in adult development, what you're curious about, and something that might make us smile..."
             className="field h-32"
           />
-          {errors?.introduction && (
-            <p className="mt-1 text-sm text-red-700">{errors.introduction}</p>
-          )}
+          <SiteFieldError>{errors?.introduction}</SiteFieldError>
         </div>
 
         <div>

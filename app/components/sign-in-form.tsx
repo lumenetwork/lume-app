@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Form, useNavigation } from "react-router";
 
 import { EmailCodeStep } from "~/components/email-code-step";
+import { SiteFormError } from "~/components/messages";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 
 /**
@@ -38,11 +39,7 @@ export function SignInForm({
   }
   const codeEmail = codeStep.changingEmail ? null : codeStep.sentTo;
 
-  const errorMessage = error && (
-    <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-      {error}
-    </p>
-  );
+  const errorMessage = <SiteFormError>{error}</SiteFormError>;
 
   if (codeEmail) {
     return (

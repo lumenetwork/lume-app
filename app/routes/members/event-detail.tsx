@@ -1,6 +1,7 @@
 import { data, Form, Link, useNavigation } from "react-router";
 
 import { AddToCalendar } from "~/components/add-to-calendar";
+import { FieldError } from "~/components/messages";
 import { EventBadges } from "~/components/schedule-calendar";
 import { googleCalendarUrl, outlookCalendarUrl } from "~/lib/calendar-links";
 import { canEditEvent, categoryLabel, eventChangeEmail, formatEventWhen, isEventHost, LOCATION_KINDS } from "~/lib/events";
@@ -191,7 +192,7 @@ export default function EventDetailPage({ loaderData, actionData }: Route.Compon
             {pick(actionData, "status") && <span className="text-sm text-ink-muted">{pick(actionData, "status")}</span>}
           </div>
         )}
-        {pick(actionData, "error") && <p role="alert" className="field-error">{pick(actionData, "error")}</p>}
+        <FieldError>{pick(actionData, "error")}</FieldError>
         {ended && !cancelled && <p className="text-sm text-ink-muted">This event has ended.</p>}
 
         {event.description && <p className="whitespace-pre-wrap text-ink">{event.description}</p>}

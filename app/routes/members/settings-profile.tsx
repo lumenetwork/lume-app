@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
 
+import { FieldError, StatusMessage } from "~/components/messages";
 import { OrgAffiliationPicker } from "~/components/org-affiliation-picker";
 import { PhotoCropper } from "~/components/photo-cropper";
 import { AdminSurveyBuilderPanel, SurveyFormFields } from "~/components/survey-form";
@@ -196,11 +197,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           </Link>
         </div>
 
-        {profileSaved && (
-          <p role="status" className="notice mt-4">
-            Profile and survey responses saved.
-          </p>
-        )}
+        <StatusMessage className="notice mt-4">{profileSaved && "Profile and survey responses saved."}</StatusMessage>
 
         <Form method="post" className="mt-6 space-y-8">
           <input type="hidden" name="intent" value="save_profile" />
@@ -248,11 +245,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 )}
               </div>
               {avatarUploading && <p className="text-xs text-ink-muted">Uploading photo…</p>}
-              {avatarError && (
-                <p role="alert" className="field-error">
-                  {avatarError}
-                </p>
-              )}
+              <FieldError>{avatarError}</FieldError>
             </div>
           </div>
 
@@ -265,11 +258,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 defaultValue={profile.firstName}
                 className="field mt-1"
               />
-              {profileErrors?.firstName && (
-                <span className="field-error block">
-                  {profileErrors.firstName}
-                </span>
-              )}
+              <FieldError>{profileErrors?.firstName}</FieldError>
             </label>
             <label className="block text-sm font-medium text-ink">
               Last Name *
@@ -279,11 +268,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 defaultValue={profile.lastName}
                 className="field mt-1"
               />
-              {profileErrors?.lastName && (
-                <span className="field-error block">
-                  {profileErrors.lastName}
-                </span>
-              )}
+              <FieldError>{profileErrors?.lastName}</FieldError>
             </label>
           </div>
 
@@ -297,11 +282,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 placeholder="e.g., Boulder, Colorado"
                 className="field mt-1"
               />
-              {profileErrors?.location && (
-                <span className="field-error block">
-                  {profileErrors.location}
-                </span>
-              )}
+              <FieldError>{profileErrors?.location}</FieldError>
             </label>
             <label className="block text-sm font-medium text-ink">
               Country *
@@ -323,11 +304,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
                 Time Zone *
               </label>
               <TimeZoneField id="profile-time-zone" defaultValue={profile.timeZone} className="field mt-1" />
-              {profileErrors?.timeZone && (
-                <span className="field-error block">
-                  {profileErrors.timeZone}
-                </span>
-              )}
+              <FieldError>{profileErrors?.timeZone}</FieldError>
             </div>
           </div>
 
@@ -362,11 +339,7 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
               </span>
             </label>
 
-            {profileErrors?.contactLinks && (
-              <p role="alert" className="field-error">
-                {profileErrors.contactLinks}
-              </p>
-            )}
+            <FieldError>{profileErrors?.contactLinks}</FieldError>
 
             <div className="space-y-2">
               {links.map((link, idx) => (
@@ -482,16 +455,8 @@ export default function SettingsProfile({ loaderData, actionData }: Route.Compon
           clarify it or remove it.
         </p>
 
-        {addressSaved && (
-          <p role="status" className="notice mt-4">
-            Private mailing address saved.
-          </p>
-        )}
-        {addressError && (
-          <p role="alert" className="mt-4 field-error">
-            {addressError}
-          </p>
-        )}
+        <StatusMessage className="notice mt-4">{addressSaved && "Private mailing address saved."}</StatusMessage>
+        <FieldError className="mt-4">{addressError}</FieldError>
 
         <Form method="post" className="mt-5 space-y-4">
           <input type="hidden" name="intent" value="save_private_address" />

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { data, Link, useSearchParams } from "react-router";
 
 import { ConnectionDialog } from "~/components/connection-dialog";
+import { FormError, StatusMessage } from "~/components/messages";
 import { countries } from "~/content/countries";
 import { parseConnectionMutationForm } from "~/lib/connections";
 import {
@@ -193,16 +194,8 @@ export default function MemberDirectory({ loaderData, actionData }: Route.Compon
         </div>
       </div>
 
-      {connectionStatus && (
-        <p role="status" className="bg-info px-4 py-2 text-sm text-ink">
-          {connectionStatus}
-        </p>
-      )}
-      {connectionError && (
-        <p role="alert" className="form-error">
-          {connectionError}
-        </p>
-      )}
+      <StatusMessage className="bg-info px-4 py-2 text-sm text-ink">{connectionStatus}</StatusMessage>
+      <FormError>{connectionError}</FormError>
 
       <div className="grid gap-3 panel p-4 md:grid-cols-[1fr_260px]">
         <input

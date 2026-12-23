@@ -1,5 +1,6 @@
 import { data, Form, useNavigation } from "react-router";
 
+import { FieldError } from "~/components/messages";
 import { parseCreateInviteForm } from "~/lib/invites";
 import { createInvite, listInvitesForCreator, revokeInvite } from "~/lib/invites.server";
 import { pick } from "~/lib/pick";
@@ -73,11 +74,7 @@ export default function MemberInvites({ loaderData, actionData }: Route.Componen
           </div>
         )}
 
-        {error && (
-          <p role="alert" className="mt-4 field-error">
-            {error}
-          </p>
-        )}
+        <FieldError className="mt-4">{error}</FieldError>
 
         <Form method="post" className="mt-5 space-y-4">
           <input type="hidden" name="intent" value="create" />

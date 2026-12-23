@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useFetcher } from "react-router";
 
 import { StickyCard } from "~/components/desire-wall/sticky-card";
+import { FieldError } from "~/components/messages";
 import {
   canManageDesire,
   clampPosition,
@@ -50,7 +51,7 @@ export function DesireWallCanvas({
   const container = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.5 });
   const [dragged, setDragged] = useState<Record<string, { x: number; y: number }>>({});
-  const fetcher = useFetcher();
+  const fetcher = useFetcher<{ error?: string }>();
 
   // Start centred on the middle of the wall.
   useLayoutEffect(() => {
@@ -257,11 +258,7 @@ export function DesireWallCanvas({
         </div>
       )}
 
-      {fetcher.data && typeof fetcher.data === "object" && "error" in fetcher.data && fetcher.data.error ? (
-        <p role="alert" className="mt-2 field-error">
-          {String(fetcher.data.error)}
-        </p>
-      ) : null}
+      <FieldError className="mt-2">{fetcher.data?.error}</FieldError>
     </div>
   );
 }

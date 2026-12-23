@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
+import { FieldError, FormError, StatusMessage } from "~/components/messages";
 import {
   OTHER_OPTION_SENTINEL,
   type SurveyAnswerValue,
@@ -74,11 +75,7 @@ export function SurveyFormFields({
               />
             )}
 
-            {error && (
-              <p role="alert" className="field-error">
-                {error}
-              </p>
-            )}
+            <FieldError>{error}</FieldError>
           </div>
         );
       })}
@@ -170,16 +167,8 @@ export function AdminSurveyBuilderPanel({
         </div>
       </div>
 
-      {statusMessage && (
-        <p role="status" className="panel px-4 py-2 text-sm text-ink">
-          {statusMessage}
-        </p>
-      )}
-      {errorMessage && (
-        <p role="alert" className="form-error">
-          {errorMessage}
-        </p>
-      )}
+      <StatusMessage className="panel px-4 py-2 text-sm text-ink">{statusMessage}</StatusMessage>
+      <FormError>{errorMessage}</FormError>
 
       <div className="space-y-5">
         {questions.map((question, idx) => (

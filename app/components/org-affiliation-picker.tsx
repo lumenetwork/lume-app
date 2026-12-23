@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 
+import { FieldError } from "~/components/messages";
 import { type OrgOption, searchOrganizations } from "~/lib/organizations";
 import { ROLE_TITLE_MAX } from "~/lib/profile-limits";
 
@@ -202,11 +203,7 @@ export function OrgAffiliationPicker({
       {showCreate && (
         <div className="space-y-3 border border-border-subtle panel p-4">
           <p className="text-subhead">Add a new organization</p>
-          {orgFetcher.data?.createOrgError && (
-            <p role="alert" className="field-error">
-              {orgFetcher.data.createOrgError}
-            </p>
-          )}
+          <FieldError>{orgFetcher.data?.createOrgError}</FieldError>
           <div className="grid gap-3 md:grid-cols-2">
             <label className="block text-sm font-medium text-ink">
               Name *
@@ -248,7 +245,7 @@ export function OrgAffiliationPicker({
               />
               {logoUploading && <span className="ml-2">Uploading…</span>}
               {logoKey && <span className="ml-2 text-ink">Uploaded ✓</span>}
-              {logoError && <span className="ml-2 field-error">{logoError}</span>}
+              {logoError && <span role="alert" className="ml-2 field-error">{logoError}</span>}
             </label>
             <button
               type="button"

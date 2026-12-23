@@ -1,5 +1,6 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { FieldError } from "~/components/messages";
 import { TimeZoneField } from "~/components/time-zone-field";
 import { countries } from "~/content/countries";
 import { deleteSignUpDraft, getSignUpDraft } from "~/lib/auth.server";
@@ -273,11 +274,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
               }
               className="field"
             />
-            {pick(actionData, "errors")?.timeZone && (
-              <p role="alert" className="field-error mt-1">
-                {pick(actionData, "errors")?.timeZone}
-              </p>
-            )}
+            <FieldError className="mt-1">{pick(actionData, "errors")?.timeZone}</FieldError>
           </div>
 
           {loaderData.orgSuggestion && (
@@ -287,11 +284,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
                 Your earlier profile listed <strong>{loaderData.orgSuggestion}</strong>. Add it to your
                 profile&rsquo;s organizations?
               </p>
-              {pick(actionData, "orgError") && (
-                <p role="alert" className="field-error mt-2">
-                  {pick(actionData, "orgError")}
-                </p>
-              )}
+              <FieldError className="mt-2">{pick(actionData, "orgError")}</FieldError>
               <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink">
                 <label className="flex items-center gap-2">
                   <input type="radio" name="archiveOrganization" value="add" required />
@@ -318,11 +311,7 @@ export default function WelcomeStep({ loaderData, actionData }: Route.ComponentP
             Tell us what draws you to adult development—and include something about yourself that
             might surprise us or make us smile.
           </p>
-          {pick(actionData, "introError") && (
-            <p role="alert" className="field-error">
-              {pick(actionData, "introError")}
-            </p>
-          )}
+          <FieldError>{pick(actionData, "introError")}</FieldError>
           <div>
             <label htmlFor="w-intro" className="field-label">
               Introduction

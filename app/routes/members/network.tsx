@@ -3,6 +3,7 @@ import { data, Link, useSearchParams } from "react-router";
 
 import { ConnectionDialog } from "~/components/connection-dialog";
 import { MapTabs } from "~/components/map-tabs";
+import { FormError, StatusMessage } from "~/components/messages";
 import { NetworkSvgMap } from "~/components/network-map/svg-map";
 import { parseConnectionMutationForm } from "~/lib/connections";
 import {
@@ -181,16 +182,8 @@ export default function NetworkMapPage({ loaderData, actionData }: Route.Compone
         </div>
       </div>
 
-      {connectionStatus && (
-        <p role="status" className="bg-info px-4 py-2 text-sm text-ink">
-          {connectionStatus}
-        </p>
-      )}
-      {connectionError && (
-        <p role="alert" className="form-error">
-          {connectionError}
-        </p>
-      )}
+      <StatusMessage className="bg-info px-4 py-2 text-sm text-ink">{connectionStatus}</StatusMessage>
+      <FormError>{connectionError}</FormError>
 
       <div className="grid gap-3 panel p-4 md:grid-cols-3">
         <input

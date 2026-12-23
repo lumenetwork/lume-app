@@ -1,5 +1,6 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { FieldError, StatusMessage } from "~/components/messages";
 import { deactivateAccount, isOnlyAdmin } from "~/lib/deactivation.server";
 import { DEFAULT_EMAIL_CHOICES, EMAIL_CHOICES, readEmailChoices } from "~/lib/email-choices";
 import { isChecked } from "~/lib/form-fields";
@@ -103,16 +104,8 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
         <h1 className="text-heading-1">Account & email preferences</h1>
         <p className="mt-2 text-sm text-ink-muted">These should work, but are all subject to change!</p>
 
-        {saved && (
-          <p role="status" className="notice mt-4">
-            Preferences saved.
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="mt-4 field-error">
-            {error}
-          </p>
-        )}
+        <StatusMessage className="notice mt-4">{saved && "Preferences saved."}</StatusMessage>
+        <FieldError className="mt-4">{error}</FieldError>
 
         <Form method="post" className="mt-6 space-y-6">
           <input type="hidden" name="intent" value="preferences" />
@@ -190,11 +183,7 @@ export default function AccountSettings({ loaderData, actionData }: Route.Compon
         ) : (
           <Form method="post" className="mt-4 space-y-3">
             <input type="hidden" name="intent" value="deactivate" />
-            {deactivateError && (
-              <p role="alert" className="field-error">
-                {deactivateError}
-              </p>
-            )}
+            <FieldError>{deactivateError}</FieldError>
             <label className="block text-sm font-medium text-ink">
               Type <span className="font-mono">DEACTIVATE</span> to confirm
               <input

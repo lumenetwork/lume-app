@@ -4,6 +4,7 @@ import { data, Form, Link, useNavigation } from "react-router";
 import banner from "~/assets/images/banners/contact.jpg";
 import { JoinCta } from "~/components/join-cta";
 import { Masthead } from "~/components/masthead";
+import { SiteFieldError, SiteFormError } from "~/components/messages";
 import { PageBody } from "~/components/page-body";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 import { servicesContext } from "~/context";
@@ -93,11 +94,7 @@ function Field({
         className="field"
         {...input}
       />
-      {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      <SiteFieldError id={`${id}-error`}>{error}</SiteFieldError>
     </div>
   );
 }
@@ -130,11 +127,7 @@ export default function Contact({ loaderData, actionData }: Route.ComponentProps
           </div>
         ) : (
           <Form method="post" className="space-y-4">
-            {actionData?.formError && (
-              <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-                {actionData.formError}
-              </p>
-            )}
+            <SiteFormError>{actionData?.formError}</SiteFormError>
             <p className="text-sm text-ink" aria-hidden="true">
               * Required
             </p>
@@ -186,11 +179,7 @@ export default function Contact({ loaderData, actionData }: Route.ComponentProps
                 aria-invalid={errors?.message ? true : undefined}
                 className="field h-28"
               />
-              {errors?.message && (
-                <p role="alert" className="mt-1 text-sm text-red-700">
-                  {errors.message}
-                </p>
-              )}
+              <SiteFieldError>{errors?.message}</SiteFieldError>
             </div>
             <TurnstileWidget siteKey={loaderData.turnstileSiteKey} />
             <div className="pt-4">

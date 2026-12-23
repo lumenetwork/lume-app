@@ -4,6 +4,7 @@ import { data, useFetcher, useSearchParams } from "react-router";
 import { DesireWallCanvas } from "~/components/desire-wall/canvas";
 import { DesireDetailDrawer, DesireFields } from "~/components/desire-wall/detail-drawer";
 import { MapTabs } from "~/components/map-tabs";
+import { FieldError } from "~/components/messages";
 import { clampPosition, NOTE_HEIGHT, NOTE_WIDTH, parseDesireWallForm } from "~/lib/desire-wall";
 import { applyDesireWallMutation, loadDesireDetail, loadDesireWall } from "~/lib/desire-wall.server";
 import { pick } from "~/lib/pick";
@@ -116,9 +117,7 @@ export default function DesireWallPage({ loaderData }: Route.ComponentProps) {
           <input type="hidden" name="posX" value={landing.x} />
           <input type="hidden" name="posY" value={landing.y} />
           <DesireFields />
-          {pick(createFetcher.data, "error") && (
-            <p role="alert" className="field-error">{pick(createFetcher.data, "error")}</p>
-          )}
+          <FieldError>{pick(createFetcher.data, "error")}</FieldError>
           <button
             type="submit"
             disabled={createFetcher.state !== "idle"}

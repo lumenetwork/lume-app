@@ -1,5 +1,6 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { FieldError, StatusMessage } from "~/components/messages";
 import { pick } from "~/lib/pick";
 import { parseAdminRoleForm, REMOVAL_REASON_MAX } from "~/lib/roles";
 import { listActiveMembersAdminStatus, listRecentRoleChanges, setAdminRole } from "~/lib/roles.server";
@@ -50,16 +51,8 @@ export default function AdminAdmins({ loaderData, actionData }: Route.ComponentP
         <p className="mt-2 text-sm text-ink">
           Admins can review applications and grant or remove Admin. Lume always keeps at least one.
         </p>
-        {status && (
-          <p role="status" className="mt-4 border border-accent/40 p-4 text-sm text-ink">
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="mt-4 field-error">
-            {error}
-          </p>
-        )}
+        <StatusMessage className="mt-4 border border-accent/40 p-4 text-sm text-ink">{status}</StatusMessage>
+        <FieldError className="mt-4">{error}</FieldError>
 
         <ul className="mt-4 divide-y divide-border-subtle">
           {admins.map((m) => (
