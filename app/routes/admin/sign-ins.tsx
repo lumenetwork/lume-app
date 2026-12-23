@@ -2,6 +2,7 @@ import { Form, Link } from "react-router";
 
 import { Labelled } from "~/components/form-fields";
 import { AUTH_EVENTS_PAGE_SIZE, listAuthEvents, type AuthEventRow } from "~/lib/auth-events.server";
+import { isValidTimeZone } from "~/lib/zoned-time";
 import { requireAdmin, signedIn } from "~/middleware/guards.server";
 import type { Route } from "./+types/sign-ins";
 
@@ -25,27 +26,16 @@ const METHOD_LABEL: Record<NonNullable<AuthEventRow["method"]>, string> = {
   pkce: "by code exchange, provider unknown",
 };
 
-/** Formats in the Admin's own time zone, or UTC if they have none or it isn't one Intl knows. */
-function timeFormatter(zone: string | null): { format: (date: Date) => string; zone: string } {
-  const options: Intl.DateTimeFormatOptions = {
+const formatTime = (instant: Date, zone: string) =>
+  instant.toLocaleString("en-US", {
+    timeZone: zone,
     month: "short",
     day: "numeric",
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
-  };
-  try {
-    if (zone) {
-      const formatter = new Intl.DateTimeFormat("en-US", { ...options, timeZone: zone });
-      return { format: (date) => formatter.format(date), zone };
-    }
-  } catch {
-    // An unknown zone falls back to UTC.
-  }
-  const formatter = new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
-  return { format: (date) => formatter.format(date), zone: "UTC" };
-}
+  });
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { sql, viewerId } = signedIn(context);
@@ -61,15 +51,16 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       select time_zone as "timeZone" from public.profiles where id = ${viewerId}
     `,
   ]);
-  const time = timeFormatter(viewer?.timeZone ?? null);
+  // The Admin's own time zone, or UTC if they have none.
+  const zone = viewer?.timeZone && isValidTimeZone(viewer.timeZone) ? viewer.timeZone : "UTC";
 
   return {
     page,
     pageCount: Math.max(1, Math.ceil(total / AUTH_EVENTS_PAGE_SIZE)),
     total,
     filter: { email, failedOnly },
-    zone: time.zone,
-    events: events.map(({ createdAt, ...event }) => ({ ...event, when: time.format(createdAt) })),
+    zone,
+    events: events.map(({ createdAt, ...event }) => ({ ...event, when: formatTime(createdAt, zone) })),
   };
 }
 
